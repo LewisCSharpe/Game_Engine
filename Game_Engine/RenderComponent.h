@@ -1,0 +1,56 @@
+#pragma once
+
+#include "Component.h"
+#include "TransformComponent.h"
+#include <memory>
+#include <string>
+#include <glm/glm.hpp>
+
+namespace ENGINE
+{
+    // Forward declarations (your existing classes)
+    class Model;
+    class Texture;
+    class Shader;
+
+    /**
+     * @brief Render component for rendering 3D models
+     */
+    class RenderComponent : public Component
+    {
+    public:
+        RenderComponent();
+        RenderComponent(const std::string& modelPath);
+        RenderComponent(const std::string& modelPath, const std::string& texturePath);
+
+        virtual void OnStart() override;
+        virtual void OnUpdate(float deltaTime) override {}
+        virtual void OnDraw() override;
+        virtual void OnDestroy() override;
+
+        // Setters
+        void SetModel(const std::string& modelPath);
+        void SetTexture(const std::string& texturePath);
+        void SetColor(const glm::vec4& color);
+        void SetShader(std::shared_ptr<Shader> shader);
+        void SetShaderName(std::string shaderName);
+        void SetTransparent(bool transparent) { m_transparent = transparent; }
+
+        // Getters
+        bool IsTransparent() const { return m_transparent; }
+        std::shared_ptr<Model> GetModel() const { return m_model; }
+        std::shared_ptr<Texture> GetTexture() const { return m_texture; }
+        std::shared_ptr<Shader> GetShader() const { return m_shader; }
+        std::string GetShaderName() { return m_shaderName; }
+
+    private:
+        std::shared_ptr<Model> m_model;
+        std::shared_ptr<Texture> m_texture;
+        std::shared_ptr<Shader> m_shader;
+        bool m_transparent = false;
+        std::string m_shaderName;
+        std::string m_modelPath;
+        std::string m_texturePath;
+        glm::vec4 m_color = glm::vec4(1.0f);
+    };
+}

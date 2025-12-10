@@ -1,12 +1,7 @@
-﻿  Component.cpp
-  EngineCore.cpp
-  Entity.cpp
-  Game.cpp
-  InputSystem.cpp
-  main.cpp
-  RenderSystem.cpp
-  System.cpp
-  TransformComponent.cpp
-  Window.cpp
-  Generating Code...
-  Game_Engine.vcxproj -> D:\Game_Engine\x64\Debug\Game_Engine.exe
+﻿  DemoGame.cpp
+D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12): warning C4099: 'ENGINE::Model': type name first seen using 'class' now seen using 'struct'
+  (compiling source file 'DemoGame.cpp')
+      D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
+      see declaration of 'ENGINE::Model'
+  
+  Game_Engine.vcxproj -> D:\s5607173\Game_Engine\x64\Debug\Game_Engine.exe

@@ -2,19 +2,15 @@
 
 namespace ENGINE
 {
-    TransformComponent::TransformComponent(std::shared_ptr<Entity> entity)
-        : Component(entity)
-        , m_position(0.0f)
-        , m_rotation(0.0f)
-        , m_scale(1.0f)
+    TransformComponent::TransformComponent() = default;
+
+    TransformComponent::TransformComponent(const glm::vec3& position)
+        : m_position(position)
     {
     }
 
-    TransformComponent::TransformComponent(std::shared_ptr<Entity> entity, const glm::vec3& position)
-        : Component(entity)
-        , m_position(position)
-        , m_rotation(0.0f)
-        , m_scale(1.0f)
+    TransformComponent::TransformComponent(const glm::vec3& position, const glm::vec3& rotation, const glm::vec3& scale)
+        : m_position(position), m_rotation(rotation), m_scale(scale)
     {
     }
 

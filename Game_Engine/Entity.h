@@ -1,24 +1,29 @@
 #pragma once
 
+#include "Core.h"
+#include "Component.h"
 #include <memory>
+#include <vector>
 #include <unordered_map>
-#include <typeindex>
-#include <stdexcept>
-#include <iostream>
-#include <string>
 
 namespace ENGINE
 {
-    // Forward declaration
-    class Component;
-
+    /**
+     * @brief Entity class representing game objects in the ECS
+     */
     class Entity : public std::enable_shared_from_this<Entity>
     {
     public:
-        Entity();
+        Entity(CoreWeakPtr core);
         virtual ~Entity();
 
-        // Component Management
+        // Lifecycle methods
+        virtual void Start();
+        virtual void Update(float deltaTime);
+        virtual void Draw();
+        virtual void OnDestroy();
+
+        // Component management
         template<typename T, typename... Args>
         std::shared_ptr<T> AddComponent(Args&&... args);
 
@@ -31,63 +36,87 @@ namespace ENGINE
         template<typename T>
         void RemoveComponent();
 
-        // Entity State
-        void Kill() { m_isAlive = false; }
-        bool IsAlive() const { return m_isAlive; }
+        // Entity state
+        void Kill();
+        bool IsAlive() const { return m_alive; }
 
-        // Update/Render
-        virtual void Update(float deltaTime);
-        virtual void Render();
-
-        // Getters
-        const std::string& GetName() const { return m_name; }
-        void SetName(const std::string& name) { m_name = name; }
+        // Core access
+        std::shared_ptr<Core> GetCore() const { return m_core.lock(); }
+        CoreWeakPtr GetWeakCore() const { return m_core; }
 
     private:
-        bool m_isAlive;
-        std::string m_name;
-        std::unordered_map<std::type_index, std::shared_ptr<Component>> m_components;
+        std::unordered_map<ComponentTypeId, ComponentPtr> m_components;
+        std::weak_ptr<Core> m_core;
+        bool m_alive = true;
+        bool m_started = false;
     };
 
-    // Template Implementation
+    // Template implementations for Entity
     template<typename T, typename... Args>
     std::shared_ptr<T> Entity::AddComponent(Args&&... args)
     {
-        // Check if component already exists
-        if (HasComponent<T>())
+        static_assert(std::is_base_of<Component, T>::value,
+            "T must be derived from Component");
+
+        auto typeId = Component::GetTypeId<T>();
+        if (m_components.find(typeId) != m_components.end())
         {
-            std::cout << "Warning: Component already exists on entity " << m_name << std::endl;
-            return GetComponent<T>();
+            std::cerr << "Warning: Entity already has component of type "
+                << typeid(T).name() << std::endl;
+            return std::dynamic_pointer_cast<T>(m_components[typeId]);
         }
 
-        auto component = std::make_shared<T>(shared_from_this(), std::forward<Args>(args)...);
-        m_components[typeid(T)] = component;
+        auto component = std::make_shared<T>(std::forward<Args>(args)...);
+        component->SetParent(weak_from_this());
+
+        m_components[typeId] = component;
+
+        if (m_started)
+        {
+            component->OnStart();
+        }
+
         return component;
     }
 
     template<typename T>
     std::shared_ptr<T> Entity::GetComponent()
     {
-        auto it = m_components.find(typeid(T));
+        static_assert(std::is_base_of<Component, T>::value,
+            "T must be derived from Component");
+
+        auto typeId = Component::GetTypeId<T>();
+        auto it = m_components.find(typeId);
+
         if (it != m_components.end())
         {
-            return std::static_pointer_cast<T>(it->second);
+            return std::dynamic_pointer_cast<T>(it->second);
         }
+
         return nullptr;
     }
 
     template<typename T>
     bool Entity::HasComponent() const
     {
-        return m_components.find(typeid(T)) != m_components.end();
+        static_assert(std::is_base_of<Component, T>::value,
+            "T must be derived from Component");
+
+        return m_components.find(Component::GetTypeId<T>()) != m_components.end();
     }
 
     template<typename T>
     void Entity::RemoveComponent()
     {
-        auto it = m_components.find(typeid(T));
+        static_assert(std::is_base_of<Component, T>::value,
+            "T must be derived from Component");
+
+        auto typeId = Component::GetTypeId<T>();
+        auto it = m_components.find(typeId);
+
         if (it != m_components.end())
         {
+            it->second->OnDestroy();
             m_components.erase(it);
         }
     }

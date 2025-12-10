@@ -1,56 +1,160 @@
 #include "RenderSystem.h"
-#include "Window.h"
-#include "Entity.h"
-#include "TransformComponent.h"
-#include <iostream>
 
 namespace ENGINE
 {
-    RenderSystem::RenderSystem(std::shared_ptr<Window> window)
-        : m_window(window)
-        , m_clearColor(0.1f, 0.1f, 0.1f, 1.0f)
+    RenderSystem::RenderSystem()
     {
-        std::cout << "RenderSystem constructor called" << std::endl;
+        // Create default shader
+        m_defaultShader = std::make_shared<Shader>();
     }
 
-    void RenderSystem::Initialize()
+    void RenderSystem::Initialize(int width, int height)
     {
-        System::Initialize();
-        std::cout << "RenderSystem Initialized" << std::endl;
+        // Setup projection matrix
+        m_projectionMatrix = glm::perspective(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);
+
+        // Setup default view matrix
+        m_viewMatrix = glm::lookAt(
+            glm::vec3(0.0f, 0.0f, 10.0f), // Camera position
+            glm::vec3(0.0f, 0.0f, 0.0f),  // Look at position
+            glm::vec3(0.0f, 1.0f, 0.0f)   // Up vector
+        );
+
+        m_cameraPosition = glm::vec3(0.0f, 0.0f, 10.0f);
     }
 
-    void RenderSystem::Update(float deltaTime)
+    void RenderSystem::SetViewMatrix(const glm::mat4& viewMatrix)
     {
-        // Update logic for render system (e.g., LOD updates, frustum culling)
+        m_viewMatrix = viewMatrix;
     }
 
-    void RenderSystem::Render()
+    void RenderSystem::SetProjectionMatrix(const glm::mat4& projectionMatrix)
     {
-        // Clear the window
-        m_window->Clear(m_clearColor.r, m_clearColor.g, m_clearColor.b, m_clearColor.a);
+        m_projectionMatrix = projectionMatrix;
+    }
 
-        // Render all entities that have transform components
-        for (auto& entity : m_entities)
+    void RenderSystem::SetShaderManager(std::shared_ptr<ShaderManager> shaderManager)
+    {
+        m_shaderManager = shaderManager;
+    }
+
+    void RenderSystem::DrawEntities(const std::vector<EntityPtr>& entities)
+    {
+        if (!m_defaultShader)
         {
-            if (entity->IsAlive() && entity->HasComponent<TransformComponent>())
+            std::cerr << "RenderSystem: No default shader!" << std::endl;
+            return;
+        }
+
+        // Separate opaque and transparent entities
+        std::vector<EntityPtr> opaqueEntities;
+        std::vector<EntityPtr> transparentEntities;
+
+        for (auto& entity : entities)
+        {
+            if (!entity->IsAlive()) continue;
+
+            auto renderComp = entity->GetComponent<RenderComponent>();
+            if (!renderComp) continue;
+
+            if (renderComp->IsTransparent())
             {
-                // In a real implementation, you'd render the entity here
-                // For now, we'll just mark that rendering happened
+                transparentEntities.push_back(entity);
+            }
+            else
+            {
+                opaqueEntities.push_back(entity);
             }
         }
 
-        // Swap buffers
-        m_window->SwapBuffers();
+        // Draw opaque entities first
+        for (auto& entity : opaqueEntities)
+        {
+            DrawEntity(entity);
+        }
+
+        // Sort and draw transparent entities
+        SortTransparentEntities(transparentEntities);
+        for (auto& entity : transparentEntities)
+        {
+            DrawEntity(entity);
+        }
     }
 
-    void RenderSystem::Shutdown()
+    void RenderSystem::DrawEntity(EntityPtr entity)
     {
-        System::Shutdown();
-        std::cout << "RenderSystem Shutdown" << std::endl;
+        auto renderComp = entity->GetComponent<RenderComponent>();
+        auto transformComp = entity->GetComponent<TransformComponent>();
+
+        if (!renderComp || !transformComp) return;
+
+        auto model = renderComp->GetModel();
+        auto texture = renderComp->GetTexture();
+
+        if (!model) return;
+
+        // Get shader (use default if none specified)
+        std::shared_ptr<Shader> shader = renderComp->GetShader();
+        if (!shader)
+        {
+            shader = m_defaultShader;
+        }
+        
+        std::string shaderName = renderComp->GetShaderName();
+
+        // Bind VAO
+        GLuint vaoId = model->vao_id();
+        glBindVertexArray(vaoId);
+
+        // Bind texture if available
+        if (texture)
+        {
+            glBindTexture(GL_TEXTURE_2D, texture->id());
+        }
+
+        // Calculate model matrix
+        glm::mat4 modelMatrix = transformComp->GetModelMatrix();
+
+        // Set shader uniforms
+        shader->Use();
+        shader->SetUniform("uModel", modelMatrix);
+        shader->SetUniform("uView", m_viewMatrix);
+        shader->SetUniform("uProjection", m_projectionMatrix);
+
+        // Set additional uniforms through shader manager if available
+        if (m_shaderManager)
+        {
+            // You might want to associate shaders with entities in a better way
+            m_shaderManager->SetShaderUniforms(shaderName);
+        }
+
+        // Draw the model
+        glDrawArrays(GL_TRIANGLES, 0, model->vertex_count());
+
+        // Cleanup
+        glBindVertexArray(0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
-    void RenderSystem::SetClearColor(float r, float g, float b, float a)
+    void RenderSystem::SortTransparentEntities(std::vector<EntityPtr>& entities)
     {
-        m_clearColor = glm::vec4(r, g, b, a);
+        std::sort(entities.begin(), entities.end(),
+            [this](const EntityPtr& a, const EntityPtr& b) {
+                auto transformA = a->GetComponent<TransformComponent>();
+                auto transformB = b->GetComponent<TransformComponent>();
+
+                if (!transformA || !transformB) return false;
+
+                float distA = glm::distance(transformA->GetPosition(), m_cameraPosition);
+                float distB = glm::distance(transformB->GetPosition(), m_cameraPosition);
+
+                return distA > distB; // Sort farthest to nearest
+            });
+    }
+
+    void RenderSystem::Clear(float r, float g, float b, float a)
+    {
+        glClearColor(r, g, b, a);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 }

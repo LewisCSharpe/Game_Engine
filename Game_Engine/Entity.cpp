@@ -1,37 +1,61 @@
 #include "Entity.h"
-#include "Component.h"
 
 namespace ENGINE
 {
-    Entity::Entity()
-        : m_isAlive(true)
-        , m_name("UnnamedEntity")
+    Entity::Entity(CoreWeakPtr core) : m_core(core)
     {
     }
 
     Entity::~Entity()
     {
-        // Cleanup all components
-        for (auto& componentPair : m_components)
+        OnDestroy();
+    }
+
+    void Entity::Start()
+    {
+        if (m_started) return;
+
+        for (auto& [typeId, component] : m_components)
         {
-            componentPair.second->Cleanup();
+            component->OnStart();
         }
-        m_components.clear();
+
+        m_started = true;
     }
 
     void Entity::Update(float deltaTime)
     {
-        for (auto& componentPair : m_components)
+        for (auto& [typeId, component] : m_components)
         {
-            componentPair.second->Update(deltaTime);
+            if (component->IsAlive())
+            {
+                component->OnUpdate(deltaTime);
+            }
         }
     }
 
-    void Entity::Render()
+    void Entity::Draw()
     {
-        for (auto& componentPair : m_components)
+        for (auto& [typeId, component] : m_components)
         {
-            componentPair.second->Render();
+            if (component->IsAlive())
+            {
+                component->OnDraw();
+            }
         }
+    }
+
+    void Entity::OnDestroy()
+    {
+        for (auto& [typeId, component] : m_components)
+        {
+            component->OnDestroy();
+        }
+        m_components.clear();
+    }
+
+    void Entity::Kill()
+    {
+        m_alive = false;
     }
 }
