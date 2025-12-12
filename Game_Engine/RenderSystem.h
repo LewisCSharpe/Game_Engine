@@ -5,6 +5,7 @@
 #include "TransformComponent.h"
 #include "Shader.h"
 #include "ShaderManager.h"
+#include "ShaderUniformComponent.h"
 #include "Entity.h"
 #include "Model.h"
 #include "Texture.h"

@@ -1,5 +1,6 @@
 #include "DemoGame.h"
 #include "RenderSystem.h"
+#include "TimeManager.h"
 #include <iostream>
 #include <SDL2/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -60,17 +61,14 @@ void SimpleTestGame::Run()
 
     // Simple fixed camera
     glm::mat4 viewMatrix = glm::lookAt(
-        glm::vec3(0.0f, 2.0f, 10.0f),  // Camera position
+        glm::vec3(0.0f, 2.0f, 15.0f),  // Camera position
         glm::vec3(0.0f, 0.0f, 0.0f),   // Look at center
         glm::vec3(0.0f, 1.0f, 0.0f)    // Up vector
     );
 
     glm::mat4 projectionMatrix = glm::perspective(
         glm::radians(60.0f),
-        m_window->GetAspectRatio(),
-        0.1f,
-        100.0f
-    );
+        m_window->GetAspectRatio(),0.1f, 100.0f );
 
     renderSystem.SetViewMatrix(viewMatrix);
     renderSystem.SetProjectionMatrix(projectionMatrix);
@@ -147,6 +145,7 @@ void SimpleTestGame::CreateSimpleTestScene()
         auto lavaShader = std::make_shared<ENGINE::Shader>(
             "./Resources/shaders/Lava-VS.vs",
             "./Resources/shaders/Lava-FS.fs");
+
         m_shaderManager->RegisterShader("lava", lavaShader);
         std::cout << "Lava shader loaded" << std::endl;
     }
@@ -156,26 +155,51 @@ void SimpleTestGame::CreateSimpleTestScene()
         std::cerr << "Using default shader instead" << std::endl;
     }
 
-    // Create a simple colored cube
-    auto cube = m_core->CreateEntity();
+    // Create a testing cube
+    //auto cube = m_core->CreateEntity();
 
-    auto transform = cube->AddComponent<ENGINE::TransformComponent>();
+    //auto transform = cube->AddComponent<ENGINE::TransformComponent>();
+    //transform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
+    //transform->SetScale(glm::vec3(2.0f, 2.0f, 2.0f));
+    //transform->SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
+
+    //auto render = cube->AddComponent<ENGINE::RenderComponent>();
+    //render->SetModel("./Resources/primitives/cube/CubePrimitive.obj");
+    //render->SetShaderName("lava");
+    //render->SetShader(m_shaderManager->GetShader(render->GetShaderName()));
+    ////render->SetTexture("./Resources/images/testingTexture.png");
+    ////render->SetColor(glm::vec4(1.0f, 0.5f, 0.2f, 1.0f)); // Orange
+
+    auto lavaEntity = m_core->CreateEntity();
+
+    // Add transform
+    auto transform = lavaEntity->AddComponent<ENGINE::TransformComponent>();
+    transform->SetPosition(glm::vec3(0.0f));
+    transform->SetScale(glm::vec3(3.0f));
+
+    // Add render component with lava shader
+    auto render = lavaEntity->AddComponent<ENGINE::RenderComponent>();
+    render->SetModel("./Resources/primitives/cube/CubePrimitive.obj");
+    render->SetShaderName("lava");
+    render->SetShader(m_shaderManager->GetShader(render->GetShaderName()));
+
+    // Add ShaderUniformComponent for custom uniforms
+    auto uniforms = lavaEntity->AddComponent<ENGINE::ShaderUniformComponent>();
+    uniforms->SetShaderName(render->GetShaderName()); // These uniforms are for lava shader
+
+    // Set dynamic time uniform (animates over time)
+    uniforms->SetDynamicUniform<float>("uTime", []() { return ENGINE::TimeManager::GetInstance().GetScaledTime(5.0f); });
+
+
+    // Create model
+    /*auto curunthersModel = m_core->CreateEntity();
+
+    auto transform = curunthersModel->AddComponent<ENGINE::TransformComponent>();
     transform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
     transform->SetScale(glm::vec3(2.0f, 2.0f, 2.0f));
     transform->SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
-
-    auto render = cube->AddComponent<ENGINE::RenderComponent>();
-    render->SetModel("./Resources/primitives/cube/CubePrimitive.obj");
-    //render->SetModel("./Resources/models/curuthers/curuthers.obj");
-    render->SetShaderName("lava");
-    render->SetShader(m_shaderManager->GetShader(render->GetShaderName()));
-    //render->SetTexture("./Resources/images/testingTexture.png");
-    //render->SetTexture("./Resources/models/curuthers/Whiskers_diffuse.png");
-    //render->SetColor(glm::vec4(1.0f, 0.5f, 0.2f, 1.0f)); // Orange
-
     
-
-    std::cout << "  Created colored cube at position (0, 0, 0)" << std::endl;
-    std::cout << "  Camera position: (0, 2, 10) looking at (0, 0, 0)" << std::endl;
-    std::cout << "  Cube should be clearly visible and rotating" << std::endl;
+    auto render = curunthersModel->AddComponent<ENGINE::RenderComponent>();
+    render->SetModel("./Resources/models/curuthers/curuthers.obj");
+    render->SetTexture("./Resources/models/curuthers/Whiskers_diffuse.png");*/
 }

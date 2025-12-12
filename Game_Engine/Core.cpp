@@ -1,5 +1,6 @@
 #include "Core.h"
 #include "Entity.h"
+#include "TimeManager.h"
 #include <algorithm>
 
 namespace ENGINE
@@ -64,6 +65,8 @@ namespace ENGINE
     void Core::Update(float deltaTime)
     {
         if (!m_running) return;
+
+        TimeManager::GetInstance().Update(deltaTime);
 
         // Add pending entities
         for (auto& entity : m_entitiesToAdd)

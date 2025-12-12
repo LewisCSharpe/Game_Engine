@@ -1,3 +1,3 @@
 
 TODOS:
-.
+. do proper support for shader manager uniforms and shader name settings

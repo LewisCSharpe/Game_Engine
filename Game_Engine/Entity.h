@@ -8,9 +8,10 @@
 
 namespace ENGINE
 {
-    /**
-     * @brief Entity class representing game objects in the ECS
-     */
+    /*
+    * Abstract Entity class for all entities to inherit from,
+    * with component support
+    */
     class Entity : public std::enable_shared_from_this<Entity>
     {
     public:
@@ -55,14 +56,14 @@ namespace ENGINE
     template<typename T, typename... Args>
     std::shared_ptr<T> Entity::AddComponent(Args&&... args)
     {
-        static_assert(std::is_base_of<Component, T>::value,
-            "T must be derived from Component");
+        // template error handling for incorrect type not derived from component
+        static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
 
         auto typeId = Component::GetTypeId<T>();
         if (m_components.find(typeId) != m_components.end())
         {
-            std::cerr << "Warning: Entity already has component of type "
-                << typeid(T).name() << std::endl;
+            // prevent duplicate components in entity
+            std::cerr << "Warning: Entity already has component of type " << typeid(T).name() << std::endl;
             return std::dynamic_pointer_cast<T>(m_components[typeId]);
         }
 
@@ -82,8 +83,7 @@ namespace ENGINE
     template<typename T>
     std::shared_ptr<T> Entity::GetComponent()
     {
-        static_assert(std::is_base_of<Component, T>::value,
-            "T must be derived from Component");
+        static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
 
         auto typeId = Component::GetTypeId<T>();
         auto it = m_components.find(typeId);
@@ -99,8 +99,7 @@ namespace ENGINE
     template<typename T>
     bool Entity::HasComponent() const
     {
-        static_assert(std::is_base_of<Component, T>::value,
-            "T must be derived from Component");
+        static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
 
         return m_components.find(Component::GetTypeId<T>()) != m_components.end();
     }
@@ -108,8 +107,7 @@ namespace ENGINE
     template<typename T>
     void Entity::RemoveComponent()
     {
-        static_assert(std::is_base_of<Component, T>::value,
-            "T must be derived from Component");
+        static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
 
         auto typeId = Component::GetTypeId<T>();
         auto it = m_components.find(typeId);

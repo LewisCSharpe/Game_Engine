@@ -85,55 +85,73 @@ namespace ENGINE
     {
         auto renderComp = entity->GetComponent<RenderComponent>();
         auto transformComp = entity->GetComponent<TransformComponent>();
+        auto uniformComp = entity->GetComponent<ShaderUniformComponent>();
 
         if (!renderComp || !transformComp) return;
 
         auto model = renderComp->GetModel();
         auto texture = renderComp->GetTexture();
-
-        if (!model) return;
-
-        // Get shader (use default if none specified)
-        std::shared_ptr<Shader> shader = renderComp->GetShader();
-        if (!shader)
-        {
-            shader = m_defaultShader;
-        }
-        
         std::string shaderName = renderComp->GetShaderName();
 
-        // Bind VAO
-        GLuint vaoId = model->vao_id();
-        glBindVertexArray(vaoId);
-
-        // Bind texture if available
-        if (texture)
+        if (!model)
         {
-            glBindTexture(GL_TEXTURE_2D, texture->id());
+            std::cerr << "Model could not be loaded into draw" << std::endl;
+            return;
         }
 
-        // Calculate model matrix
-        glm::mat4 modelMatrix = transformComp->GetModelMatrix();
-
-        // Set shader uniforms
-        shader->Use();
-        shader->SetUniform("uModel", modelMatrix);
-        shader->SetUniform("uView", m_viewMatrix);
-        shader->SetUniform("uProjection", m_projectionMatrix);
-
-        // Set additional uniforms through shader manager if available
-        if (m_shaderManager)
+        try
         {
-            // You might want to associate shaders with entities in a better way
-            m_shaderManager->SetShaderUniforms(shaderName);
+            // Get shader (use default if none specified)
+            std::shared_ptr<Shader> drawShader = renderComp->GetShader();
+            if (!drawShader)
+            {
+                drawShader = m_defaultShader;
+            }
+
+            // Bind VAO
+            GLuint vaoId = model->vao_id();
+            glBindVertexArray(vaoId);
+
+            // Bind texture if available
+            if (texture)
+            {
+                glBindTexture(GL_TEXTURE_2D, texture->id());
+            }
+
+            // Calculate model matrix
+            glm::mat4 modelMatrix = transformComp->GetModelMatrix();
+
+            // Set shader uniforms
+            drawShader->Use();
+            drawShader->SetUniform("uModel", modelMatrix);
+            drawShader->SetUniform("uView", m_viewMatrix);
+            drawShader->SetUniform("uProjection", m_projectionMatrix);
+
+            // Apply custom enitity specific uniforms through ShaderUniformComponent
+            if (uniformComp)
+            {
+                // Only apply if shader names match (or uniform comp has no specific shader)
+                if (uniformComp->GetShaderName().empty() || uniformComp->GetShaderName() == shaderName)
+                {
+                    uniformComp->ApplyUniforms(drawShader);
+                }
+            }
+
+            // Draw the model
+            glDrawArrays(GL_TRIANGLES, 0, model->vertex_count());
+
+            // Cleanup
+            glBindVertexArray(0);
+            glBindTexture(GL_TEXTURE_2D, 0);
         }
-
-        // Draw the model
-        glDrawArrays(GL_TRIANGLES, 0, model->vertex_count());
-
-        // Cleanup
-        glBindVertexArray(0);
-        glBindTexture(GL_TEXTURE_2D, 0);
+        catch (const std::exception& e)
+        {
+            std::cerr << "RenderSystem: Error drawing entity: " << e.what() << std::endl;
+            glBindVertexArray(0);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            return;
+        }
+        
     }
 
     void RenderSystem::SortTransparentEntities(std::vector<EntityPtr>& entities)

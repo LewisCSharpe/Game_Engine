@@ -98,7 +98,7 @@ namespace ENGINE
             else if (tokens.at(0) == "vt" && tokens.size() >= 3)
             {
                 glm::vec2 tc(atof(tokens.at(1).c_str()),
-                    1.0f - atof(tokens.at(2).c_str()));
+                    atof(tokens.at(2).c_str()));
 
                 tcs.push_back(tc);
             }

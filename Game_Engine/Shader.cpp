@@ -14,47 +14,6 @@ namespace ENGINE
         m_vertexSrc = vertexSrcString.c_str();
         m_fragmentSrc = fragmentSrcString.c_str();
 
-        if (vertexSrcString.empty() || fragmentSrcString.empty())
-        {
-            std::cerr << "Warning: Default shader files not found, using built-in defaults" << std::endl;
-
-            // Fallback to basic shaders
-            vertexSrcString = R"(
-            #version 330 core
-            layout (location = 0) in vec3 aPosition;
-            layout (location = 1) in vec2 aTexCoords;
-            
-            uniform mat4 uModel;
-            uniform mat4 uView;
-            uniform mat4 uProjection;
-            
-            out vec2 TexCoords;
-            
-            void main()
-            {
-                gl_Position = uProjection * uView * uModel * vec4(aPosition, 1.0);
-                TexCoords = aTexCoords;
-            }
-        )";
-
-            fragmentSrcString = R"(
-            #version 330 core
-            in vec2 TexCoords;
-            out vec4 FragColor;
-            
-            uniform sampler2D uTexture;
-            uniform vec4 uColor;
-            
-            void main()
-            {
-                FragColor = texture(uTexture, TexCoords) * uColor;
-            }
-        )";
-
-            m_vertexSrc = vertexSrcString.c_str();
-            m_fragmentSrc = fragmentSrcString.c_str();
-        }
-
         std::cout << "Default Shader created" << std::endl;
     }
 

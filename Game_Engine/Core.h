@@ -22,8 +22,8 @@ namespace ENGINE
     // Component type ID
     using ComponentTypeId = std::type_index;
 
-    /**
-     * @brief Singleton core class managing the entire ECS system
+    /*
+     * Singleton core class managing the ECS system
      */
     class Core : public std::enable_shared_from_this<Core>
     {

@@ -12,6 +12,8 @@ D:\s5607173\Game_Engine\Game_Engine\RenderSystem.cpp;D:\s5607173\Game_Engine\Gam
 D:\s5607173\Game_Engine\Game_Engine\ResourceManager.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\ResourceManager.obj
 D:\s5607173\Game_Engine\Game_Engine\Shader.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\Shader.obj
 D:\s5607173\Game_Engine\Game_Engine\ShaderManager.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\ShaderManager.obj
+D:\s5607173\Game_Engine\Game_Engine\ShaderUniformComponent.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\ShaderUniformComponent.obj
 D:\s5607173\Game_Engine\Game_Engine\Texture.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\Texture.obj
+D:\s5607173\Game_Engine\Game_Engine\TimeManager.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\TimeManager.obj
 D:\s5607173\Game_Engine\Game_Engine\TransformComponent.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\TransformComponent.obj
 D:\s5607173\Game_Engine\Game_Engine\WindowSystem.cpp;D:\s5607173\Game_Engine\Game_Engine\x64\Debug\WindowSystem.obj
