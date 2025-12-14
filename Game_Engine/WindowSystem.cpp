@@ -93,6 +93,9 @@ namespace ENGINE
             return false;
         }
 
+        // Immediate updates
+        SDL_GL_SetSwapInterval(0);
+
         // Enable depth testing
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(GL_LESS);

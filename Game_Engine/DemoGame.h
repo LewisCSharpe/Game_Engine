@@ -20,14 +20,14 @@ public:
     void Initialize();
     void Run();
     void Update(float deltaTime);
-    void Render();
     void Cleanup();
 
 private:
     void CreateSimpleTestScene();
 
     std::shared_ptr<ENGINE::Core> m_core;
-    std::unique_ptr<ENGINE::WindowSystem> m_window;
+    std::shared_ptr<ENGINE::WindowSystem> m_windowSystem;
+    std::shared_ptr<ENGINE::RenderSystem> m_renderSystem;
     std::shared_ptr<ENGINE::ShaderManager> m_shaderManager;
 
     bool m_running = false;

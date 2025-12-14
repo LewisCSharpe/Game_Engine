@@ -1,3 +1,19 @@
 
 TODOS:
+. Shadows
+. Editor window, imgui for creating entities with models, textures, shaders
+. resource system with resource window potentially
+. scripting for entity behaviours, lua
+. separate out game scripting from engine code
+. basic AI functionality
+. animation system
+. environmental audio system
+. basic postprocessing, more than just bloom?
+. commenting (doxygen)
+
+
+
 . do proper support for shader manager uniforms and shader name settings
+. window and game loop move inside of engine and out of demo game, use time manager
+. capping framerate
+

@@ -14,6 +14,8 @@ namespace ENGINE
     // Forward declarations
     class Entity;
     class Component;
+    class WindowSystem;
+    class RenderSystem;
 
     // Smart pointer aliases
     using EntityPtr = std::shared_ptr<Entity>;
@@ -28,7 +30,9 @@ namespace ENGINE
     class Core : public std::enable_shared_from_this<Core>
     {
     public:
-        static std::shared_ptr<Core> Create();
+        static std::shared_ptr<Core> Create(const std::string& windowTitle = "Engine", int width = 800, int height = 600);
+
+        ~Core();
 
         // Entity management
         EntityPtr CreateEntity();
@@ -36,25 +40,49 @@ namespace ENGINE
         void RemoveEntity(EntityPtr entity);
         void RemoveDeadEntities();
 
-        // System management
+        // Engine lifecycle
         void Start();
+        void Run();
+        void Stop();
+
+        // Frame updates
         void Update(float deltaTime);
         void Draw();
 
-        // Core state
-        bool IsRunning() const { return m_running; }
-        void Stop() { m_running = false; }
+        // Time management
+        float GetDeltaTime() const { return m_deltaTime; }
+        float GetCurrentTime() const { return m_currentTime; }
+        float GetScaledTime(float speed) const { return m_currentTime * speed; }
 
-        // Getters
+        // Core getters
+        bool IsRunning() const { return m_running; }
         const std::vector<EntityPtr>& GetEntities() const { return m_entities; }
+        std::shared_ptr<WindowSystem> GetWindowSystem() { return m_windowSystem; }
+        std::shared_ptr<RenderSystem> GetRenderSystem() { return m_renderSystem; }
 
     private:
-        Core();
+        Core(const std::string& windowTitle, int width, int height);
+
+        void Initialize();
+        void ProcessEvents();
+        void CalculateDeltaTime();
+
+        // Engine systems
+        std::shared_ptr<WindowSystem> m_windowSystem;
+        std::shared_ptr<RenderSystem> m_renderSystem;
 
         std::vector<EntityPtr> m_entities;
         std::vector<EntityPtr> m_entitiesToAdd;
+
+        // Timing
+        float m_deltaTime = 0.0f;
+        float m_currentTime = 0.0f;
+        float m_lastFrameTime = 0.0f;
+
+        // Engine state
         bool m_running = false;
         bool m_started = false;
+        bool m_initialized = false;
     };
 
     using CorePtr = std::shared_ptr<Core>;

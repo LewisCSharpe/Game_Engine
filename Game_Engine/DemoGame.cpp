@@ -1,12 +1,10 @@
 #include "DemoGame.h"
 #include "RenderSystem.h"
-#include "TimeManager.h"
 #include <iostream>
 #include <SDL2/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 SimpleTestGame::SimpleTestGame()
-    : m_lastTime(0.0f)
 {
 }
 
@@ -19,47 +17,14 @@ void SimpleTestGame::Initialize()
 {
     std::cout << "Initializing Simple Test Game..." << std::endl;
 
-    // Initialize SDL and create window
-    m_window = std::make_unique<ENGINE::WindowSystem>("Simple ECS Test", 800, 600);
-    if (!m_window->Initialize())
-    {
-        std::cerr << "Failed to initialize window system!" << std::endl;
-        return;
-    }
+    // Create core engine with window
+    m_core = ENGINE::Core::Create("Simple ECS Test", 800, 600);
 
-    // Create core ECS system
-    m_core = ENGINE::Core::Create();
+    // Get engine systems
+    m_windowSystem = m_core->GetWindowSystem();
+    m_renderSystem = m_core->GetRenderSystem();
 
-    m_shaderManager = std::make_shared<ENGINE::ShaderManager>();
-
-    // Create simple test scene
-    CreateSimpleTestScene();
-
-    // Start the ECS system
-    m_core->Start();
-
-    m_running = true;
-    m_lastTime = SDL_GetTicks() / 1000.0f;
-    std::cout << "Simple Test Game Initialized Successfully!" << std::endl;
-}
-
-void SimpleTestGame::Run()
-{
-    Initialize();
-
-    if (!m_running)
-    {
-        std::cerr << "Failed to initialize game!" << std::endl;
-        return;
-    }
-
-    std::cout << "\nStarting simple test game loop..." << std::endl;
-
-    // Create render system
-    ENGINE::RenderSystem renderSystem;
-    renderSystem.Initialize(m_window->GetWidth(), m_window->GetHeight());
-
-    // Simple fixed camera
+    // Set up camera
     glm::mat4 viewMatrix = glm::lookAt(
         glm::vec3(0.0f, 2.0f, 15.0f),  // Camera position
         glm::vec3(0.0f, 0.0f, 0.0f),   // Look at center
@@ -68,60 +33,54 @@ void SimpleTestGame::Run()
 
     glm::mat4 projectionMatrix = glm::perspective(
         glm::radians(60.0f),
-        m_window->GetAspectRatio(),0.1f, 100.0f );
+        m_windowSystem->GetAspectRatio(),
+        0.1f,
+        100.0f
+    );
 
-    renderSystem.SetViewMatrix(viewMatrix);
-    renderSystem.SetProjectionMatrix(projectionMatrix);
+    m_renderSystem->SetViewMatrix(viewMatrix);
+    m_renderSystem->SetProjectionMatrix(projectionMatrix);
 
-    while (m_running && !m_window->ShouldClose())
-    {
-        // Handle window events
-        m_window->HandleEvents();
+    // Create shader manager and load shaders
+    m_shaderManager = std::make_shared<ENGINE::ShaderManager>();
 
-        // Calculate delta time
-        float currentTime = SDL_GetTicks() / 1000.0f;
-        float deltaTime = currentTime - m_lastTime;
-        m_lastTime = currentTime;
+    // Create game scene
+    CreateSimpleTestScene();
 
-        // Cap delta time
-        if (deltaTime > 0.1f) deltaTime = 0.1f;
+    std::cout << "Simple Test Game Initialized Successfully!" << std::endl;
+}
 
-        // Update game logic
-        Update(deltaTime);
+void SimpleTestGame::Run()
+{
+    Initialize();
 
-        // Render
-        renderSystem.Clear(0.2f, 0.3f, 0.4f, 1.0f);
-        renderSystem.DrawEntities(m_core->GetEntities());
-
-        // Update window
-        m_window->SwapBuffers();
-
-        // Small delay
-        SDL_Delay(16);
-    }
+    // Start the engine - this will run the main loop
+    m_core->Run();
 
     Cleanup();
-    std::cout << "Simple test game loop ended" << std::endl;
+    std::cout << "Simple test game ended" << std::endl;
 }
 
 void SimpleTestGame::Update(float deltaTime)
 {
-    m_core->Update(deltaTime);
+    //// Game-specific update logic
+    //// The core engine automatically updates all entities
+    //std::cout << "game update" << std::endl;
+    //// Simple rotation animation
+    //static float rotation = 0.0f;
+    //rotation += deltaTime * 45.0f; // 45 degrees per second
 
-    // Simple rotation animation
-    static float rotation = 0.0f;
-    rotation += deltaTime * 45.0f; // 45 degrees per second
-
-    auto entities = m_core->GetEntities();
-    for (auto& entity : entities)
-    {
-        auto transform = entity->GetComponent<ENGINE::TransformComponent>();
-        if (transform)
-        {
-            // Rotate the cube
-            transform->SetRotation(glm::vec3(rotation, rotation * 0.5f, 0.0f));
-        }
-    }
+    //auto entities = m_core->GetEntities();
+    //for (auto& entity : entities)
+    //{
+    //    auto transform = entity->GetComponent<ENGINE::TransformComponent>();
+    //    if (transform)
+    //    {
+    //        // Rotate the cube
+    //        std::cout << "set rotate" << std::endl;
+    //        transform->SetRotation(glm::vec3(rotation, rotation * 0.5f, 0.0f));
+    //    }
+    //}
 }
 
 void SimpleTestGame::Cleanup()
@@ -130,9 +89,7 @@ void SimpleTestGame::Cleanup()
     {
         m_core->Stop();
     }
-
-    m_window.reset();
-
+    
     std::cout << "Simple Test Game Cleaned Up" << std::endl;
 }
 
@@ -188,18 +145,18 @@ void SimpleTestGame::CreateSimpleTestScene()
     uniforms->SetShaderName(render->GetShaderName()); // These uniforms are for lava shader
 
     // Set dynamic time uniform (animates over time)
-    uniforms->SetDynamicUniform<float>("uTime", []() { return ENGINE::TimeManager::GetInstance().GetScaledTime(5.0f); });
+    uniforms->SetDynamicUniform<float>("uTime", [this]() { return m_core->GetScaledTime(5.0f); });
 
 
     // Create model
-    /*auto curunthersModel = m_core->CreateEntity();
+    auto curunthersModel = m_core->CreateEntity();
 
-    auto transform = curunthersModel->AddComponent<ENGINE::TransformComponent>();
-    transform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
-    transform->SetScale(glm::vec3(2.0f, 2.0f, 2.0f));
-    transform->SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
+    auto transformModel = curunthersModel->AddComponent<ENGINE::TransformComponent>();
+    transformModel->SetPosition(glm::vec3(5.0f, 0.0f, 0.0f));
+    transformModel->SetScale(glm::vec3(0.5f));
+    transformModel->SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
     
-    auto render = curunthersModel->AddComponent<ENGINE::RenderComponent>();
-    render->SetModel("./Resources/models/curuthers/curuthers.obj");
-    render->SetTexture("./Resources/models/curuthers/Whiskers_diffuse.png");*/
+    auto renderModel = curunthersModel->AddComponent<ENGINE::RenderComponent>();
+    renderModel->SetModel("./Resources/models/curuthers/curuthers.obj");
+    renderModel->SetTexture("./Resources/models/curuthers/Whiskers_diffuse.png");
 }
