@@ -1,11 +1,15 @@
-﻿  RenderComponent.cpp
-D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12): warning C4099: 'ENGINE::Model': type name first seen using 'class' now seen using 'struct'
-  (compiling source file 'RenderComponent.cpp')
-      D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
-      see declaration of 'ENGINE::Model'
+﻿  ResourceManager.cpp
+D:\s5607173\Game_Engine\Game_Engine\ResourceManager.h(38,57): warning C4267: 'return': conversion from 'size_t' to 'int', possible loss of data
+  (compiling source file 'ResourceManager.cpp')
   
-D:\s5607173\Game_Engine\Game_Engine\ResourceManager.h(12,11): warning C4099: 'ENGINE::Model': type name first seen using 'struct' now seen using 'class'
-  (compiling source file 'RenderComponent.cpp')
+D:\s5607173\Game_Engine\Game_Engine\ResourceManager.h(49,64): warning C4267: 'return': conversion from 'size_t' to 'int', possible loss of data
+  (compiling source file 'ResourceManager.cpp')
+  
+D:\s5607173\Game_Engine\Game_Engine\ResourceManager.h(60,59): warning C4267: 'return': conversion from 'size_t' to 'int', possible loss of data
+  (compiling source file 'ResourceManager.cpp')
+  
+D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12): warning C4099: 'ENGINE::Model': type name first seen using 'class' now seen using 'struct'
+  (compiling source file 'ResourceManager.cpp')
       D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
       see declaration of 'ENGINE::Model'
   

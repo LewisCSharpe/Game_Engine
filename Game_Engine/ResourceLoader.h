@@ -8,7 +8,8 @@
 namespace ENGINE
 {
     /**
-     * @brief Helper class for loading and managing resource files
+     * @brief Helper class for discovering and loading resource files
+     * Doesn't store resources - just finds files and loads them into ResourceManager
      */
     class ResourceLoader
     {
@@ -19,7 +20,7 @@ namespace ENGINE
         ResourceLoader(const ResourceLoader&) = delete;
         ResourceLoader& operator=(const ResourceLoader&) = delete;
 
-        // Load all resources from a directory
+        // Discover and load all resources from a directory
         void LoadAllResources(const std::string& basePath = "./Resources");
 
         // Load specific resource types
@@ -27,25 +28,28 @@ namespace ENGINE
         void LoadTextures(const std::string& texturesPath);
         void LoadShaders(const std::string& shadersPath);
 
-        // Get lists of loaded resources
-        const std::vector<std::string>& GetLoadedModels() const { return m_loadedModels; }
-        const std::vector<std::string>& GetLoadedTextures() const { return m_loadedTextures; }
-        const std::vector<std::string>& GetLoadedShaders() const { return m_loadedShaders; }
+        std::string NormalizePath(const std::string& path);
 
-        // Clear all loaded resource lists
-        void ClearLists();
+        // Stats
+        int GetLoadedModelCount() const { return m_modelCount; }
+        int GetLoadedTextureCount() const { return m_textureCount; }
+        int GetLoadedShaderCount() const { return m_shaderCount; }
+
+        // Clear stats (not resources - ResourceManager owns those)
+        void ClearStats();
 
     private:
         ResourceLoader() = default;
         ~ResourceLoader() = default;
 
         // Helper methods
-        void FindAllFiles(const std::filesystem::path& directory,
-            const std::vector<std::string>& extensions,
-            std::vector<std::string>& result);
+        std::vector<std::string> FindFiles(const std::filesystem::path& directory,
+            const std::vector<std::string>& extensions);
+        bool TryLoadShaderPair(const std::string& vsPath);
 
-        std::vector<std::string> m_loadedModels;
-        std::vector<std::string> m_loadedTextures;
-        std::vector<std::string> m_loadedShaders;
+        // Stats only - not storing resources
+        int m_modelCount = 0;
+        int m_textureCount = 0;
+        int m_shaderCount = 0;
     };
 }

@@ -24,6 +24,10 @@ void SimpleTestGame::Initialize()
     auto& resourceLoader = ENGINE::ResourceLoader::GetInstance();
     resourceLoader.LoadAllResources("./Resources");
 
+    // Show what was loaded (optional)
+    auto& resourceManager = ENGINE::ResourceManager::GetInstance();
+    resourceManager.PrintResourceList();
+
     // Create core engine with window
     m_core = ENGINE::Core::Create("Simple ECS Test", 800, 600);
 
@@ -104,38 +108,6 @@ void SimpleTestGame::CreateSimpleTestScene()
     // Get ResourceManager instance
     auto& resourceManager = ENGINE::ResourceManager::GetInstance();
 
-    //try
-    //{
-    //    // Load shader through ResourceManager
-    //    auto lavaShader = std::make_shared<ENGINE::Shader>(
-    //        "./Resources/shaders/Lava-VS.vs",
-    //        "./Resources/shaders/Lava-FS.fs");
-
-    //    // Register shader with ResourceManager (instead of ShaderManager)
-    //    resourceManager.RegisterShader("lava", lavaShader);
-    //    std::cout << "Lava shader loaded and registered" << std::endl;
-    //}
-    //catch (const std::exception& e)
-    //{
-    //    std::cerr << "Failed to load shader: " << e.what() << std::endl;
-    //    std::cerr << "Using default shader instead" << std::endl;
-    //}
-
-    // Create a testing cube
-    //auto cube = m_core->CreateEntity();
-
-    //auto transform = cube->AddComponent<ENGINE::TransformComponent>();
-    //transform->SetPosition(glm::vec3(0.0f, 0.0f, 0.0f));
-    //transform->SetScale(glm::vec3(2.0f, 2.0f, 2.0f));
-    //transform->SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
-
-    //auto render = cube->AddComponent<ENGINE::RenderComponent>();
-    //render->SetModel("./Resources/models/cube/CubePrimitive.obj");
-    //render->SetShaderName("lava");
-    //render->SetShader(m_shaderManager->GetShader(render->GetShaderName()));
-    ////render->SetTexture("./Resources/images/testingTexture.png");
-    ////render->SetColor(glm::vec4(1.0f, 0.5f, 0.2f, 1.0f)); // Orange
-
     auto lavaEntity = m_core->CreateEntity();
 
     // Add transform
@@ -173,15 +145,28 @@ void SimpleTestGame::CreateSimpleTestScene()
 
     ////////////////////REMOVE TESTING////////////////////////////
      
-    // Load same model multiple times (should only load once)
-    auto& rm = ENGINE::ResourceManager::GetInstance();
+    // Demonstrate caching - second call to same resource should be instant
+    std::cout << "\nDemonstrating resource caching..." << std::endl;
 
-    
-    auto model1 = rm.GetModel("./Resources/models/cube/CubePrimitive.obj");
-    auto model2 = rm.GetModel("./Resources/models/cube/CubePrimitive.obj"); // Should be cached
+    // First call loads from disk
+    auto model1 = resourceManager.GetModel("./Resources/models/cube/CubePrimitive.obj");
+
+    // Second call returns cached version
+    auto model2 = resourceManager.GetModel("./Resources/models/cube/CubePrimitive.obj");
 
     if (model1 && model2 && model1.get() == model2.get())
     {
-        std::cout << "Model caching working correctly (same pointer)" << std::endl;
+        std::cout << "Resource caching working correctly" << std::endl;
     }
+
+    // Check what shaders are available
+    auto shaderNames = resourceManager.GetAllShaderNames();
+    std::cout << "\nAvailable shaders: ";
+    for (const auto& name : shaderNames)
+    {
+        std::cout << name << " ";
+    }
+    std::cout << std::endl;
+
+    std::cout << "=== Test Scene Created ===" << std::endl;
 }

@@ -25,5 +25,4 @@ TODOS:
 
 NOTES:
 
-resource manager works by loading all file path directory's to begin with and only actually creates model/texture in engine when it is being used by game object
 
