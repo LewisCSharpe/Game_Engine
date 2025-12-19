@@ -13,8 +13,8 @@ namespace ENGINE
     class Texture;
     class Shader;
 
-    /**
-     * @brief Resource manager for caching and managing game resources
+    /*
+        Resource manager for caching and managing game resources
      */
     class ResourceManager
     {

@@ -5,7 +5,8 @@ namespace ENGINE
     RenderSystem::RenderSystem()
     {
         // Create default shader
-        m_defaultShader = std::make_shared<Shader>();
+        //m_defaultShader = std::make_shared<Shader>();
+        m_defaultShader = ENGINE::ResourceManager::GetInstance().GetShader("Default");
     }
 
     void RenderSystem::Initialize(int width, int height)
@@ -31,11 +32,6 @@ namespace ENGINE
     void RenderSystem::SetProjectionMatrix(const glm::mat4& projectionMatrix)
     {
         m_projectionMatrix = projectionMatrix;
-    }
-
-    void RenderSystem::SetShaderManager(std::shared_ptr<ShaderManager> shaderManager)
-    {
-        m_shaderManager = shaderManager;
     }
 
     void RenderSystem::DrawEntities(const std::vector<EntityPtr>& entities)

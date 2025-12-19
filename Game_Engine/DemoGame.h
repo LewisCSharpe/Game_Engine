@@ -5,7 +5,6 @@
 #include "TransformComponent.h"
 #include "RenderComponent.h"
 #include "WindowSystem.h"
-#include "ShaderManager.h"
 #include <memory>
 
 /**
@@ -28,7 +27,6 @@ private:
     std::shared_ptr<ENGINE::Core> m_core;
     std::shared_ptr<ENGINE::WindowSystem> m_windowSystem;
     std::shared_ptr<ENGINE::RenderSystem> m_renderSystem;
-    std::shared_ptr<ENGINE::ShaderManager> m_shaderManager;
 
     bool m_running = false;
     float m_lastTime = 0.0f;

@@ -21,14 +21,14 @@ namespace ENGINE
 
     void RenderComponent::OnStart()
     {
-        // Load model if path is specified
-        if (!m_modelPath.empty())
+        // Load model if path is specified and not allready set
+        if (!m_modelPath.empty() && m_model == nullptr)
         {
             SetModel(m_modelPath);
         }
 
-        // Load texture if path is specified
-        if (!m_texturePath.empty())
+        // Load texture if path is specified and not allready set
+        if (!m_texturePath.empty() && m_texture == nullptr)
         {
             SetTexture(m_texturePath);
         }
@@ -51,29 +51,47 @@ namespace ENGINE
     void RenderComponent::SetModel(const std::string& modelPath)
     {
         m_modelPath = modelPath;
-        // In a real implementation, you'd use ResourceManager here
-        // m_model = ResourceManager::GetInstance().GetModel(modelPath);
-        m_model = std::make_shared<Model>(modelPath);
-        std::cout << "Loaded model: " << modelPath << std::endl;
+        // Use ResourceManager to load and cache the model
+        m_model = ResourceManager::GetInstance().GetModel(modelPath);
+
+        if (m_model)
+        {
+            std::cout << "Loaded model via ResourceManager: " << modelPath << std::endl;
+        }
+        else
+        {
+            std::cerr << "Failed to load model: " << modelPath << std::endl;
+        }
     }
 
     void RenderComponent::SetTexture(const std::string& texturePath)
     {
         m_texturePath = texturePath;
-        // In a real implementation, you'd use ResourceManager here
-        // m_texture = ResourceManager::GetInstance().GetTexture(texturePath);
-        m_texture = std::make_shared<Texture>(texturePath);
-        std::cout << "Loaded texture: " << texturePath << std::endl;
+        // Use ResourceManager to load and cache the texture
+        m_texture = ResourceManager::GetInstance().GetTexture(texturePath);
+
+        if (m_texture)
+        {
+            std::cout << "Loaded texture via ResourceManager: " << texturePath << std::endl;
+        }
+        else
+        {
+            std::cerr << "Failed to load texture: " << texturePath << std::endl;
+        }
     }
 
     void RenderComponent::SetColor(const glm::vec4& color)
     {
         m_color = color;
-        // Create a color texture
-        m_texture = std::make_shared<Texture>(color);
-        std::cout << "Set color to: ("
-            << color.r << ", " << color.g << ", " << color.b << ", " << color.a
-            << ")" << std::endl;
+        // Use ResourceManager to create and cache the color texture
+        m_texture = ResourceManager::GetInstance().CreateColorTexture(color);
+
+        if (m_texture)
+        {
+            std::cout << "Set color via ResourceManager: ("
+                << color.r << ", " << color.g << ", " << color.b << ", " << color.a
+                << ")" << std::endl;
+        }
 
         // Check if color has transparency
         if (color.a < 1.0f)

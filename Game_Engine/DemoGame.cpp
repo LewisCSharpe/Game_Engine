@@ -1,5 +1,7 @@
 #include "DemoGame.h"
 #include "RenderSystem.h"
+#include "ResourceManager.h"
+#include "ResourceLoader.h"
 #include <iostream>
 #include <SDL2/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -16,6 +18,11 @@ SimpleTestGame::~SimpleTestGame()
 void SimpleTestGame::Initialize()
 {
     std::cout << "Initializing Simple Test Game..." << std::endl;
+
+    // Preload all resources
+    std::cout << "\n=== Preloading Resources ===" << std::endl;
+    auto& resourceLoader = ENGINE::ResourceLoader::GetInstance();
+    resourceLoader.LoadAllResources("./Resources");
 
     // Create core engine with window
     m_core = ENGINE::Core::Create("Simple ECS Test", 800, 600);
@@ -40,9 +47,6 @@ void SimpleTestGame::Initialize()
 
     m_renderSystem->SetViewMatrix(viewMatrix);
     m_renderSystem->SetProjectionMatrix(projectionMatrix);
-
-    // Create shader manager and load shaders
-    m_shaderManager = std::make_shared<ENGINE::ShaderManager>();
 
     // Create game scene
     CreateSimpleTestScene();
@@ -97,20 +101,25 @@ void SimpleTestGame::CreateSimpleTestScene()
 {
     std::cout << "Creating Simple Test Scene..." << std::endl;
 
-    try
-    {
-        auto lavaShader = std::make_shared<ENGINE::Shader>(
-            "./Resources/shaders/Lava-VS.vs",
-            "./Resources/shaders/Lava-FS.fs");
+    // Get ResourceManager instance
+    auto& resourceManager = ENGINE::ResourceManager::GetInstance();
 
-        m_shaderManager->RegisterShader("lava", lavaShader);
-        std::cout << "Lava shader loaded" << std::endl;
-    }
-    catch (const std::exception& e)
-    {
-        std::cerr << "Failed to shader: " << e.what() << std::endl;
-        std::cerr << "Using default shader instead" << std::endl;
-    }
+    //try
+    //{
+    //    // Load shader through ResourceManager
+    //    auto lavaShader = std::make_shared<ENGINE::Shader>(
+    //        "./Resources/shaders/Lava-VS.vs",
+    //        "./Resources/shaders/Lava-FS.fs");
+
+    //    // Register shader with ResourceManager (instead of ShaderManager)
+    //    resourceManager.RegisterShader("lava", lavaShader);
+    //    std::cout << "Lava shader loaded and registered" << std::endl;
+    //}
+    //catch (const std::exception& e)
+    //{
+    //    std::cerr << "Failed to load shader: " << e.what() << std::endl;
+    //    std::cerr << "Using default shader instead" << std::endl;
+    //}
 
     // Create a testing cube
     //auto cube = m_core->CreateEntity();
@@ -121,7 +130,7 @@ void SimpleTestGame::CreateSimpleTestScene()
     //transform->SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
 
     //auto render = cube->AddComponent<ENGINE::RenderComponent>();
-    //render->SetModel("./Resources/primitives/cube/CubePrimitive.obj");
+    //render->SetModel("./Resources/models/cube/CubePrimitive.obj");
     //render->SetShaderName("lava");
     //render->SetShader(m_shaderManager->GetShader(render->GetShaderName()));
     ////render->SetTexture("./Resources/images/testingTexture.png");
@@ -136,9 +145,9 @@ void SimpleTestGame::CreateSimpleTestScene()
 
     // Add render component with lava shader
     auto render = lavaEntity->AddComponent<ENGINE::RenderComponent>();
-    render->SetModel("./Resources/primitives/cube/CubePrimitive.obj");
-    render->SetShaderName("lava");
-    render->SetShader(m_shaderManager->GetShader(render->GetShaderName()));
+    render->SetModel("./Resources/models/cube/CubePrimitive.obj");
+    render->SetShaderName("Lava");
+    render->SetShader(resourceManager.GetShader(render->GetShaderName()));
 
     // Add ShaderUniformComponent for custom uniforms
     auto uniforms = lavaEntity->AddComponent<ENGINE::ShaderUniformComponent>();
@@ -154,9 +163,25 @@ void SimpleTestGame::CreateSimpleTestScene()
     auto transformModel = curunthersModel->AddComponent<ENGINE::TransformComponent>();
     transformModel->SetPosition(glm::vec3(5.0f, 0.0f, 0.0f));
     transformModel->SetScale(glm::vec3(0.5f));
-    transformModel->SetRotation(glm::vec3(0.0f, 0.0f, 0.0f));
+    transformModel->SetRotation(glm::vec3(0.0f));
     
     auto renderModel = curunthersModel->AddComponent<ENGINE::RenderComponent>();
     renderModel->SetModel("./Resources/models/curuthers/curuthers.obj");
-    renderModel->SetTexture("./Resources/models/curuthers/Whiskers_diffuse.png");
+    renderModel->SetTexture("./Resources/images/curuthers/Whiskers_diffuse.png");
+
+    std::cout << "\nLoading additional resources to demonstrate caching..." << std::endl;
+
+    ////////////////////REMOVE TESTING////////////////////////////
+     
+    // Load same model multiple times (should only load once)
+    auto& rm = ENGINE::ResourceManager::GetInstance();
+
+    
+    auto model1 = rm.GetModel("./Resources/models/cube/CubePrimitive.obj");
+    auto model2 = rm.GetModel("./Resources/models/cube/CubePrimitive.obj"); // Should be cached
+
+    if (model1 && model2 && model1.get() == model2.get())
+    {
+        std::cout << "Model caching working correctly (same pointer)" << std::endl;
+    }
 }

@@ -91,8 +91,7 @@ namespace ENGINE
         auto texture = std::make_shared<Texture>(color);
         m_colorTextures[key] = texture;
         std::cout << "Created and cached color texture: ("
-            << color.r << ", " << color.g << ", " << color.b << ", " << color.a
-            << ")" << std::endl;
+            << color.r << ", " << color.g << ", " << color.b << ", " << color.a << ")" << std::endl;
         return texture;
     }
 

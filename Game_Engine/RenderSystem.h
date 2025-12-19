@@ -4,7 +4,7 @@
 #include "RenderComponent.h"
 #include "TransformComponent.h"
 #include "Shader.h"
-#include "ShaderManager.h"
+#include "ResourceManager.h"
 #include "ShaderUniformComponent.h"
 #include "Entity.h"
 #include "Model.h"
@@ -29,7 +29,6 @@ namespace ENGINE
         void Initialize(int width, int height);
         void SetViewMatrix(const glm::mat4& viewMatrix);
         void SetProjectionMatrix(const glm::mat4& projectionMatrix);
-        void SetShaderManager(std::shared_ptr<ShaderManager> shaderManager);
 
         void DrawEntities(const std::vector<EntityPtr>& entities);
 
@@ -43,7 +42,6 @@ namespace ENGINE
         glm::mat4 m_viewMatrix;
         glm::mat4 m_projectionMatrix;
         std::shared_ptr<Shader> m_defaultShader;
-        std::shared_ptr<ShaderManager> m_shaderManager;
         glm::vec3 m_cameraPosition;
     };
 }

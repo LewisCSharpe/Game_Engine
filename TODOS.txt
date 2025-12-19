@@ -10,10 +10,20 @@ TODOS:
 . environmental audio system
 . basic postprocessing, more than just bloom?
 . commenting (doxygen)
+. cmake building
 
 
 
 . do proper support for shader manager uniforms and shader name settings
 . window and game loop move inside of engine and out of demo game, use time manager
 . capping framerate
+. change entity to GameObjects
+. simple game to demo game
+
+
+
+
+NOTES:
+
+resource manager works by loading all file path directory's to begin with and only actually creates model/texture in engine when it is being used by game object
 

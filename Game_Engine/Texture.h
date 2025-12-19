@@ -11,6 +11,9 @@
 
 namespace ENGINE
 {
+	/*
+		Texture class for loading and storing textures
+	*/
 	class Texture
 	{
 	public:

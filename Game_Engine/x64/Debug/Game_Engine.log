@@ -1,21 +1,4 @@
-﻿  CameraComponent.cpp
-  Core.cpp
-D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12): warning C4099: 'ENGINE::Model': type name first seen using 'class' now seen using 'struct'
-  (compiling source file 'Core.cpp')
-      D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
-      see declaration of 'ENGINE::Model'
-  
-  DemoGame.cpp
-D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12): warning C4099: 'ENGINE::Model': type name first seen using 'class' now seen using 'struct'
-  (compiling source file 'DemoGame.cpp')
-      D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
-      see declaration of 'ENGINE::Model'
-  
-  Entity.cpp
-  InputComponent.cpp
-  PhysicsComponent.cpp
-  PlayerControllerComponent.cpp
-  RenderComponent.cpp
+﻿  RenderComponent.cpp
 D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12): warning C4099: 'ENGINE::Model': type name first seen using 'class' now seen using 'struct'
   (compiling source file 'RenderComponent.cpp')
       D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
@@ -26,14 +9,4 @@ D:\s5607173\Game_Engine\Game_Engine\ResourceManager.h(12,11): warning C4099: 'EN
       D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
       see declaration of 'ENGINE::Model'
   
-  RenderSystem.cpp
-D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12): warning C4099: 'ENGINE::Model': type name first seen using 'class' now seen using 'struct'
-  (compiling source file 'RenderSystem.cpp')
-      D:\s5607173\Game_Engine\Game_Engine\Model.h(14,12):
-      see declaration of 'ENGINE::Model'
-  
-  ShaderUniformComponent.cpp
-  TransformComponent.cpp
-  main.cpp
-  Generating Code...
   Game_Engine.vcxproj -> D:\s5607173\Game_Engine\x64\Debug\Game_Engine.exe

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Component.h"
-#include "ShaderManager.h"
+#include "Shader.h"
 #include <glm/glm.hpp>
 #include <memory>
 #include <string>
