@@ -1,0 +1,58 @@
+# Let CMake find all .cpp files automatically
+file(GLOB_RECURSE SOURCE_FILES "*.cpp")
+file(GLOB_RECURSE HEADER_FILES "*.h" "*.hpp")
+
+# Create executable
+add_executable(Game_Engine ${SOURCE_FILES} ${HEADER_FILES})
+
+# Set target properties
+target_include_directories(Game_Engine PRIVATE
+    ${CMAKE_SOURCE_DIR}/external/include
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/components
+    ${CMAKE_CURRENT_SOURCE_DIR}/ecs
+    ${CMAKE_CURRENT_SOURCE_DIR}/systems
+    ${CMAKE_CURRENT_SOURCE_DIR}/rendering
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources
+    ${CMAKE_CURRENT_SOURCE_DIR}/utils
+)
+
+# Link libraries
+target_link_libraries(Game_Engine
+    ${CMAKE_SOURCE_DIR}/external/lib/glew32.lib
+    ${CMAKE_SOURCE_DIR}/external/lib/SDL2.lib
+    ${CMAKE_SOURCE_DIR}/external/lib/SDL2main.lib
+    opengl32.lib
+)
+
+if(WIN32)
+    target_link_libraries(Game_Engine
+        gdi32
+        user32
+        shell32
+        ole32
+        oleaut32
+        imm32
+        version
+    )
+endif()
+
+# Copy DLLs to output directory
+add_custom_command(TARGET Game_Engine POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_SOURCE_DIR}/external/bin/glew32.dll
+        $<TARGET_FILE_DIR:Game_Engine>
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_SOURCE_DIR}/external/bin/SDL2.dll
+        $<TARGET_FILE_DIR:Game_Engine>
+    COMMENT "Copying DLLs to output directory"
+)
+
+# Copy assets
+add_custom_command(TARGET Game_Engine POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/assets
+        $<TARGET_FILE_DIR:Game_Engine>/assets
+    COMMENT "Copying assets to output directory"
+)

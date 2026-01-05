@@ -1,3 +1,8 @@
-.vs/*
+/out
+bin
+build/
 
-x64/*
+/.vs
+.idea/
+
+CMakePresets.json
