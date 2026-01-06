@@ -135,32 +135,23 @@ namespace ENGINE
 
     void WindowSystem::HandleEvents()
     {
-        SDL_Event event;
-        while (SDL_PollEvent(&event))
+        // NOTE: InputManager now polls events first, so we need to check window state
+        // by querying SDL directly rather than polling events (which would consume them)
+        
+        // Check for window resize by querying current window size
+        int currentWidth, currentHeight;
+        SDL_GetWindowSize(m_window, &currentWidth, &currentHeight);
+        
+        if (currentWidth != m_width || currentHeight != m_height)
         {
-            switch (event.type)
-            {
-            case SDL_QUIT:
-                m_shouldClose = true;
-                break;
-
-            case SDL_WINDOWEVENT:
-                if (event.window.event == SDL_WINDOWEVENT_RESIZED)
-                {
-                    m_width = event.window.data1;
-                    m_height = event.window.data2;
-                    glViewport(0, 0, m_width, m_height);
-                    std::cout << "Window resized to: " << m_width << "x" << m_height << std::endl;
-                }
-                break;
-
-            case SDL_KEYDOWN:
-                if (event.key.keysym.sym == SDLK_ESCAPE)
-                {
-                    m_shouldClose = true;
-                }
-                break;
-            }
+            m_width = currentWidth;
+            m_height = currentHeight;
+            glViewport(0, 0, m_width, m_height);
+            std::cout << "Window resized to: " << m_width << "x" << m_height << std::endl;
         }
+        
+        // Check if window should close (InputManager handles SDL_QUIT and sets m_quit)
+        // We can check this via InputManager if needed, but for now we'll rely on
+        // the window's own close state
     }
 }

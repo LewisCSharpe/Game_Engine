@@ -18,6 +18,7 @@ namespace ENGINE
     class RenderSystem;
     class PostProcessingSystem;
     class UISystem;
+    class InputManager;
 
     // Smart pointer aliases
     using EntityPtr = std::shared_ptr<Entity>;
@@ -56,6 +57,10 @@ namespace ENGINE
         float GetCurrentTime() const { return m_currentTime; }
         float GetScaledTime(float speed) const { return m_currentTime * speed; }
 
+        // Pause management
+        void SetPaused(bool paused) { m_paused = paused; }
+        bool IsPaused() const { return m_paused; }
+
         // Core getters
         bool IsRunning() const { return m_running; }
         const std::vector<EntityPtr>& GetEntities() const { return m_entities; }
@@ -63,6 +68,7 @@ namespace ENGINE
         std::shared_ptr<RenderSystem> GetRenderSystem() { return m_renderSystem; }
         std::shared_ptr<PostProcessingSystem> GetPostProcessingSystem() { return m_postProcessingSystem; }
         std::shared_ptr<UISystem> GetUISystem() { return m_uiSystem; }
+        std::shared_ptr<InputManager> GetInputManager() { return m_inputManager; }
 
     private:
         Core(const std::string& windowTitle, int width, int height);
@@ -76,6 +82,7 @@ namespace ENGINE
         std::shared_ptr<RenderSystem> m_renderSystem;
         std::shared_ptr<PostProcessingSystem> m_postProcessingSystem;
         std::shared_ptr<UISystem> m_uiSystem;
+        std::shared_ptr<InputManager> m_inputManager;
 
         std::vector<EntityPtr> m_entities;
         std::vector<EntityPtr> m_entitiesToAdd;
@@ -89,6 +96,7 @@ namespace ENGINE
         bool m_running = false;
         bool m_started = false;
         bool m_initialized = false;
+        bool m_paused = false;
     };
 
     using CorePtr = std::shared_ptr<Core>;

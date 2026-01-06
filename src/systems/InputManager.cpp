@@ -44,6 +44,11 @@ namespace ENGINE
                     m_mouse2Down = true;
                     break;
                 }
+                // Update mouse position on button press
+                if (!m_mouseIsLocked)
+                {
+                    SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
+                }
                 break;
 
             case SDL_MOUSEBUTTONUP:
@@ -55,6 +60,11 @@ namespace ENGINE
                 case SDL_BUTTON_RIGHT:
                     m_mouse2Down = false;
                     break;
+                }
+                // Update mouse position on button release
+                if (!m_mouseIsLocked)
+                {
+                    SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
                 }
                 break;
 
@@ -71,12 +81,28 @@ namespace ENGINE
             case SDL_KEYDOWN:
                 m_keyDown = true;
                 UpdateKeyState(event.key.keysym.sym, true);
+                // Handle ESCAPE key for window close
+                if (event.key.keysym.sym == SDLK_ESCAPE)
+                {
+                    m_quit = true;
+                }
                 break;
 
             case SDL_KEYUP:
                 UpdateKeyState(event.key.keysym.sym, false);
                 break;
+
+            case SDL_WINDOWEVENT:
+                // Handle window resize events (WindowSystem will query size directly)
+                break;
             }
+        }
+
+        // Always update mouse position at the end (even if no motion event)
+        // This ensures we have the current mouse position every frame
+        if (!m_mouseIsLocked)
+        {
+            SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
         }
     }
 

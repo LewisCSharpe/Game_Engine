@@ -4,6 +4,7 @@
 #include "RenderSystem.h"
 #include "PostProcessingSystem.h"
 #include "UISystem.h"
+#include "InputManager.h"
 
 #include <algorithm>
 #include <SDL2/SDL.h>
@@ -17,6 +18,7 @@ namespace ENGINE
         m_renderSystem = std::make_shared<RenderSystem>();
         m_postProcessingSystem = std::make_shared<PostProcessingSystem>();
         m_uiSystem = std::make_shared<UISystem>();
+        m_inputManager = std::make_shared<InputManager>();
     }
 
     Core::~Core()
@@ -52,8 +54,8 @@ namespace ENGINE
         // Initialize post-processing system
         m_postProcessingSystem->Initialize(width, height);
 
-        // Initialize UI system
-        m_uiSystem->Initialize();
+        // Initialize UI system (pass core for pause/exit functionality)
+        m_uiSystem->Initialize(shared_from_this());
 
         m_initialized = true;
         std::cout << "Engine systems initialized successfully" << std::endl;
@@ -101,7 +103,8 @@ namespace ENGINE
         m_lastFrameTime = SDL_GetTicks() / 1000.0f;
 
         // Main engine loop
-        while (m_running && !m_windowSystem->ShouldClose())
+        while (m_running && !m_windowSystem->ShouldClose() && 
+               (!m_inputManager || !m_inputManager->GetQuit()))
         {
             // Calculate delta time
             CalculateDeltaTime();
@@ -158,6 +161,15 @@ namespace ENGINE
         static int prevWidth = m_windowSystem->GetWidth();
         static int prevHeight = m_windowSystem->GetHeight();
 
+        // IMPORTANT: Poll input events FIRST before WindowSystem consumes them
+        // InputManager needs to see mouse/keyboard events
+        if (m_inputManager)
+        {
+            m_inputManager->PollEvents();
+        }
+
+        // Then handle window events (resize, close, etc.)
+        // WindowSystem checks window state directly since InputManager consumed the events
         m_windowSystem->HandleEvents();
 
         // Check if window was resized
@@ -190,26 +202,30 @@ namespace ENGINE
         }
         m_entitiesToAdd.clear();
 
-        //////////////////////////////REMOVE  TESTING////////////////////////////////////////
-        static float rotation = 0.0f;
-        rotation += deltaTime * 45.0f; // 45 degrees per second
-        for (auto& entity : m_entities)
+        // Skip game logic updates when paused
+        if (!m_paused)
         {
-            auto transform = entity->GetComponent<ENGINE::TransformComponent>();
-            if (transform)
+            //////////////////////////////REMOVE  TESTING////////////////////////////////////////
+            static float rotation = 0.0f;
+            rotation += deltaTime * 45.0f; // 45 degrees per second
+            for (auto& entity : m_entities)
             {
-                // Rotate the cube
-                transform->SetRotation(glm::vec3(rotation, rotation * 0.5f, 0.0f));
+                auto transform = entity->GetComponent<ENGINE::TransformComponent>();
+                if (transform)
+                {
+                    // Rotate the cube
+                    transform->SetRotation(glm::vec3(rotation, rotation * 0.5f, 0.0f));
+                }
             }
-        }
-        //////////////////////////////REMOVE  TESTING////////////////////////////////////////
+            //////////////////////////////REMOVE  TESTING////////////////////////////////////////
 
-        // Update all alive entities
-        for (auto& entity : m_entities)
-        {
-            if (entity->IsAlive())
+            // Update all alive entities
+            for (auto& entity : m_entities)
             {
-                entity->Update(deltaTime);
+                if (entity->IsAlive())
+                {
+                    entity->Update(deltaTime);
+                }
             }
         }
 
@@ -264,9 +280,15 @@ namespace ENGINE
             }
         }
 
-        // Step 5: Render UI on top
+        // Step 5: Update UI (handle input)
+        if (m_inputManager)
+        {
+            m_uiSystem->Update(m_inputManager, m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+        }
+
+        // Step 6: Render UI on top
         m_uiSystem->BeginRender();
-        m_uiSystem->Render();
+        m_uiSystem->Render(m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
         m_uiSystem->EndRender();
     }
 
