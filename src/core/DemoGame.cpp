@@ -8,6 +8,7 @@
 
 SimpleTestGame::SimpleTestGame()
 {
+
 }
 
 SimpleTestGame::~SimpleTestGame()
@@ -51,6 +52,27 @@ void SimpleTestGame::Initialize()
 
     m_renderSystem->SetViewMatrix(viewMatrix);
     m_renderSystem->SetProjectionMatrix(projectionMatrix);
+
+    // ============================================================
+    // POST-PROCESSING CONTROL
+    // ============================================================
+    // You can control post-processing here or anywhere in your game code:
+    auto postProc = m_core->GetPostProcessingSystem();
+    if (postProc)
+    {
+        // Enable/disable post-processing (default is enabled)
+        postProc->SetEnabled(true);  // Set to false to disable
+        
+        // Adjust bloom effect intensity (0.0 = no bloom, 1.0 = full bloom)
+        postProc->SetBloomIntensity(1.0f);
+        
+        // Adjust gamma correction (typical values: 2.0-2.4)
+        postProc->SetGamma(2.2f);
+        
+        // Adjust bloom threshold (brightness threshold for bloom extraction)
+        postProc->SetBloomThreshold(1.0f);
+    }
+    // ============================================================
 
     // Create game scene
     CreateSimpleTestScene();

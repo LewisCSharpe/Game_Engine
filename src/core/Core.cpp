@@ -2,6 +2,8 @@
 #include "Entity.h"
 #include "WindowSystem.h"
 #include "RenderSystem.h"
+#include "PostProcessingSystem.h"
+#include "UISystem.h"
 
 #include <algorithm>
 #include <SDL2/SDL.h>
@@ -13,6 +15,8 @@ namespace ENGINE
         // Create engine systems
         m_windowSystem = std::make_shared<WindowSystem>(windowTitle, width, height);
         m_renderSystem = std::make_shared<RenderSystem>();
+        m_postProcessingSystem = std::make_shared<PostProcessingSystem>();
+        m_uiSystem = std::make_shared<UISystem>();
     }
 
     Core::~Core()
@@ -41,7 +45,15 @@ namespace ENGINE
         }
 
         // Initialize render system with window dimensions
-        m_renderSystem->Initialize(m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+        int width = m_windowSystem->GetWidth();
+        int height = m_windowSystem->GetHeight();
+        m_renderSystem->Initialize(width, height);
+
+        // Initialize post-processing system
+        m_postProcessingSystem->Initialize(width, height);
+
+        // Initialize UI system
+        m_uiSystem->Initialize();
 
         m_initialized = true;
         std::cout << "Engine systems initialized successfully" << std::endl;
@@ -142,7 +154,25 @@ namespace ENGINE
 
     void Core::ProcessEvents()
     {
+        // Store previous window size
+        static int prevWidth = m_windowSystem->GetWidth();
+        static int prevHeight = m_windowSystem->GetHeight();
+
         m_windowSystem->HandleEvents();
+
+        // Check if window was resized
+        int currentWidth = m_windowSystem->GetWidth();
+        int currentHeight = m_windowSystem->GetHeight();
+        
+        if (currentWidth != prevWidth || currentHeight != prevHeight)
+        {
+            // Resize render textures
+            m_renderSystem->ResizeRenderTexture(currentWidth, currentHeight);
+            m_postProcessingSystem->Resize(currentWidth, currentHeight);
+            
+            prevWidth = currentWidth;
+            prevHeight = currentHeight;
+        }
     }
 
     void Core::Update(float deltaTime)
@@ -191,11 +221,53 @@ namespace ENGINE
     {
         if (!m_running) return;
 
-        // Clear screen
-        m_windowSystem->Clear(0.2f, 0.3f, 0.4f, 1.0f);
+        // Step 1: Begin scene rendering to render texture
+        m_renderSystem->BeginSceneRender();
         
-        // Draw all entities using render system
+        // Step 2: Draw all entities to render texture
         m_renderSystem->DrawEntities(m_entities);
+        
+        // Step 3: End scene rendering
+        m_renderSystem->EndSceneRender();
+
+        // Step 4: Apply post-processing (bloom) to the scene texture
+        // ============================================================
+        // POST-PROCESSING CONTROL:
+        // To enable/disable post-processing or adjust bloom settings:
+        //   auto postProc = m_core->GetPostProcessingSystem();
+        //   postProc->SetEnabled(true/false);           // Enable/disable post-processing
+        //   postProc->SetBloomIntensity(0.0-1.0);      // Adjust bloom intensity
+        //   postProc->SetGamma(2.2);                    // Adjust gamma correction
+        //   postProc->SetBloomThreshold(1.0);           // Adjust bloom threshold
+        // ============================================================
+        auto renderTexture = m_renderSystem->GetRenderTexture();
+        if (renderTexture && renderTexture->IsValid())
+        {
+            // Bind default framebuffer for post-processing output
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glViewport(0, 0, m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+            
+            // Clear default framebuffer
+            m_windowSystem->Clear(0.0f, 0.0f, 0.0f, 1.0f);
+            
+            // Apply bloom post-processing (if initialized)
+            // This will apply bloom if enabled, or just render the scene texture if disabled
+            if (m_postProcessingSystem)
+            {
+                m_postProcessingSystem->ApplyBloom(renderTexture->GetColorTexture());
+            }
+            else
+            {
+                // Fallback: just render the scene texture directly using PostProcessing shader
+                // This is a simple pass-through if post-processing isn't available
+                std::cerr << "Warning: Post-processing system not available, rendering without effects" << std::endl;
+            }
+        }
+
+        // Step 5: Render UI on top
+        m_uiSystem->BeginRender();
+        m_uiSystem->Render();
+        m_uiSystem->EndRender();
     }
 
     EntityPtr Core::CreateEntity()

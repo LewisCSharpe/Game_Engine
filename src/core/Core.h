@@ -16,6 +16,8 @@ namespace ENGINE
     class Component;
     class WindowSystem;
     class RenderSystem;
+    class PostProcessingSystem;
+    class UISystem;
 
     // Smart pointer aliases
     using EntityPtr = std::shared_ptr<Entity>;
@@ -59,6 +61,8 @@ namespace ENGINE
         const std::vector<EntityPtr>& GetEntities() const { return m_entities; }
         std::shared_ptr<WindowSystem> GetWindowSystem() { return m_windowSystem; }
         std::shared_ptr<RenderSystem> GetRenderSystem() { return m_renderSystem; }
+        std::shared_ptr<PostProcessingSystem> GetPostProcessingSystem() { return m_postProcessingSystem; }
+        std::shared_ptr<UISystem> GetUISystem() { return m_uiSystem; }
 
     private:
         Core(const std::string& windowTitle, int width, int height);
@@ -70,6 +74,8 @@ namespace ENGINE
         // Engine systems
         std::shared_ptr<WindowSystem> m_windowSystem;
         std::shared_ptr<RenderSystem> m_renderSystem;
+        std::shared_ptr<PostProcessingSystem> m_postProcessingSystem;
+        std::shared_ptr<UISystem> m_uiSystem;
 
         std::vector<EntityPtr> m_entities;
         std::vector<EntityPtr> m_entitiesToAdd;

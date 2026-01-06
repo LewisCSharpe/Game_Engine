@@ -9,6 +9,7 @@
 #include "Entity.h"
 #include "Model.h"
 #include "Texture.h"
+#include "RenderTexture.h"
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 #include <glm/ext.hpp>
@@ -34,6 +35,13 @@ namespace ENGINE
 
         void Clear(float r = 0.1f, float g = 0.1f, float b = 0.1f, float a = 1.0f);
 
+        // Render texture support
+        void SetRenderTexture(std::shared_ptr<RenderTexture> renderTexture);
+        void BeginSceneRender();
+        void EndSceneRender();
+        void ResizeRenderTexture(int width, int height);
+        std::shared_ptr<RenderTexture> GetRenderTexture() const { return m_renderTexture; }
+
     private:
         void DrawEntity(EntityPtr entity);
         void SortTransparentEntities(std::vector<EntityPtr>& entities);
@@ -43,5 +51,10 @@ namespace ENGINE
         glm::mat4 m_projectionMatrix;
         std::shared_ptr<Shader> m_defaultShader;
         glm::vec3 m_cameraPosition;
+
+        // Render texture for scene rendering
+        std::shared_ptr<RenderTexture> m_renderTexture;
+        int m_width;
+        int m_height;
     };
 }

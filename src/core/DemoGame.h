@@ -3,6 +3,7 @@
 #include "Core.h"
 #include "Entity.h"
 #include "TransformComponent.h"
+#include "PostProcessingSystem.h"
 #include "RenderComponent.h"
 #include "WindowSystem.h"
 #include <memory>
