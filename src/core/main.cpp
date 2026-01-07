@@ -1,4 +1,4 @@
-#include "DemoGame.h"
+#include "SceneManager.h"
 #include <iostream>
 
 #undef main
@@ -15,12 +15,13 @@ int main()
     std::cout << "  - Advanced Rendering" << std::endl;
     std::cout << "  - Player Controller" << std::endl;
     std::cout << "  - Camera System" << std::endl;
+    std::cout << "  - Scene Management" << std::endl;
     std::cout << "=======================================" << std::endl;
 
     try
     {
-        SimpleTestGame game;
-        game.Run();
+        ENGINE::SceneManager sceneManager("Simple ECS Test", 800, 600, "assets");
+        sceneManager.Run();
     }
     catch (const std::exception& e)
     {

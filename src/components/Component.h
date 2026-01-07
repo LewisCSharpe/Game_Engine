@@ -4,7 +4,7 @@
 
 namespace ENGINE
 {
-    class Entity;
+    class GameObject;
 
     /**
      * @brief Base Component class for all ECS components
@@ -22,8 +22,8 @@ namespace ENGINE
         virtual void OnDestroy() {}
 
         // Getters/Setters
-        std::weak_ptr<Entity> GetParent() const { return m_parent; }
-        void SetParent(std::weak_ptr<Entity> parent) { m_parent = parent; }
+        std::weak_ptr<GameObject> GetParent() const { return m_parent; }
+        void SetParent(std::weak_ptr<GameObject> parent) { m_parent = parent; }
 
         bool IsAlive() const { return m_alive; }
         void Kill() { m_alive = false; }
@@ -36,7 +36,7 @@ namespace ENGINE
         }
 
     private:
-        std::weak_ptr<Entity> m_parent;
+        std::weak_ptr<GameObject> m_parent;
         bool m_alive = true;
     };
 }

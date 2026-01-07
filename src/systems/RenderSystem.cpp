@@ -6,15 +6,19 @@ namespace ENGINE
         : m_width(0)
         , m_height(0)
     {
-        // Create default shader
-        //m_defaultShader = std::make_shared<Shader>();
-        m_defaultShader = ENGINE::ResourceManager::GetInstance().GetShader("Default");
     }
 
     void RenderSystem::Initialize(int width, int height)
     {
         m_width = width;
         m_height = height;
+
+        // Load default shader (resources should be loaded by now)
+        m_defaultShader = ENGINE::ResourceManager::GetInstance().GetShader("Default");
+        if (!m_defaultShader)
+        {
+            std::cerr << "RenderSystem: Warning - Default shader not found in ResourceManager!" << std::endl;
+        }
 
         // Setup projection matrix
         m_projectionMatrix = glm::perspective(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);
@@ -36,17 +40,56 @@ namespace ENGINE
         }
     }
 
+    void RenderSystem::SetActiveCamera(GameObjectPtr camera)
+    {
+        if (camera && camera->HasComponent<CameraComponent>())
+        {
+            m_activeCamera = camera;
+            UpdateCameraMatrices();
+        }
+        else
+        {
+            std::cerr << "RenderSystem: Attempted to set camera GameObject without CameraComponent" << std::endl;
+        }
+    }
+
+    void RenderSystem::UpdateCameraMatrices()
+    {
+        if (m_activeCamera)
+        {
+            auto cameraComp = m_activeCamera->GetComponent<CameraComponent>();
+            if (cameraComp)
+            {
+                m_viewMatrix = cameraComp->GetViewMatrix();
+                m_projectionMatrix = cameraComp->GetProjectionMatrix();
+                
+                // Update camera position for sorting
+                auto transformComp = m_activeCamera->GetComponent<TransformComponent>();
+                if (transformComp)
+                {
+                    m_cameraPosition = transformComp->GetPosition();
+                }
+                else
+                {
+                    m_cameraPosition = cameraComp->GetPosition();
+                }
+            }
+        }
+    }
+
     void RenderSystem::SetViewMatrix(const glm::mat4& viewMatrix)
     {
+        // Deprecated: Use camera GameObjects instead
         m_viewMatrix = viewMatrix;
     }
 
     void RenderSystem::SetProjectionMatrix(const glm::mat4& projectionMatrix)
     {
+        // Deprecated: Use camera GameObjects instead
         m_projectionMatrix = projectionMatrix;
     }
 
-    void RenderSystem::DrawEntities(const std::vector<EntityPtr>& entities)
+    void RenderSystem::DrawEntities(const std::vector<GameObjectPtr>& gameObjects)
     {
         if (!m_defaultShader)
         {
@@ -54,46 +97,63 @@ namespace ENGINE
             return;
         }
 
-        // Separate opaque and transparent entities
-        std::vector<EntityPtr> opaqueEntities;
-        std::vector<EntityPtr> transparentEntities;
-
-        for (auto& entity : entities)
+        // Find active camera if not set, or search for camera in gameObjects
+        if (!m_activeCamera)
         {
-            if (!entity->IsAlive()) continue;
+            // Search for first GameObject with CameraComponent
+            for (auto& gameObject : gameObjects)
+            {
+                if (gameObject->IsAlive() && gameObject->HasComponent<CameraComponent>())
+                {
+                    SetActiveCamera(gameObject);
+                    break;
+                }
+            }
+        }
 
-            auto renderComp = entity->GetComponent<RenderComponent>();
+        // Update camera matrices from active camera
+        UpdateCameraMatrices();
+
+        // Separate opaque and transparent game objects
+        std::vector<GameObjectPtr> opaqueGameObjects;
+        std::vector<GameObjectPtr> transparentGameObjects;
+
+        for (auto& gameObject : gameObjects)
+        {
+            if (!gameObject->IsAlive()) continue;
+
+            auto renderComp = gameObject->GetComponent<RenderComponent>();
             if (!renderComp) continue;
 
             if (renderComp->IsTransparent())
             {
-                transparentEntities.push_back(entity);
+                transparentGameObjects.push_back(gameObject);
             }
             else
             {
-                opaqueEntities.push_back(entity);
+                opaqueGameObjects.push_back(gameObject);
             }
         }
 
-        // Draw opaque entities first
-        for (auto& entity : opaqueEntities)
+        // Draw opaque game objects first
+        for (auto& gameObject : opaqueGameObjects)
         {
-            DrawEntity(entity);
+            DrawEntity(gameObject);
         }
 
-        // Sort and draw transparent entities
-        SortTransparentEntities(transparentEntities);
-        for (auto& entity : transparentEntities)
+        // Sort and draw transparent game objects
+        SortTransparentEntities(transparentGameObjects);
+        for (auto& gameObject : transparentGameObjects)
         {
-            DrawEntity(entity);
+            DrawEntity(gameObject);
         }
     }
 
-    void RenderSystem::DrawEntity(EntityPtr entity)
+    void RenderSystem::DrawEntity(GameObjectPtr gameObject)
     {
-        auto renderComp = entity->GetComponent<RenderComponent>();
-        auto transformComp = entity->GetComponent<TransformComponent>();
-        auto uniformComp = entity->GetComponent<ShaderUniformComponent>();
+        auto renderComp = gameObject->GetComponent<RenderComponent>();
+        auto transformComp = gameObject->GetComponent<TransformComponent>();
+        auto uniformComp = gameObject->GetComponent<ShaderUniformComponent>();
 
         if (!renderComp || !transformComp) return;
 
@@ -138,12 +198,15 @@ namespace ENGINE
                 drawShader->SetUniform("uTexture", 0);
             }
 
-            // Apply custom enitity specific uniforms through ShaderUniformComponent
+            // Apply custom entity specific uniforms through ShaderUniformComponent
             if (uniformComp)
             {
-                // Only apply if shader names match (or uniform comp has no specific shader)
-                if (uniformComp->GetShaderName().empty() || uniformComp->GetShaderName() == shaderName)
+                // Apply uniforms if shader name matches (or uniform comp has no specific shader)
+                std::string uniformShaderName = uniformComp->GetShaderName();
+                if (uniformShaderName.empty() || uniformShaderName == shaderName)
                 {
+                    // Ensure shader is bound before applying uniforms
+                    drawShader->Use();
                     uniformComp->ApplyUniforms(drawShader);
                 }
             }
@@ -165,10 +228,10 @@ namespace ENGINE
         
     }
 
-    void RenderSystem::SortTransparentEntities(std::vector<EntityPtr>& entities)
+    void RenderSystem::SortTransparentEntities(std::vector<GameObjectPtr>& gameObjects)
     {
-        std::sort(entities.begin(), entities.end(),
-            [this](const EntityPtr& a, const EntityPtr& b) {
+        std::sort(gameObjects.begin(), gameObjects.end(),
+            [this](const GameObjectPtr& a, const GameObjectPtr& b) {
                 auto transformA = a->GetComponent<TransformComponent>();
                 auto transformB = b->GetComponent<TransformComponent>();
 
@@ -238,10 +301,21 @@ namespace ENGINE
             m_renderTexture->Resize(width, height);
         }
 
-        // Update projection matrix
+        // Update projection matrix (will be overridden by active camera if set)
         if (height > 0)
         {
             m_projectionMatrix = glm::perspective(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);
+        }
+        
+        // Update active camera's aspect ratio if set
+        if (m_activeCamera)
+        {
+            auto cameraComp = m_activeCamera->GetComponent<CameraComponent>();
+            if (cameraComp)
+            {
+                float aspect = static_cast<float>(width) / static_cast<float>(height);
+                cameraComp->SetAspectRatio(aspect);
+            }
         }
     }
 }

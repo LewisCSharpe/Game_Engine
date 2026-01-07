@@ -21,6 +21,7 @@ TODOS:
 . capping framerate
 . change entity to GameObjects
 . simple game to demo game
+post processing put inside camera object
 
 
 

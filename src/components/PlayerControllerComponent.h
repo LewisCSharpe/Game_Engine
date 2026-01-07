@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Component.h"
-#include "Entity.h"
+#include "GameObject.h"
 #include "InputComponent.h"
 #include "PhysicsComponent.h"
 #include "TransformComponent.h"

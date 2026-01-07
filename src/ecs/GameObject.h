@@ -9,14 +9,14 @@
 namespace ENGINE
 {
     /*
-    * Abstract Entity class for all entities to inherit from,
+    * Abstract GameObject class for all game objects to inherit from,
     * with component support
     */
-    class Entity : public std::enable_shared_from_this<Entity>
+    class GameObject : public std::enable_shared_from_this<GameObject>
     {
     public:
-        Entity(CoreWeakPtr core);
-        virtual ~Entity();
+        GameObject(CoreWeakPtr core);
+        virtual ~GameObject();
 
         // Lifecycle methods
         virtual void Start();
@@ -37,7 +37,7 @@ namespace ENGINE
         template<typename T>
         void RemoveComponent();
 
-        // Entity state
+        // GameObject state
         void Kill();
         bool IsAlive() const { return m_alive; }
 
@@ -52,9 +52,9 @@ namespace ENGINE
         bool m_started = false;
     };
 
-    // Template implementations for Entity
+    // Template implementations for GameObject
     template<typename T, typename... Args>
-    std::shared_ptr<T> Entity::AddComponent(Args&&... args)
+    std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
     {
         // template error handling for incorrect type not derived from component
         static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
@@ -62,8 +62,8 @@ namespace ENGINE
         auto typeId = Component::GetTypeId<T>();
         if (m_components.find(typeId) != m_components.end())
         {
-            // prevent duplicate components in entity
-            std::cerr << "Warning: Entity already has component of type " << typeid(T).name() << std::endl;
+            // prevent duplicate components in gameobject
+            std::cerr << "Warning: GameObject already has component of type " << typeid(T).name() << std::endl;
             return std::dynamic_pointer_cast<T>(m_components[typeId]);
         }
 
@@ -81,7 +81,7 @@ namespace ENGINE
     }
 
     template<typename T>
-    std::shared_ptr<T> Entity::GetComponent()
+    std::shared_ptr<T> GameObject::GetComponent()
     {
         static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
 
@@ -97,7 +97,7 @@ namespace ENGINE
     }
 
     template<typename T>
-    bool Entity::HasComponent() const
+    bool GameObject::HasComponent() const
     {
         static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
 
@@ -105,7 +105,7 @@ namespace ENGINE
     }
 
     template<typename T>
-    void Entity::RemoveComponent()
+    void GameObject::RemoveComponent()
     {
         static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
 

@@ -1,5 +1,8 @@
 #include "Core.h"
-#include "Entity.h"
+#include "GameObject.h"
+#include "Scene.h"
+#include "ResourceLoader.h"
+#include "ResourceManager.h"
 #include "WindowSystem.h"
 #include "RenderSystem.h"
 #include "PostProcessingSystem.h"
@@ -11,7 +14,8 @@
 
 namespace ENGINE
 {
-    Core::Core(const std::string& windowTitle, int width, int height)
+    Core::Core(const std::string& windowTitle, int width, int height, const std::string& resourcePath)
+        : m_resourcePath(resourcePath)
     {
         // Create engine systems
         m_windowSystem = std::make_shared<WindowSystem>(windowTitle, width, height);
@@ -27,9 +31,9 @@ namespace ENGINE
         std::cout << "Engine Core destroyed" << std::endl;
     }
 
-    std::shared_ptr<Core> Core::Create(const std::string& windowTitle, int width, int height)
+    std::shared_ptr<Core> Core::Create(const std::string& windowTitle, int width, int height, const std::string& resourcePath)
     {
-        return std::shared_ptr<Core>(new Core(windowTitle, width, height));
+        return std::shared_ptr<Core>(new Core(windowTitle, width, height, resourcePath));
     }
 
     void Core::Initialize()
@@ -39,6 +43,15 @@ namespace ENGINE
         std::cout << "=======================================" << std::endl;
         std::cout << "    ENGINE - Initializing Systems" << std::endl;
         std::cout << "=======================================" << std::endl;
+
+        // Load resources before initializing systems
+        std::cout << "\n=== Preloading Resources ===" << std::endl;
+        auto& resourceLoader = ResourceLoader::GetInstance();
+        resourceLoader.LoadAllResources(m_resourcePath);
+
+        // Show what was loaded (optional)
+        auto& resourceManager = ResourceManager::GetInstance();
+        resourceManager.PrintResourceList();
 
         // Initialize window system
         if (!m_windowSystem->Initialize())
@@ -65,17 +78,30 @@ namespace ENGINE
     {
         if (m_started) return;
 
-        // Add pending entities
-        for (auto& entity : m_entitiesToAdd)
+        // Setup active scene if available and not yet set up (resources are now loaded)
+        if (m_activeScene && m_initialized)
         {
-            m_entities.push_back(entity);
+            // Setup scene now that resources are loaded (if not already set up)
+            if (!m_activeScene->IsSetup())
+            {
+                m_activeScene->Setup();
+            }
+            m_activeScene->Start();
         }
-        m_entitiesToAdd.clear();
-
-        // Start all entities
-        for (auto& entity : m_entities)
+        else
         {
-            entity->Start();
+            // Legacy: Add pending game objects
+            for (auto& gameObject : m_gameObjectsToAdd)
+            {
+                m_gameObjects.push_back(gameObject);
+            }
+            m_gameObjectsToAdd.clear();
+
+            // Start all game objects
+            for (auto& gameObject : m_gameObjects)
+            {
+                gameObject->Start();
+            }
         }
 
         m_started = true;
@@ -131,12 +157,18 @@ namespace ENGINE
     {
         m_running = false;
 
-        // Cleanup all entities
-        for (auto& entity : m_entities)
+        // Cleanup active scene if available
+        if (m_activeScene)
         {
-            entity->OnDestroy();
+            m_activeScene->Cleanup();
         }
-        m_entities.clear();
+
+        // Cleanup all game objects (legacy)
+        for (auto& gameObject : m_gameObjects)
+        {
+            gameObject->OnDestroy();
+        }
+        m_gameObjects.clear();
 
         std::cout << "Engine stopped" << std::endl;
     }
@@ -191,46 +223,44 @@ namespace ENGINE
     {
         if (!m_running) return;
 
-        // Add pending entities
-        for (auto& entity : m_entitiesToAdd)
+        // Update active scene if available
+        if (m_activeScene && m_activeScene->IsActive())
         {
-            m_entities.push_back(entity);
-            if (m_started)
+            // Skip game logic updates when paused
+            if (!m_paused)
             {
-                entity->Start();
+                m_activeScene->Update(deltaTime);
             }
         }
-        m_entitiesToAdd.clear();
-
-        // Skip game logic updates when paused
-        if (!m_paused)
+        else
         {
-            //////////////////////////////REMOVE  TESTING////////////////////////////////////////
-            static float rotation = 0.0f;
-            rotation += deltaTime * 45.0f; // 45 degrees per second
-            for (auto& entity : m_entities)
+            // Legacy: Add pending game objects
+            for (auto& gameObject : m_gameObjectsToAdd)
             {
-                auto transform = entity->GetComponent<ENGINE::TransformComponent>();
-                if (transform)
+                m_gameObjects.push_back(gameObject);
+                if (m_started)
                 {
-                    // Rotate the cube
-                    transform->SetRotation(glm::vec3(rotation, rotation * 0.5f, 0.0f));
+                    gameObject->Start();
                 }
             }
-            //////////////////////////////REMOVE  TESTING////////////////////////////////////////
+            m_gameObjectsToAdd.clear();
 
-            // Update all alive entities
-            for (auto& entity : m_entities)
+            // Skip game logic updates when paused
+            if (!m_paused)
             {
-                if (entity->IsAlive())
+                // Update all alive game objects
+                for (auto& gameObject : m_gameObjects)
                 {
-                    entity->Update(deltaTime);
+                    if (gameObject->IsAlive())
+                    {
+                        gameObject->Update(deltaTime);
+                    }
                 }
             }
+
+            // Remove dead game objects
+            RemoveDeadGameObjects();
         }
-
-        // Remove dead entities
-        RemoveDeadEntities();
     }
 
     void Core::Draw()
@@ -240,8 +270,16 @@ namespace ENGINE
         // Step 1: Begin scene rendering to render texture
         m_renderSystem->BeginSceneRender();
         
-        // Step 2: Draw all entities to render texture
-        m_renderSystem->DrawEntities(m_entities);
+        // Step 2: Draw all game objects to render texture
+        // Use active scene's game objects if available, otherwise use legacy storage
+        if (m_activeScene && m_activeScene->IsActive())
+        {
+            m_renderSystem->DrawEntities(m_activeScene->GetGameObjects());
+        }
+        else
+        {
+            m_renderSystem->DrawEntities(m_gameObjects);
+        }
         
         // Step 3: End scene rendering
         m_renderSystem->EndSceneRender();
@@ -292,31 +330,98 @@ namespace ENGINE
         m_uiSystem->EndRender();
     }
 
-    EntityPtr Core::CreateEntity()
+    GameObjectPtr Core::CreateGameObject()
     {
-        auto entity = std::make_shared<Entity>(weak_from_this());
-        AddEntity(entity);
-        return entity;
+        // Delegate to active scene if available
+        if (m_activeScene && m_activeScene->IsActive())
+        {
+            return m_activeScene->CreateGameObject();
+        }
+        
+        // Legacy: Create directly in Core
+        auto gameObject = std::make_shared<GameObject>(weak_from_this());
+        AddGameObject(gameObject);
+        return gameObject;
     }
 
-    void Core::AddEntity(EntityPtr entity)
+    void Core::AddGameObject(GameObjectPtr gameObject)
     {
-        m_entitiesToAdd.push_back(entity);
+        // Delegate to active scene if available
+        if (m_activeScene && m_activeScene->IsActive())
+        {
+            m_activeScene->AddGameObject(gameObject);
+            return;
+        }
+        
+        // Legacy: Add to Core's storage
+        m_gameObjectsToAdd.push_back(gameObject);
     }
 
-    void Core::RemoveEntity(EntityPtr entity)
+    void Core::RemoveGameObject(GameObjectPtr gameObject)
     {
-        entity->Kill();
+        // Delegate to active scene if available
+        if (m_activeScene && m_activeScene->IsActive())
+        {
+            m_activeScene->RemoveGameObject(gameObject);
+            return;
+        }
+        
+        // Legacy: Remove from Core's storage
+        gameObject->Kill();
     }
 
-    void Core::RemoveDeadEntities()
+    void Core::RemoveDeadGameObjects()
     {
-        m_entities.erase(
-            std::remove_if(m_entities.begin(), m_entities.end(),
-                [](const EntityPtr& entity) {
-                    return !entity->IsAlive();
-                }),
-            m_entities.end()
-        );
+        // Only needed for legacy storage
+        if (!m_activeScene || !m_activeScene->IsActive())
+        {
+            m_gameObjects.erase(
+                std::remove_if(m_gameObjects.begin(), m_gameObjects.end(),
+                    [](const GameObjectPtr& gameObject) {
+                        return !gameObject->IsAlive();
+                    }),
+                m_gameObjects.end()
+            );
+        }
+    }
+
+    const std::vector<GameObjectPtr>& Core::GetGameObjects() const
+    {
+        // Return active scene's game objects if available
+        if (m_activeScene && m_activeScene->IsActive())
+        {
+            return m_activeScene->GetGameObjects();
+        }
+        
+        // Legacy: Return Core's storage
+        return m_gameObjects;
+    }
+
+    void Core::SetActiveScene(ScenePtr scene)
+    {
+        // Cleanup previous scene if it exists
+        if (m_activeScene)
+        {
+            m_activeScene->Cleanup();
+        }
+
+        m_activeScene = scene;
+        if (m_activeScene)
+        {
+            m_activeScene->SetActive(true);
+            
+            // Setup the scene only if resources are already loaded (engine initialized)
+            // Otherwise, Setup() will be called in Start() after initialization
+            if (m_initialized)
+            {
+                m_activeScene->Setup();  // Setup the scene
+            }
+            
+            // Start the scene if engine is already started
+            if (m_started)
+            {
+                m_activeScene->Start();
+            }
+        }
     }
 }

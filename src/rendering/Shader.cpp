@@ -75,10 +75,8 @@ namespace ENGINE
             create();
         }
         GLint location = glGetUniformLocation(m_programId, _name.c_str());
-        if (location == -1)
-        {
-            std::cerr << "Warning: Uniform '" << _name << "' not found in shader program" << std::endl;
-        }
+        // Don't warn for optional uniforms - they may not exist in all shader variants
+        // Uniforms like uTime may be optional depending on shader configuration
         return location;
     }
 

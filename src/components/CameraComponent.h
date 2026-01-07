@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Component.h"
+#include "TransformComponent.h"
 #include <glm/glm.hpp>
 #include <memory>
 
@@ -13,10 +14,12 @@ namespace ENGINE
     {
     public:
         enum CameraType { DEVCAM, STATIC, FOLLOW };
+        enum ControlMode { ROTATION, LOOK_AT };  // How camera orientation is controlled
 
         CameraComponent();
         CameraComponent(CameraType type, float fov = 45.0f, float nearPlane = 0.1f, float farPlane = 100.0f);
 
+        virtual void OnStart() override;
         virtual void OnUpdate(float deltaTime) override;
 
         // Getters
@@ -29,8 +32,11 @@ namespace ENGINE
 
         // Setters
         void SetType(CameraType type) { m_type = type; }
-        void SetPosition(const glm::vec3& position) { m_position = position; }
-        void SetTarget(const glm::vec3& target) { m_target = target; }
+        void SetControlMode(ControlMode mode) { m_controlMode = mode; UpdateVectors(); }
+        ControlMode GetControlMode() const { return m_controlMode; }
+        
+        void SetLookAt(const glm::vec3& lookAt);
+        void SetUpVector(const glm::vec3& up) { m_upVector = up; UpdateVectors(); }
         void SetFOV(float fov) { m_fov = fov; UpdateProjection(); }
         void SetAspectRatio(float aspect) { m_aspectRatio = aspect; UpdateProjection(); }
         void SetNearFar(float nearPlane, float farPlane)
@@ -40,21 +46,22 @@ namespace ENGINE
             UpdateProjection();
         }
 
-        // Movement
+        // Movement (modifies TransformComponent)
         void Move(const glm::vec3& movement);
-        void LookAt(const glm::vec3& target);
+        void LookAt(const glm::vec3& target) { SetLookAt(target); }
         void Rotate(float yaw, float pitch);
 
         void UpdateProjection();
-        void UpdateVectors();
+        void UpdateVectors();  // Public so it can be called when TransformComponent position changes
 
     private:
         CameraType m_type;
-        glm::vec3 m_position;
-        glm::vec3 m_target;
-        glm::vec3 m_forward;
-        glm::vec3 m_right;
-        glm::vec3 m_up;
+        ControlMode m_controlMode;  // How camera orientation is controlled (ROTATION or LOOK_AT)
+        glm::vec3 m_lookAt;         // Target position to look at (used in LOOK_AT mode)
+        glm::vec3 m_upVector;       // Up vector (default: 0,1,0)
+        glm::vec3 m_forward;        // Calculated forward vector
+        glm::vec3 m_right;          // Calculated right vector
+        glm::vec3 m_up;             // Calculated up vector
         glm::mat4 m_projectionMatrix;
 
         float m_fov;

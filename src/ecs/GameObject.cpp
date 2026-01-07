@@ -1,17 +1,17 @@
-#include "Entity.h"
+#include "GameObject.h"
 
 namespace ENGINE
 {
-    Entity::Entity(CoreWeakPtr core) : m_core(core)
+    GameObject::GameObject(CoreWeakPtr core) : m_core(core)
     {
     }
 
-    Entity::~Entity()
+    GameObject::~GameObject()
     {
         OnDestroy();
     }
 
-    void Entity::Start()
+    void GameObject::Start()
     {
         if (m_started) return;
 
@@ -23,7 +23,7 @@ namespace ENGINE
         m_started = true;
     }
 
-    void Entity::Update(float deltaTime)
+    void GameObject::Update(float deltaTime)
     {
         for (auto& [typeId, component] : m_components)
         {
@@ -34,7 +34,7 @@ namespace ENGINE
         }
     }
 
-    void Entity::Draw()
+    void GameObject::Draw()
     {
         for (auto& [typeId, component] : m_components)
         {
@@ -45,7 +45,7 @@ namespace ENGINE
         }
     }
 
-    void Entity::OnDestroy()
+    void GameObject::OnDestroy()
     {
         for (auto& [typeId, component] : m_components)
         {
@@ -54,7 +54,7 @@ namespace ENGINE
         m_components.clear();
     }
 
-    void Entity::Kill()
+    void GameObject::Kill()
     {
         m_alive = false;
     }
