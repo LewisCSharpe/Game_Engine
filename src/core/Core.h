@@ -47,8 +47,6 @@ namespace ENGINE
         void RemoveDeadGameObjects();
 
         // Scene management
-        template<typename T, typename... Args>
-        ScenePtr CreateScene(Args&&... args);
         void SetActiveScene(ScenePtr scene);
         ScenePtr GetActiveScene() const { return m_activeScene; }
 
@@ -117,18 +115,4 @@ namespace ENGINE
 
     using CorePtr = std::shared_ptr<Core>;
     using CoreWeakPtr = std::weak_ptr<Core>;
-}
-
-#include "Scene.h"  // Include Scene.h for template implementation
-
-namespace ENGINE
-{
-    // Template implementation for CreateScene (must be after Scene.h include)
-    template<typename T, typename... Args>
-    ScenePtr Core::CreateScene(Args&&... args)
-    {
-        static_assert(std::is_base_of<Scene, T>::value, "T must be derived from Scene");
-        auto scene = std::make_shared<T>(weak_from_this(), std::forward<Args>(args)...);
-        return scene;
-    }
 }

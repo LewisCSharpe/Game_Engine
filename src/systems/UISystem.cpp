@@ -18,7 +18,7 @@ namespace ENGINE
         Cleanup();
     }
 
-    void UISystem::Initialize(std::shared_ptr<Core> core)
+    void UISystem::Initialize(CoreWeakPtr core)
     {
         if (m_initialized)
         {
@@ -68,12 +68,13 @@ namespace ENGINE
         pauseButton->SetHoverColor(glm::vec4(0.4f, 0.6f, 0.4f, 1.0f));
         pauseButton->SetPressedColor(glm::vec4(0.2f, 0.4f, 0.2f, 1.0f));
         
-        if (m_core)
+        if (!m_core.expired())
         {
             pauseButton->SetOnClick([this]() {
-                if (m_core)
+                auto core = m_core.lock();
+                if (core)
                 {
-                    m_core->SetPaused(!m_core->IsPaused());
+                    core->SetPaused(!core->IsPaused());
                 }
             });
         }
@@ -88,12 +89,13 @@ namespace ENGINE
         exitButton->SetHoverColor(glm::vec4(0.8f, 0.4f, 0.4f, 1.0f));
         exitButton->SetPressedColor(glm::vec4(0.6f, 0.2f, 0.2f, 1.0f));
         
-        if (m_core)
+        if (!m_core.expired())
         {
             exitButton->SetOnClick([this]() {
-                if (m_core)
+                auto core = m_core.lock();
+                if (core)
                 {
-                    m_core->Stop();
+                    core->Stop();
                 }
             });
         }
@@ -117,16 +119,20 @@ namespace ENGINE
         }
 
         // Update pause button text based on pause state
-        if (m_buttons.size() >= 1 && m_core)
+        if (m_buttons.size() >= 1 && !m_core.expired())
         {
-            auto pauseButton = m_buttons[0];
-            if (m_core->IsPaused())
+            auto core = m_core.lock();
+            if (core)
             {
-                pauseButton->SetText("RESUME");
-            }
-            else
-            {
-                pauseButton->SetText("PAUSE");
+                auto pauseButton = m_buttons[0];
+                if (core->IsPaused())
+                {
+                    pauseButton->SetText("RESUME");
+                }
+                else
+                {
+                    pauseButton->SetText("PAUSE");
+                }
             }
         }
 

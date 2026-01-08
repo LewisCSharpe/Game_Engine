@@ -61,7 +61,7 @@ namespace ENGINE
         // Start the engine - this will run the main loop
         m_core->Run();
 
-        Cleanup();
+        // Engine stop called in Cleanup(), Cleanup called in scene manager destructor
         std::cout << "Scene Manager ended" << std::endl;
     }
 

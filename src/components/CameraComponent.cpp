@@ -1,4 +1,5 @@
 #include "CameraComponent.h"
+#include "GameObject.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 

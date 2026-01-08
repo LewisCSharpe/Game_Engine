@@ -27,7 +27,12 @@ namespace ENGINE
 
     Core::~Core()
     {
-        Stop();
+        // Stop should have already been called explicitly
+        // Only call if somehow it hasn't been stopped yet (safety check)
+        if (m_running)
+        {
+            Stop();
+        }
         std::cout << "Engine Core destroyed" << std::endl;
     }
 
@@ -67,8 +72,8 @@ namespace ENGINE
         // Initialize post-processing system
         m_postProcessingSystem->Initialize(width, height);
 
-        // Initialize UI system (pass core for pause/exit functionality)
-        m_uiSystem->Initialize(shared_from_this());
+        // Initialize UI system (pass core as weak_ptr to break circular reference)
+        m_uiSystem->Initialize(weak_from_this());
 
         m_initialized = true;
         std::cout << "Engine systems initialized successfully" << std::endl;
@@ -129,8 +134,7 @@ namespace ENGINE
         m_lastFrameTime = SDL_GetTicks() / 1000.0f;
 
         // Main engine loop
-        while (m_running && !m_windowSystem->ShouldClose() && 
-               (!m_inputManager || !m_inputManager->GetQuit()))
+        while (m_running && !m_windowSystem->ShouldClose() && (!m_inputManager || !m_inputManager->GetQuit()))
         {
             // Calculate delta time
             CalculateDeltaTime();
@@ -155,22 +159,26 @@ namespace ENGINE
 
     void Core::Stop()
     {
-        m_running = false;
-
-        // Cleanup active scene if available
-        if (m_activeScene)
+        if (m_running)
         {
-            m_activeScene->Cleanup();
-        }
+            m_running = false;
 
-        // Cleanup all game objects (legacy)
-        for (auto& gameObject : m_gameObjects)
-        {
-            gameObject->OnDestroy();
-        }
-        m_gameObjects.clear();
+            // Cleanup active scene if available
+            if (m_activeScene)
+            {
+                m_activeScene->Cleanup();
+            }
 
-        std::cout << "Engine stopped" << std::endl;
+            // Cleanup all game objects (legacy)
+            for (auto& gameObject : m_gameObjects)
+            {
+                gameObject->OnDestroy();
+            }
+            m_gameObjects.clear();
+
+            std::cout << "=======================================" << std::endl;
+            std::cout << "Engine stopped" << std::endl;
+        }
     }
 
     void Core::CalculateDeltaTime()

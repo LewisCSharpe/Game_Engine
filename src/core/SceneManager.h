@@ -70,7 +70,8 @@ namespace ENGINE
             return;
         }
 
-        auto scene = m_core->CreateScene<T>(std::forward<Args>(args)...);
+        // Create scene directly with Core weak pointer
+        auto scene = std::make_shared<T>(CoreWeakPtr(m_core), std::forward<Args>(args)...);
         m_sceneRegistry[sceneName] = scene;
         std::cout << "SceneManager: Registered scene: " << sceneName << std::endl;
     }

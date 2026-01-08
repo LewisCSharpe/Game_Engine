@@ -23,7 +23,7 @@ namespace ENGINE
             if (postProc)
             {
                 // Enable/disable post-processing (default is enabled)
-                postProc->SetEnabled(false);  // Set to false to disable
+                postProc->SetEnabled(true);  // Set to false to disable
                 
                 // Adjust bloom effect intensity (0.0 = no bloom, 1.0 = full bloom)
                 postProc->SetBloomIntensity(1.0f);
@@ -58,7 +58,7 @@ namespace ENGINE
         auto transform = cameraObject->AddComponent<TransformComponent>();
         transform->SetPosition(glm::vec3(0.0f, 0.0f, 15.0f));
         // Set initial rotation: X=pitch (up/down), Y=yaw (left/right), Z=roll (usually 0 for cameras)
-        transform->SetRotation(glm::vec3(0.0f, -90.0f, 0.0f));  // Slight downward angle, facing forward
+        transform->SetRotation(glm::vec3(0.0f, -90.0f, 0.0f)); 
 
         // Add CameraComponent
         auto camera = cameraObject->AddComponent<CameraComponent>();

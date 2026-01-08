@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core.h"
 #include <GL/glew.h>
 #include <memory>
 #include <vector>
@@ -10,7 +11,6 @@ namespace ENGINE
     class GUIButton;
     class InputManager;
     class Shader;
-    class Core;
 
     /**
      * @brief UI rendering system for GUI elements
@@ -25,7 +25,7 @@ namespace ENGINE
          * @brief Initialize UI system
          * @param core Core engine instance (for pause/exit functionality)
          */
-        void Initialize(std::shared_ptr<Core> core = nullptr);
+        void Initialize(CoreWeakPtr core);
 
         /**
          * @brief Update UI elements (handle input)
@@ -68,6 +68,6 @@ namespace ENGINE
         bool m_initialized;
         std::shared_ptr<Shader> m_guiShader;
         std::vector<std::shared_ptr<GUIButton>> m_buttons;
-        std::shared_ptr<Core> m_core;
+        CoreWeakPtr m_core;  // Use weak_ptr to break circular reference with Core
     };
 }
