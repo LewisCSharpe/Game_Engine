@@ -29,6 +29,10 @@ namespace ENGINE
         void SetText(const std::string& text) { m_text = text; }
         const std::string& GetText() const { return m_text; }
 
+        // Font size (0 = use default from UISystem)
+        void SetFontSize(unsigned int fontSize) { m_fontSize = fontSize; }
+        unsigned int GetFontSize() const { return m_fontSize; }
+
         // Click callback
         void SetOnClick(std::function<void()> callback);
 
@@ -56,6 +60,7 @@ namespace ENGINE
         glm::vec2 m_position;  // Bottom-left corner (screen-space)
         glm::vec2 m_size;       // Width and height
         std::string m_text;
+        unsigned int m_fontSize; // Font size (0 = use default)
 
         glm::vec4 m_color;       // Normal color (RGBA)
         glm::vec4 m_hoverColor; // Hover color

@@ -15,7 +15,7 @@ TODOS:
 ----------------------. cmake building
 
 
-
+. gui button component generalised gui button functionality to set function call back written in script
 . do proper support for shader manager uniforms and shader name settings
 . window and game loop move inside of engine and out of demo game, use time manager
 . capping framerate

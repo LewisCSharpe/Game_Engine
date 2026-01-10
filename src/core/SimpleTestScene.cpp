@@ -1,6 +1,7 @@
 #include "SimpleTestScene.h"
 #include "ResourceManager.h"
 #include "WindowSystem.h"
+#include "UISystem.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 
@@ -19,11 +20,17 @@ namespace ENGINE
         auto core = GetCore();
         if (core)
         {
+            // Set font size for UI text (you can change this value)
+            auto uiSystem = core->GetUISystem();
+            if (uiSystem)
+            {
+                uiSystem->SetFontSize(48); // Change this to adjust font size
+            }
             auto postProc = core->GetPostProcessingSystem();
             if (postProc)
             {
                 // Enable/disable post-processing (default is enabled)
-                postProc->SetEnabled(true);  // Set to false to disable
+                postProc->SetEnabled(false);  // Set to false to disable
                 
                 // Adjust bloom effect intensity (0.0 = no bloom, 1.0 = full bloom)
                 postProc->SetBloomIntensity(1.0f);
@@ -42,6 +49,9 @@ namespace ENGINE
         // Create game objects
         CreateLavaCube();
         CreateCuruthersModel();
+
+        // Create GUI buttons
+        CreateGUIButtons();
 
         // Mark setup as complete
         MarkSetupComplete();
@@ -160,6 +170,111 @@ namespace ENGINE
                     // Rotate all objects
                     transform->SetRotation(glm::vec3(rotation, rotation * 0.5f, 0.0f));
                 }
+            }
+        }
+
+        // Update GUI buttons (also called in UpdateUI when paused)
+        UpdateGUIButtons();
+    }
+
+    void SimpleTestScene::UpdateUI(float deltaTime)
+    {
+        // Update GUI buttons - this is called even when the game is paused
+        // This allows pause menus and UI interactions to work while paused
+        UpdateGUIButtons();
+    }
+
+    void SimpleTestScene::CreateGUIButtons()
+    {
+        auto core = GetCore();
+        if (!core)
+        {
+            return;
+        }
+
+        auto uiSystem = core->GetUISystem();
+        if (!uiSystem)
+        {
+            std::cerr << "SimpleTestScene: UISystem not available!" << std::endl;
+            return;
+        }
+
+        // Pause button (bottom-left)
+        m_pauseButton = std::make_shared<GUIButton>();
+        m_pauseButton->SetPosition(glm::vec2(20.0f, 20.0f));
+        m_pauseButton->SetSize(glm::vec2(120.0f, 40.0f));
+        m_pauseButton->SetText("Pause");
+        //m_pauseButton->SetFontSize(100);
+        m_pauseButton->SetColor(glm::vec4(0.3f, 0.5f, 0.3f, 1.0f));
+        m_pauseButton->SetHoverColor(glm::vec4(0.4f, 0.6f, 0.4f, 1.0f));
+        m_pauseButton->SetPressedColor(glm::vec4(0.2f, 0.4f, 0.2f, 1.0f));
+        
+        // Set pause/resume toggle functionality
+        m_pauseButton->SetOnClick([core]() {
+            if (core)
+            {
+                std::cout << "Pause button pressed" << std::endl;
+                core->SetPaused(!core->IsPaused());
+            }
+        });
+        
+        uiSystem->AddButton(m_pauseButton);
+
+        // Exit button (bottom-right) - position will be set in Update based on screen size
+        m_exitButton = std::make_shared<GUIButton>();
+        m_exitButton->SetSize(glm::vec2(100.0f, 40.0f));
+        m_exitButton->SetText("Exit");
+        m_exitButton->SetColor(glm::vec4(0.7f, 0.3f, 0.3f, 1.0f));
+        m_exitButton->SetHoverColor(glm::vec4(0.8f, 0.4f, 0.4f, 1.0f));
+        m_exitButton->SetPressedColor(glm::vec4(0.6f, 0.2f, 0.2f, 1.0f));
+        
+        // Set exit functionality
+        m_exitButton->SetOnClick([core]() {
+            if (core)
+            {
+                std::cout << "Exit button pressed" << std::endl;
+                core->Stop();
+            }
+        });
+        
+        uiSystem->AddButton(m_exitButton);
+
+        std::cout << "SimpleTestScene: GUI buttons created" << std::endl;
+    }
+
+    void SimpleTestScene::UpdateGUIButtons()
+    {
+        auto core = GetCore();
+        if (!core)
+        {
+            return;
+        }
+
+        // Update exit button position (bottom-right)
+        if (m_exitButton)
+        {
+            auto windowSystem = core->GetWindowSystem();
+            if (windowSystem)
+            {
+                float padding = 20.0f;
+                int screenWidth = windowSystem->GetWidth();
+                m_exitButton->SetPosition(glm::vec2(
+                    screenWidth - m_exitButton->GetSize().x - padding,
+                    padding
+                ));
+            }
+        }
+
+        // Update pause button text based on pause state
+        if (m_pauseButton)
+        {
+            if (core->IsPaused())
+            {
+                m_pauseButton->SetText("Paused");
+            }
+            else
+            {
+                m_pauseButton->SetText("Pause");
             }
         }
     }

@@ -10,6 +10,7 @@ namespace ENGINE
         : m_position(0.0f, 0.0f)
         , m_size(100.0f, 40.0f)
         , m_text("Button")
+        , m_fontSize(0)  // 0 = use default from UISystem
         , m_color(0.3f, 0.3f, 0.7f, 1.0f)
         , m_hoverColor(0.4f, 0.4f, 0.8f, 1.0f)
         , m_pressedColor(0.2f, 0.2f, 0.6f, 1.0f)

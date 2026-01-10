@@ -1,4 +1,6 @@
 #include "TextRenderer.h"
+#include "Font.h"
+#include "Texture.h"
 #include "Shader.h"
 #include <GL/glew.h>
 #include <iostream>
@@ -8,6 +10,7 @@ namespace ENGINE
     TextRenderer::TextRenderer()
         : m_vao(0)
         , m_vbo(0)
+        , m_ebo(0)
         , m_initialized(false)
     {
     }
@@ -26,9 +29,7 @@ namespace ENGINE
 
     void TextRenderer::CreateQuad()
     {
-        // Simple quad for character rendering
-        // For now, we'll render text as simple colored rectangles
-        // This can be enhanced later with proper font texture atlas
+        // Quad for character rendering
         float vertices[] = {
             // Position (x, y) and texture coordinates (u, v)
             0.0f, 0.0f, 0.0f, 0.0f,  // Bottom-left
@@ -44,15 +45,14 @@ namespace ENGINE
 
         glGenVertexArrays(1, &m_vao);
         glGenBuffers(1, &m_vbo);
-        unsigned int ebo;
-        glGenBuffers(1, &ebo);
+        glGenBuffers(1, &m_ebo);
 
         glBindVertexArray(m_vao);
 
         glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_DRAW);
 
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
         // Position attribute (location 0)
@@ -65,64 +65,94 @@ namespace ENGINE
 
         glBindVertexArray(0);
         glBindBuffer(GL_ARRAY_BUFFER, 0);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-        glDeleteBuffers(1, &ebo);
     }
 
     void TextRenderer::RenderText(const std::string& text, const glm::vec2& position, float scale,
-                                  const glm::vec4& color, int screenWidth, int screenHeight)
+                                  const glm::vec4& color, int screenWidth, int screenHeight, std::shared_ptr<Shader> shader)
     {
         if (!m_initialized)
         {
             Initialize();
         }
 
-        // For now, render text as a simple colored rectangle per character
-        // This is a placeholder - can be enhanced with proper font rendering
-        // For the demo, we'll just render a small rectangle to indicate text position
-        
-        // Character size (approximate)
-        float charWidth = 8.0f * scale;
-        float charHeight = 12.0f * scale;
-        
-        // Render each character as a small rectangle
-        // This is a very basic implementation - in a real system, you'd use a font texture atlas
-        for (size_t i = 0; i < text.length(); ++i)
+        if (!m_font || !m_font->IsLoaded() || !shader)
         {
-            float x = position.x + i * charWidth;
-            float y = position.y;
-            
-            // Create quad vertices for this character
-            float x1 = x;
-            float y1 = y;
-            float x2 = x + charWidth;
-            float y2 = y + charHeight;
-
-            float vertices[] = {
-                x1, y1, 0.0f, 0.0f,
-                x2, y1, 1.0f, 0.0f,
-                x2, y2, 1.0f, 1.0f,
-                x1, y2, 0.0f, 1.0f
-            };
-
-            glBindVertexArray(m_vao);
-            glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-            glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_DRAW);
-            glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-            // Note: This requires a shader to be bound externally
-            // The shader should set uScreenSize, uColor, and uUseTexture uniforms
-            // For now, we'll just set up the geometry - the actual rendering
-            // will be done by the caller with the appropriate shader
-
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            return;
         }
 
+        // Set up shader once for all characters
+        shader->Use();
+        shader->SetUniform("uScreenSize", glm::vec2(screenWidth, screenHeight));
+        shader->SetUniform("uColor", color);
+        shader->SetUniform("uUseTexture", true);
+
+        // Bind VAO once (it remembers the VBO and EBO bindings)
+        glBindVertexArray(m_vao);
+        glBindBuffer(GL_ARRAY_BUFFER, m_vbo); // Bind VBO to ensure it's active
+
+        float x = position.x;
+        float y = position.y;
+
+        // Render each character
+        for (size_t i = 0; i < text.length(); ++i)
+        {
+            const Character* ch = m_font->GetCharacter(text[i]);
+            if (!ch)
+            {
+                continue;
+            }
+
+            // Calculate character position
+            // bearing.x (xoff) is horizontal offset from current position to left edge of bitmap
+            // bearing.y (yoff) is vertical offset from baseline to top of bitmap (positive = above baseline)
+            // The baseline is the y position passed in
+            // Quad bottom = baseline - (yoff + height), Quad top = baseline - yoff
+            float xpos = x + ch->bearing.x * scale;
+            float ypos = y - (ch->bearing.y + ch->size.y) * scale; // Bottom of quad relative to baseline
+
+            float w = ch->size.x * scale;
+            float h = ch->size.y * scale;
+
+            // Skip rendering if character has no size (like space)
+            if (w > 0 && h > 0 && ch->texture)
+            {
+                // Update quad vertices for this character
+                float vertices[] = {
+                    xpos,     ypos,     0.0f, 0.0f,  // Bottom-left
+                    xpos + w, ypos,     1.0f, 0.0f,  // Bottom-right
+                    xpos + w, ypos + h, 1.0f, 1.0f,  // Top-right
+                    xpos,     ypos + h, 0.0f, 1.0f   // Top-left
+                };
+
+                // Update VBO data for this character
+                glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+
+                // Bind character texture to texture unit 0
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, ch->texture->id());
+                shader->SetUniform("uTexture", 0); // Set texture unit 0
+
+                // Render quad
+                glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            }
+
+            // Advance to next character (advance is already in pixels, just scale it)
+            x += ch->advance * scale;
+        }
+
+        // Unbind everything after rendering all characters
         glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     void TextRenderer::Cleanup()
     {
+        if (m_ebo != 0)
+        {
+            glDeleteBuffers(1, &m_ebo);
+            m_ebo = 0;
+        }
         if (m_vbo != 0)
         {
             glDeleteBuffers(1, &m_vbo);

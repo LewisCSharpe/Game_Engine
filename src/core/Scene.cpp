@@ -57,6 +57,12 @@ namespace ENGINE
         RemoveDeadGameObjects();
     }
 
+    void Scene::UpdateUI(float deltaTime)
+    {
+        // Default implementation does nothing
+        // Override in derived scenes to update UI elements even when paused
+    }
+
     void Scene::Draw()
     {
         // Drawing is handled by RenderSystem, but we can add scene-specific drawing logic here if needed

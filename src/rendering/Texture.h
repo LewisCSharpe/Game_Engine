@@ -31,6 +31,7 @@ namespace ENGINE
 
 		void load(const std::string& _path);
 		void SetColor(const glm::vec4& _color);
+		void UploadData(const unsigned char* data, int width, int height);
 
 		GLuint id();
 

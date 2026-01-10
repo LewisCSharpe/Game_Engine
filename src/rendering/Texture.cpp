@@ -123,6 +123,13 @@ namespace ENGINE
         m_dirty = true;
     }
 
+    void Texture::UploadData(const unsigned char* data, int width, int height)
+    {
+        m_size = glm::ivec2(width, height);
+        m_data.assign(data, data + width * height * 4);
+        m_dirty = true;
+    }
+
     // Get OpenGL texture ID
     GLuint Texture::id()
     {

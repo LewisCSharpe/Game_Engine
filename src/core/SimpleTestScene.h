@@ -7,6 +7,8 @@
 #include "CameraComponent.h"
 #include "ShaderUniformComponent.h"
 #include "PostProcessingSystem.h"
+#include "GUIButton.h"
+#include <memory>
 
 namespace ENGINE
 {
@@ -21,10 +23,16 @@ namespace ENGINE
 
         virtual void Setup() override;
         virtual void Update(float deltaTime) override;
+        virtual void UpdateUI(float deltaTime) override;
 
     private:
         void CreateCamera();
         void CreateLavaCube();
         void CreateCuruthersModel();
+        void CreateGUIButtons();
+        void UpdateGUIButtons();
+
+        std::shared_ptr<GUIButton> m_pauseButton;
+        std::shared_ptr<GUIButton> m_exitButton;
     };
 }

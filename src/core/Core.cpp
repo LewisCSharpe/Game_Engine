@@ -234,10 +234,16 @@ namespace ENGINE
         // Update active scene if available
         if (m_activeScene && m_activeScene->IsActive())
         {
-            // Skip game logic updates when paused
+            // Skip game logic updates when paused, but always update UI
             if (!m_paused)
             {
                 m_activeScene->Update(deltaTime);
+            }
+            else
+            {
+                // When paused, only update UI-related scene methods
+                // This allows pause menus and UI interactions to work while paused
+                m_activeScene->UpdateUI(deltaTime);
             }
         }
         else

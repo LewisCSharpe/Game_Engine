@@ -22,6 +22,7 @@ namespace ENGINE
         virtual void Setup() = 0;  // Override to set up scene GameObjects (called after resources are loaded)
         void Start();              // Start all GameObjects in the scene
         virtual void Update(float deltaTime);  // Can be overridden for scene-specific update logic
+        virtual void UpdateUI(float deltaTime);  // Called even when paused - override for UI updates
         void Draw();
         void Cleanup();            // Clean up all GameObjects
 
