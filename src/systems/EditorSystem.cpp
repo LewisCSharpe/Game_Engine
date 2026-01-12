@@ -1,0 +1,663 @@
+#include "EditorSystem.h"
+#include "WindowSystem.h"
+#include "RenderSystem.h"
+#include "InputManager.h"
+#include "TransformComponent.h"
+#include "RenderComponent.h"
+#include "CameraComponent.h"
+#include "RenderTexture.h"
+#include <imgui.h>
+#include <imgui_impl_sdl2.h>
+#include <imgui_impl_opengl3.h>
+#include <SDL2/SDL.h>
+#include <GL/glew.h>
+#include <typeinfo>
+#include <sstream>
+#include <iomanip>
+
+namespace ENGINE
+{
+    EditorSystem::EditorSystem(CoreWeakPtr core)
+        : m_core(core)
+        , m_editorCamera(std::make_shared<EditorCamera>())
+    {
+    }
+
+    EditorSystem::~EditorSystem()
+    {
+        Shutdown();
+    }
+
+    bool EditorSystem::Initialize()
+    {
+        auto core = m_core.lock();
+        if (!core)
+        {
+            std::cerr << "EditorSystem::Initialize: Core is null" << std::endl;
+            return false;
+        }
+
+        auto windowSystem = core->GetWindowSystem();
+        if (!windowSystem)
+        {
+            std::cerr << "EditorSystem::Initialize: WindowSystem is null" << std::endl;
+            return false;
+        }
+
+        // Initialize ImGui for SDL2 and OpenGL3
+        SDL_Window* window = windowSystem->GetWindow();
+        SDL_GLContext glContext = windowSystem->GetGLContext();
+        
+        if (!window)
+        {
+            std::cerr << "EditorSystem::Initialize: SDL_Window is null" << std::endl;
+            return false;
+        }
+        
+        if (!glContext)
+        {
+            std::cerr << "EditorSystem::Initialize: SDL_GLContext is null" << std::endl;
+            return false;
+        }
+
+        // Ensure OpenGL context is current before initializing ImGui
+        if (SDL_GL_MakeCurrent(window, glContext) != 0)
+        {
+            std::cerr << "EditorSystem::Initialize: Failed to make OpenGL context current: " << SDL_GetError() << std::endl;
+            return false;
+        }
+
+        // Setup ImGui context
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+
+        // Setup ImGui style
+        ImGui::StyleColorsDark();
+
+        // Initialize ImGui for SDL2 and OpenGL3
+        if (!ImGui_ImplSDL2_InitForOpenGL(window, glContext))
+        {
+            std::cerr << "EditorSystem::Initialize: Failed to initialize ImGui SDL2 backend" << std::endl;
+            ImGui::DestroyContext();
+            return false;
+        }
+
+        if (!ImGui_ImplOpenGL3_Init("#version 330"))
+        {
+            std::cerr << "EditorSystem::Initialize: Failed to initialize ImGui OpenGL3 backend" << std::endl;
+            ImGui_ImplSDL2_Shutdown();
+            ImGui::DestroyContext();
+            return false;
+        }
+
+        // Initialize editor camera
+        m_editorCamera->SetAspectRatio(windowSystem->GetAspectRatio());
+        m_editorCamera->SetFOV(45.0f);
+        m_editorCamera->SetNearFar(0.1f, 100.0f);
+
+        m_initialized = true;
+        std::cout << "EditorSystem initialized successfully" << std::endl;
+        return true;
+    }
+
+    void EditorSystem::Shutdown()
+    {
+        // Unlock mouse if it was locked
+        auto core = m_core.lock();
+        if (core)
+        {
+            auto inputManager = core->GetInputManager();
+            if (inputManager)
+            {
+                inputManager->SetMouseLock(false);
+            }
+        }
+        
+        // Only shutdown if we were actually initialized
+        if (m_initialized)
+        {
+            // Check if ImGui context exists before shutting down
+            ImGuiContext* ctx = ImGui::GetCurrentContext();
+            if (ctx != nullptr)
+            {
+                ImGui_ImplOpenGL3_Shutdown();
+                ImGui_ImplSDL2_Shutdown();
+                ImGui::DestroyContext();
+            }
+            m_initialized = false;
+        }
+    }
+
+    void EditorSystem::Update(float deltaTime)
+    {
+        if (!m_editorMode)
+        {
+            // Unlock mouse when not in editor mode
+            auto core = m_core.lock();
+            if (core)
+            {
+                auto inputManager = core->GetInputManager();
+                if (inputManager)
+                {
+                    inputManager->SetMouseLock(false);
+                }
+            }
+            return;
+        }
+
+        auto core = m_core.lock();
+        if (!core)
+        {
+            return;
+        }
+
+        auto inputManager = core->GetInputManager();
+        if (!inputManager)
+        {
+            return;
+        }
+
+        // Update input state for editor camera
+        // Get ImGui IO for mouse/keyboard state (more reliable when ImGui is active)
+        ImGuiIO& io = ImGui::GetIO();
+        
+        // Check right mouse button state from both sources
+        // ImGui uses button index 1 for right mouse (0=left, 1=right, 2=middle)
+        bool inputManagerRightMouse = inputManager->GetMouseDown(2);
+        bool imguiRightMouse = io.MouseDown[1];
+        m_rightMouseDown = inputManagerRightMouse || imguiRightMouse;
+        
+        // Detect if right-click just started this frame
+        m_justStartedRightClick = m_rightMouseDown && !m_wasRightMouseDown;
+        
+        // Handle mouse lock/unlock for camera control
+        // Lock and hide mouse when right-clicking on scene view
+        bool shouldLockMouse = m_sceneViewHovered && m_rightMouseDown;
+        bool wasLockingMouse = m_wasSceneViewHovered && m_wasRightMouseDown;
+        
+        m_justLockedMouse = false;
+        if (shouldLockMouse && !wasLockingMouse)
+        {
+            // Just started right-clicking - lock the mouse
+            // When SDL_SetRelativeMouseMode is enabled, SDL may generate a mouse motion event
+            // based on the current mouse position relative to the window center. This causes
+            // the camera to jump if the mouse is not at the center when right-clicked.
+            // We'll ignore mouse deltas for a few frames after locking to prevent this.
+            inputManager->SetMouseLock(true);
+            m_justLockedMouse = true;
+            m_framesSinceMouseLock = 0;  // Reset frame counter
+            
+            // Immediately clear mouse deltas to prevent any jump on this frame
+            m_mouseDeltaX = 0.0f;
+            m_mouseDeltaY = 0.0f;
+        }
+        else if (!shouldLockMouse && wasLockingMouse)
+        {
+            // Just released right mouse or mouse left scene view - unlock
+            inputManager->SetMouseLock(false);
+            m_framesSinceMouseLock = 0;  // Reset when unlocked
+        }
+        else if (shouldLockMouse)
+        {
+            // Mouse is locked, increment frame counter
+            m_framesSinceMouseLock++;
+        }
+        
+        // Update previous frame's state
+        m_wasRightMouseDown = m_rightMouseDown;
+        m_wasSceneViewHovered = m_sceneViewHovered;
+        
+        // Only get mouse motion when scene view is hovered and right mouse is down
+        // Note: m_sceneViewHovered is from previous frame, but that's okay for continuous input
+        if (m_sceneViewHovered && m_rightMouseDown)
+        {
+            // Ignore mouse deltas for the first 2-3 frames after right-click starts or mouse is locked
+            // This prevents the camera from jumping when right-click is first pressed or when
+            // SDL_SetRelativeMouseMode causes an initial mouse position change (which happens
+            // regardless of where the mouse is on the panel when locked - the mouse position
+            // relative to window center causes different delta values)
+            if (m_justStartedRightClick || m_justLockedMouse || m_framesSinceMouseLock <= 2)
+            {
+                // Don't read mouse motion at all during these frames to prevent camera jump
+                m_mouseDeltaX = 0.0f;
+                m_mouseDeltaY = 0.0f;
+            }
+            else
+            {
+                // Read mouse motion normally after the initial frames have passed
+                auto mouseMotion = inputManager->GetMouseXY();
+                m_mouseDeltaX = static_cast<float>(mouseMotion.x);
+                m_mouseDeltaY = static_cast<float>(mouseMotion.y);
+                
+                // If InputManager didn't see motion, try ImGui's mouse delta as fallback
+                // ImGui's MouseDelta is more reliable when ImGui is capturing input
+                if (m_mouseDeltaX == 0.0f && m_mouseDeltaY == 0.0f && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f))
+                {
+                    m_mouseDeltaX = io.MouseDelta.x;
+                    m_mouseDeltaY = io.MouseDelta.y;
+                }
+            }
+        }
+        else
+        {
+            m_mouseDeltaX = 0.0f;
+            m_mouseDeltaY = 0.0f;
+        }
+
+        // Get keyboard state (only when scene view is hovered and right mouse is down)
+        bool wPressed = false;
+        bool aPressed = false;
+        bool sPressed = false;
+        bool dPressed = false;
+        bool qPressed = false;
+        bool ePressed = false;
+
+        if (m_sceneViewHovered && m_rightMouseDown)
+        {
+            // Try InputManager first
+            wPressed = inputManager->GetKeyDown("W");
+            aPressed = inputManager->GetKeyDown("A");
+            sPressed = inputManager->GetKeyDown("S");
+            dPressed = inputManager->GetKeyDown("D");
+            qPressed = inputManager->GetKeyDown("Q");
+            ePressed = inputManager->GetKeyDown("E");
+            
+            // Fallback to SDL keyboard state directly (most reliable)
+            // This works even if InputManager didn't see the keys
+            const Uint8* keyboardState = SDL_GetKeyboardState(nullptr);
+            if (!wPressed) wPressed = keyboardState[SDL_SCANCODE_W] != 0;
+            if (!aPressed) aPressed = keyboardState[SDL_SCANCODE_A] != 0;
+            if (!sPressed) sPressed = keyboardState[SDL_SCANCODE_S] != 0;
+            if (!dPressed) dPressed = keyboardState[SDL_SCANCODE_D] != 0;
+            if (!qPressed) qPressed = keyboardState[SDL_SCANCODE_Q] != 0;
+            if (!ePressed) ePressed = keyboardState[SDL_SCANCODE_E] != 0;
+        }
+
+        // Update editor camera (only when scene view is hovered and right mouse is down)
+        // Camera movement and rotation only work when right mouse button is held
+        if (m_sceneViewHovered && m_rightMouseDown)
+        {
+            m_editorCamera->Update(deltaTime, m_rightMouseDown, m_mouseDeltaX, m_mouseDeltaY,
+                                    wPressed, aPressed, sPressed, dPressed, qPressed, ePressed);
+        }
+    }
+
+    void EditorSystem::Render()
+    {
+        if (!m_editorMode)
+        {
+            return;
+        }
+
+        auto core = m_core.lock();
+        if (!core)
+        {
+            return;
+        }
+
+        // Start ImGui frame
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplSDL2_NewFrame();
+        ImGui::NewFrame();
+        
+        // Note: WantCaptureMouse/Keyboard are OUTPUT flags set by ImGui
+        // We can't directly prevent ImGui from capturing, but we can check these flags
+        // and use input for camera control when ImGui doesn't want it
+
+        // Create main window for editor panels
+        // Note: Docking is not available in this ImGui version, so we'll use regular windows
+        ImGuiViewport* viewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(viewport->Pos);
+        ImGui::SetNextWindowSize(viewport->Size);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar
+            | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize
+            | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+
+        ImGui::Begin("Editor", nullptr, window_flags);
+        ImGui::PopStyleVar(2);
+
+        RenderMenuBar();
+        
+        // Layout panels side by side
+        float hierarchyWidth = 250.0f;
+        float inspectorWidth = 300.0f;
+        float sceneViewWidth = ImGui::GetContentRegionAvail().x - hierarchyWidth - inspectorWidth;
+        
+        // Hierarchy panel (left)
+        ImGui::BeginChild("HierarchyPanel", ImVec2(hierarchyWidth, 0), true);
+        RenderHierarchy();
+        ImGui::EndChild();
+        
+        ImGui::SameLine();
+        
+        // Scene view (middle)
+        ImGui::BeginChild("SceneViewPanel", ImVec2(sceneViewWidth, 0), true);
+        RenderSceneView();
+        ImGui::EndChild();
+        
+        ImGui::SameLine();
+        
+        // Inspector panel (right)
+        ImGui::BeginChild("InspectorPanel", ImVec2(inspectorWidth, 0), true);
+        RenderInspector();
+        ImGui::EndChild();
+
+        ImGui::End();
+
+        // Render ImGui
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    }
+
+    void EditorSystem::RenderMenuBar()
+    {
+        if (ImGui::BeginMenuBar())
+        {
+            if (ImGui::BeginMenu("File"))
+            {
+                // Placeholder menu items
+                if (ImGui::MenuItem("New Scene"))
+                {
+                    // TODO: Implement
+                }
+                if (ImGui::MenuItem("Open Scene"))
+                {
+                    // TODO: Implement
+                }
+                if (ImGui::MenuItem("Save Scene"))
+                {
+                    // TODO: Implement
+                }
+                ImGui::Separator();
+                if (ImGui::MenuItem("Exit"))
+                {
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        core->Stop();
+                    }
+                }
+                ImGui::EndMenu();
+            }
+
+            if (ImGui::BeginMenu("Engine"))
+            {
+                // Placeholder menu items
+                if (ImGui::MenuItem("Settings"))
+                {
+                    // TODO: Implement
+                }
+                ImGui::EndMenu();
+            }
+
+            if (ImGui::BeginMenu("Settings"))
+            {
+                // Placeholder menu items
+                if (ImGui::MenuItem("Editor Settings"))
+                {
+                    // TODO: Implement
+                }
+                ImGui::EndMenu();
+            }
+
+            // Run button
+            if (ImGui::MenuItem("Run"))
+            {
+                m_requestRunGame = true;
+            }
+
+            ImGui::EndMenuBar();
+        }
+    }
+
+    void EditorSystem::RenderHierarchy()
+    {
+        auto core = m_core.lock();
+        if (core)
+        {
+            auto scene = core->GetActiveScene();
+            if (scene)
+            {
+                const auto& gameObjects = scene->GetGameObjects();
+                
+                for (const auto& gameObject : gameObjects)
+                {
+                    if (!gameObject->IsAlive())
+                    {
+                        continue;
+                    }
+
+                    // Create a label for the GameObject
+                    // For now, use a simple ID-based name
+                    std::stringstream ss;
+                    ss << "GameObject " << std::hex << gameObject.get();
+                    std::string label = ss.str();
+
+                    // Check if this GameObject is selected
+                    bool isSelected = (m_selectedGameObject.get() == gameObject.get());
+                    
+                    if (ImGui::Selectable(label.c_str(), isSelected))
+                    {
+                        m_selectedGameObject = gameObject;
+                    }
+                }
+            }
+        }
+    }
+
+    void EditorSystem::RenderSceneView()
+    {
+        auto core = m_core.lock();
+        if (!core)
+        {
+            return;
+        }
+
+        auto renderSystem = core->GetRenderSystem();
+        if (!renderSystem)
+        {
+            return;
+        }
+
+        // Get scene view size
+        ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+        int viewportWidth = static_cast<int>(viewportSize.x);
+        int viewportHeight = static_cast<int>(viewportSize.y);
+
+        // Update scene view focus/hover state
+        m_sceneViewFocused = ImGui::IsWindowFocused();
+        // Note: m_sceneViewHovered is set later when we check the invisible button
+
+        // Update render texture and editor camera aspect ratio if viewport size changed
+        if (viewportWidth > 0 && viewportHeight > 0 && 
+            (viewportWidth != m_sceneViewWidth || viewportHeight != m_sceneViewHeight))
+        {
+            m_sceneViewWidth = viewportWidth;
+            m_sceneViewHeight = viewportHeight;
+            float aspect = static_cast<float>(viewportWidth) / static_cast<float>(viewportHeight);
+            m_editorCamera->SetAspectRatio(aspect);
+            
+            // Resize render texture to match scene view size for better quality
+            renderSystem->ResizeRenderTexture(viewportWidth, viewportHeight);
+        }
+
+        // Get render texture from render system
+        auto renderTexture = renderSystem->GetRenderTexture();
+        if (renderTexture && renderTexture->IsValid())
+        {
+            auto colorTexture = renderTexture->GetColorTexture();
+            if (colorTexture)
+            {
+                // Calculate aspect ratio of render texture
+                int textureWidth = renderTexture->GetWidth();
+                int textureHeight = renderTexture->GetHeight();
+                float textureAspect = static_cast<float>(textureWidth) / static_cast<float>(textureHeight);
+                
+                // Calculate display size maintaining aspect ratio
+                float viewportAspect = viewportSize.x / viewportSize.y;
+                ImVec2 displaySize;
+                
+                if (viewportAspect > textureAspect)
+                {
+                    // Viewport is wider - fit to height
+                    displaySize.y = viewportSize.y;
+                    displaySize.x = viewportSize.y * textureAspect;
+                }
+                else
+                {
+                    // Viewport is taller - fit to width
+                    displaySize.x = viewportSize.x;
+                    displaySize.y = viewportSize.x / textureAspect;
+                }
+                
+                // Center the image
+                float offsetX = (viewportSize.x - displaySize.x) * 0.5f;
+                float offsetY = (viewportSize.y - displaySize.y) * 0.5f;
+                
+                if (offsetX > 0.0f)
+                {
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + offsetX);
+                }
+                if (offsetY > 0.0f)
+                {
+                    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + offsetY);
+                }
+                
+                // Store cursor position before creating widgets
+                ImVec2 imageStartPos = ImGui::GetCursorPos();
+                
+                // Create an invisible button to detect hover
+                // This button will be overlapped by the image below, but still detects hover
+                ImGui::InvisibleButton("##SceneViewCameraControl", displaySize);
+                bool imageHovered = ImGui::IsItemHovered();
+                bool rightMouseDownOnImage = ImGui::IsMouseDown(1) && imageHovered;
+                
+                // Draw the image at the same position (overlapping the invisible button)
+                ImGui::SetCursorPos(imageStartPos);
+                ImGui::Image((void*)(intptr_t)colorTexture->id(), displaySize, ImVec2(0, 1), ImVec2(1, 0));
+                
+                // Also check if the Image widget itself is hovered (as fallback)
+                bool imageWidgetHovered = ImGui::IsItemHovered();
+                
+                // Update hover state - check if mouse is over the image
+                // We'll check right mouse state separately in Update() to avoid frame delay issues
+                m_sceneViewHovered = imageHovered || imageWidgetHovered;
+            }
+        }
+        else
+        {
+            // Fallback: show placeholder
+            ImGui::Text("Scene view not available");
+        }
+    }
+
+    void EditorSystem::RenderInspector()
+    {
+        if (m_selectedGameObject)
+        {
+            // Render component list
+            RenderComponentList(m_selectedGameObject);
+        }
+        else
+        {
+            ImGui::Text("No GameObject selected");
+        }
+    }
+
+    void EditorSystem::RenderTransformInspector(std::shared_ptr<TransformComponent> transform)
+    {
+        if (!transform)
+        {
+            return;
+        }
+
+        ImGui::Text("Transform");
+
+        // Position
+        glm::vec3 position = transform->GetPosition();
+        float pos[3] = { position.x, position.y, position.z };
+        if (ImGui::DragFloat3("Position", pos, 0.1f))
+        {
+            transform->SetPosition(glm::vec3(pos[0], pos[1], pos[2]));
+        }
+
+        // Rotation
+        glm::vec3 rotation = transform->GetRotation();
+        float rot[3] = { rotation.x, rotation.y, rotation.z };
+        if (ImGui::DragFloat3("Rotation", rot, 1.0f))
+        {
+            transform->SetRotation(glm::vec3(rot[0], rot[1], rot[2]));
+        }
+
+        // Scale (read-only for now, but can be added)
+        glm::vec3 scale = transform->GetScale();
+        ImGui::Text("Scale: %.2f, %.2f, %.2f", scale.x, scale.y, scale.z);
+    }
+
+    void EditorSystem::RenderComponentList(GameObjectPtr gameObject)
+    {
+        if (!gameObject)
+        {
+            return;
+        }
+
+        // Get all components from the GameObject
+        // Since GameObject doesn't expose component iteration directly,
+        // we'll check for known component types
+
+        // Transform Component (fully implemented)
+        auto transform = gameObject->GetComponent<TransformComponent>();
+        if (transform)
+        {
+            if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                RenderTransformInspector(transform);
+            }
+        }
+
+        // Render Component (display only)
+        auto render = gameObject->GetComponent<RenderComponent>();
+        if (render)
+        {
+            if (ImGui::CollapsingHeader("Render Component"))
+            {
+                ImGui::Text("Render Component");
+                // Display-only for now
+            }
+        }
+
+        // Camera Component (display only)
+        auto camera = gameObject->GetComponent<CameraComponent>();
+        if (camera)
+        {
+            if (ImGui::CollapsingHeader("Camera Component"))
+            {
+                ImGui::Text("Camera Component");
+                // Display-only for now
+            }
+        }
+
+        // Note: For other component types, we would need to iterate through
+        // the GameObject's internal component map, which isn't exposed.
+        // For now, we check known types explicitly.
+    }
+
+    std::string EditorSystem::GetComponentTypeName(ComponentPtr component) const
+    {
+        if (!component)
+        {
+            return "Unknown";
+        }
+
+        // Use typeid to get component type name
+        const char* typeName = typeid(*component).name();
+        
+        // On MSVC, typeid returns decorated names, so we might want to clean them up
+        // For now, just return as-is
+        return std::string(typeName);
+    }
+}

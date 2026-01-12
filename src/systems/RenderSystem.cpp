@@ -45,7 +45,14 @@ namespace ENGINE
         if (camera && camera->HasComponent<CameraComponent>())
         {
             m_activeCamera = camera;
+            m_useManualMatrices = false;  // Clear manual matrices flag when setting GameObject camera
             UpdateCameraMatrices();
+        }
+        else if (camera == nullptr)
+        {
+            // Explicitly clearing the camera - allow manual matrices to be set
+            m_activeCamera = nullptr;
+            // Don't clear m_useManualMatrices here - allow manual matrices to persist
         }
         else
         {
@@ -55,6 +62,12 @@ namespace ENGINE
 
     void RenderSystem::UpdateCameraMatrices()
     {
+        // Don't overwrite manually set matrices (e.g., editor camera)
+        if (m_useManualMatrices)
+        {
+            return;
+        }
+        
         if (m_activeCamera)
         {
             auto cameraComp = m_activeCamera->GetComponent<CameraComponent>();
@@ -81,12 +94,14 @@ namespace ENGINE
     {
         // Deprecated: Use camera GameObjects instead
         m_viewMatrix = viewMatrix;
+        m_useManualMatrices = true;  // Flag that matrices were manually set
     }
 
     void RenderSystem::SetProjectionMatrix(const glm::mat4& projectionMatrix)
     {
         // Deprecated: Use camera GameObjects instead
         m_projectionMatrix = projectionMatrix;
+        m_useManualMatrices = true;  // Flag that matrices were manually set
     }
 
     void RenderSystem::DrawEntities(const std::vector<GameObjectPtr>& gameObjects)
@@ -98,9 +113,11 @@ namespace ENGINE
         }
 
         // Find active camera if not set, or search for camera in gameObjects
-        if (!m_activeCamera)
+        // BUT: Don't auto-find cameras if manual matrices are set (editor mode)
+        if (!m_activeCamera && !m_useManualMatrices)
         {
             // Search for first GameObject with CameraComponent
+            // Only do this if we're not using manually set matrices (editor camera)
             for (auto& gameObject : gameObjects)
             {
                 if (gameObject->IsAlive() && gameObject->HasComponent<CameraComponent>())
@@ -111,7 +128,8 @@ namespace ENGINE
             }
         }
 
-        // Update camera matrices from active camera
+        // Update camera matrices from active camera (only if activeCamera is set)
+        // If m_useManualMatrices is true, this will skip updating (preserving editor camera matrices)
         UpdateCameraMatrices();
 
         // Separate opaque and transparent game objects
@@ -273,7 +291,7 @@ namespace ENGINE
             glViewport(0, 0, m_width, m_height);
         }
 
-        Clear(0.1f, 0.1f, 0.1f, 1.0f);
+        Clear(0.2f, 0.2f, 0.2f, 1.0f);  // Brighter clear color for better visibility
     }
 
     void RenderSystem::EndSceneRender()

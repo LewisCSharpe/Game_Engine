@@ -30,6 +30,10 @@ namespace ENGINE
 
         float GetAspectRatio() const { return static_cast<float>(m_width) / static_cast<float>(m_height); }
 
+        // ImGui access
+        SDL_Window* GetWindow() const { return m_window; }
+        SDL_GLContext GetGLContext() const { return m_glContext; }
+
     private:
         SDL_Window* m_window = nullptr;
         SDL_GLContext m_glContext = nullptr;

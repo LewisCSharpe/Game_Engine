@@ -55,6 +55,7 @@ namespace ENGINE
         void UpdateCameraMatrices();  // Update view/projection from active camera
 
         GameObjectPtr m_activeCamera;
+        bool m_useManualMatrices = false;  // Flag to prevent UpdateCameraMatrices() from overwriting manually set matrices
         
         std::string m_shaderName;
         glm::mat4 m_viewMatrix;

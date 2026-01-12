@@ -1,0 +1,88 @@
+#pragma once
+
+#include "Core.h"
+#include "EditorCamera.h"
+#include "GameObject.h"
+#include "TransformComponent.h"
+#include "Scene.h"
+#include <imgui.h>
+#include <memory>
+#include <string>
+
+// Forward declare ImGui types
+struct ImGuiContext;
+struct ImGuiIO;
+
+namespace ENGINE
+{
+    /**
+     * @brief Editor system managing ImGui-based editor interface
+     * Handles hierarchy, scene view, inspector, and mode switching
+     */
+    class EditorSystem
+    {
+    public:
+        EditorSystem(CoreWeakPtr core);
+        ~EditorSystem();
+
+        bool Initialize();
+        void Shutdown();
+
+        void Update(float deltaTime);
+        void Render();
+
+        // Editor state
+        bool IsEditorMode() const { return m_editorMode; }
+        void SetEditorMode(bool enabled) { m_editorMode = enabled; }
+        bool RequestRunGame() const { return m_requestRunGame; }
+        void ClearRunGameRequest() { m_requestRunGame = false; }
+
+        // Selection
+        GameObjectPtr GetSelectedGameObject() const { return m_selectedGameObject; }
+        void SetSelectedGameObject(GameObjectPtr gameObject) { m_selectedGameObject = gameObject; }
+
+        // Editor camera access
+        std::shared_ptr<EditorCamera> GetEditorCamera() { return m_editorCamera; }
+
+    private:
+        void RenderMenuBar();
+        void RenderHierarchy();
+        void RenderSceneView();
+        void RenderInspector();
+
+        void RenderTransformInspector(std::shared_ptr<TransformComponent> transform);
+        void RenderComponentList(GameObjectPtr gameObject);
+
+        std::string GetComponentTypeName(ComponentPtr component) const;
+
+        CoreWeakPtr m_core;
+        std::shared_ptr<EditorCamera> m_editorCamera;
+
+        bool m_editorMode = true;
+        bool m_requestRunGame = false;
+        bool m_initialized = false;  // Track if ImGui was initialized
+
+        GameObjectPtr m_selectedGameObject;
+
+        // Scene view rendering
+        unsigned int m_sceneViewTexture = 0;
+        int m_sceneViewWidth = 0;
+        int m_sceneViewHeight = 0;
+        bool m_sceneViewFocused = false;
+        bool m_sceneViewHovered = false;
+        bool m_wasSceneViewHovered = false;  // Track previous frame's hover state
+        
+        // Scene view bounds (for hover detection in Update)
+        ImVec2 m_sceneViewImagePos = ImVec2(0, 0);
+        ImVec2 m_sceneViewImageSize = ImVec2(0, 0);
+
+        // Input state for editor camera
+        bool m_rightMouseDown = false;
+        bool m_wasRightMouseDown = false;  // Track previous frame to detect button release
+        bool m_justStartedRightClick = false;  // Track if right-click just started this frame
+        bool m_justLockedMouse = false;  // Track if mouse was just locked this frame
+        int m_framesSinceMouseLock = 0;  // Count frames since mouse was locked (ignore first 1-2 frames)
+        float m_mouseDeltaX = 0.0f;
+        float m_mouseDeltaY = 0.0f;
+    };
+}

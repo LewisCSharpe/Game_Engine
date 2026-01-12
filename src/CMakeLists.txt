@@ -1,5 +1,22 @@
 # Let CMake find all .cpp files automatically
 file(GLOB_RECURSE SOURCE_FILES "*.cpp")
+
+# Exclude ImGui source files from automatic glob (we'll add them separately)
+list(FILTER SOURCE_FILES EXCLUDE REGEX ".*imgui.*")
+
+# Add ImGui source files explicitly
+file(GLOB IMGUI_SOURCE_FILES 
+    "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui.cpp"
+    "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui_draw.cpp"
+    "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui_tables.cpp"
+    "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui_widgets.cpp"
+    "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui_impl_sdl2.cpp"
+    "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui_impl_opengl3.cpp"
+)
+
+# Combine source files
+list(APPEND SOURCE_FILES ${IMGUI_SOURCE_FILES})
+
 file(GLOB_RECURSE HEADER_FILES "*.h" "*.hpp")
 
 # Create executable
@@ -8,6 +25,8 @@ add_executable(Game_Engine ${SOURCE_FILES} ${HEADER_FILES})
 # Set target properties
 target_include_directories(Game_Engine PRIVATE
     ${CMAKE_SOURCE_DIR}/external/include
+    ${CMAKE_SOURCE_DIR}/external/include/imgui
+    ${CMAKE_SOURCE_DIR}/external/include/imgui/backends
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/core
     ${CMAKE_CURRENT_SOURCE_DIR}/components

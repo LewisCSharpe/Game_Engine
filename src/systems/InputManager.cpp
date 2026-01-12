@@ -146,6 +146,8 @@ namespace ENGINE
         case SDLK_a: return "A";
         case SDLK_s: return "S";
         case SDLK_d: return "D";
+        case SDLK_q: return "Q";
+        case SDLK_e: return "E";
         case SDLK_SPACE: return "SPACE";
         case SDLK_ESCAPE: return "ESCAPE";
         case SDLK_UP: return "UP";

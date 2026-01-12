@@ -6,21 +6,19 @@
 int main()
 {
     std::cout << "=======================================" << std::endl;
-    std::cout << "    ECS Game Engine - Complete Demo" << std::endl;
+    std::cout << "    Game Engine - Editor Mode" << std::endl;
     std::cout << "=======================================" << std::endl;
-    std::cout << "Features:" << std::endl;
-    std::cout << "  - Entity Component System" << std::endl;
-    std::cout << "  - Physics Simulation" << std::endl;
-    std::cout << "  - Input Management" << std::endl;
-    std::cout << "  - Advanced Rendering" << std::endl;
-    std::cout << "  - Player Controller" << std::endl;
-    std::cout << "  - Camera System" << std::endl;
-    std::cout << "  - Scene Management" << std::endl;
+    std::cout << "Starting in Editor Mode..." << std::endl;
+    std::cout << "  - ImGui Editor Interface" << std::endl;
+    std::cout << "  - Scene Hierarchy" << std::endl;
+    std::cout << "  - Scene View with Editor Camera" << std::endl;
+    std::cout << "  - Inspector Panel" << std::endl;
     std::cout << "=======================================" << std::endl;
 
     try
     {
-        ENGINE::SceneManager sceneManager("Simple ECS Test", 800, 600, "assets");
+        ENGINE::SceneManager sceneManager("Game Engine Editor", 1280, 720, "assets");
+        // SceneManager will load SimpleTestScene by default
         sceneManager.Run();
     }
     catch (const std::exception& e)
@@ -30,7 +28,7 @@ int main()
     }
 
     std::cout << "=======================================" << std::endl;
-    std::cout << "    Game Exited Successfully" << std::endl;
+    std::cout << "    Editor Exited Successfully" << std::endl;
     std::cout << "=======================================" << std::endl;
 
     return 0;

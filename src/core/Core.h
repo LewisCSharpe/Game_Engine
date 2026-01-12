@@ -21,6 +21,7 @@ namespace ENGINE
     class PostProcessingSystem;
     class UISystem;
     class InputManager;
+    class EditorSystem;
 
     // Smart pointer aliases
     using GameObjectPtr = std::shared_ptr<GameObject>;
@@ -76,6 +77,7 @@ namespace ENGINE
         std::shared_ptr<PostProcessingSystem> GetPostProcessingSystem() { return m_postProcessingSystem; }
         std::shared_ptr<UISystem> GetUISystem() { return m_uiSystem; }
         std::shared_ptr<InputManager> GetInputManager() { return m_inputManager; }
+        std::shared_ptr<EditorSystem> GetEditorSystem() { return m_editorSystem; }
 
     private:
         Core(const std::string& windowTitle, int width, int height, const std::string& resourcePath);
@@ -90,6 +92,7 @@ namespace ENGINE
         std::shared_ptr<PostProcessingSystem> m_postProcessingSystem;
         std::shared_ptr<UISystem> m_uiSystem;
         std::shared_ptr<InputManager> m_inputManager;
+        std::shared_ptr<EditorSystem> m_editorSystem;
 
         // Scene management
         ScenePtr m_activeScene;
@@ -108,6 +111,7 @@ namespace ENGINE
         bool m_started = false;
         bool m_initialized = false;
         bool m_paused = false;
+        bool m_editorMode = true;  // Start in editor mode by default
         
         // Resource loading
         std::string m_resourcePath;

@@ -8,6 +8,7 @@
 #include "PostProcessingSystem.h"
 #include "UISystem.h"
 #include "InputManager.h"
+#include "EditorSystem.h"
 
 #include <algorithm>
 #include <SDL2/SDL.h>
@@ -23,6 +24,7 @@ namespace ENGINE
         m_postProcessingSystem = std::make_shared<PostProcessingSystem>();
         m_uiSystem = std::make_shared<UISystem>();
         m_inputManager = std::make_shared<InputManager>();
+        // EditorSystem will be created after Core is fully constructed (in Initialize)
     }
 
     Core::~Core()
@@ -33,6 +35,15 @@ namespace ENGINE
         {
             Stop();
         }
+        
+        // EditorSystem shutdown is handled in Stop(), but ensure it's shut down
+        // before destroying (in case Stop() wasn't called)
+        if (m_editorSystem)
+        {
+            // Shutdown is idempotent (safe to call multiple times)
+            m_editorSystem->Shutdown();
+        }
+        
         std::cout << "Engine Core destroyed" << std::endl;
     }
 
@@ -74,6 +85,16 @@ namespace ENGINE
 
         // Initialize UI system (pass core as weak_ptr to break circular reference)
         m_uiSystem->Initialize(weak_from_this());
+
+        // Create and initialize editor system (after Core is fully constructed)
+        if (m_editorMode)
+        {
+            m_editorSystem = std::make_shared<EditorSystem>(weak_from_this());
+            if (!m_editorSystem->Initialize())
+            {
+                throw std::runtime_error("Failed to initialize editor system!");
+            }
+        }
 
         m_initialized = true;
         std::cout << "Engine systems initialized successfully" << std::endl;
@@ -136,6 +157,16 @@ namespace ENGINE
         // Main engine loop
         while (m_running && !m_windowSystem->ShouldClose() && (!m_inputManager || !m_inputManager->GetQuit()))
         {
+            // Check for editor mode switching
+            if (m_editorMode && m_editorSystem && m_editorSystem->RequestRunGame())
+            {
+                // Switch to game mode
+                m_editorMode = false;
+                m_editorSystem->SetEditorMode(false);
+                m_editorSystem->ClearRunGameRequest();
+                std::cout << "Switching to game mode..." << std::endl;
+            }
+
             // Calculate delta time
             CalculateDeltaTime();
 
@@ -151,6 +182,20 @@ namespace ENGINE
             // Swap buffers
             m_windowSystem->SwapBuffers();
 
+            // Check if we should return to editor mode (game closed)
+            if (!m_editorMode && (!m_running || m_inputManager->GetQuit()))
+            {
+                // Return to editor mode
+                m_editorMode = true;
+                if (m_editorSystem)
+                {
+                    m_editorSystem->SetEditorMode(true);
+                }
+                m_inputManager->SetQuit(false);  // Reset quit flag
+                m_running = true;  // Keep running in editor
+                std::cout << "Returning to editor mode..." << std::endl;
+            }
+
             // capping framerate TODO
         }
 
@@ -162,6 +207,12 @@ namespace ENGINE
         if (m_running)
         {
             m_running = false;
+
+            // Shutdown editor system before destroying OpenGL context
+            if (m_editorSystem)
+            {
+                m_editorSystem->Shutdown();
+            }
 
             // Cleanup active scene if available
             if (m_activeScene)
@@ -203,6 +254,7 @@ namespace ENGINE
 
         // IMPORTANT: Poll input events FIRST before WindowSystem consumes them
         // InputManager needs to see mouse/keyboard events
+        // In editor mode, ImGui will also process events in its NewFrame() call
         if (m_inputManager)
         {
             m_inputManager->PollEvents();
@@ -230,6 +282,12 @@ namespace ENGINE
     void Core::Update(float deltaTime)
     {
         if (!m_running) return;
+
+        // Update editor system if in editor mode
+        if (m_editorMode && m_editorSystem)
+        {
+            m_editorSystem->Update(deltaTime);
+        }
 
         // Update active scene if available
         if (m_activeScene && m_activeScene->IsActive())
@@ -281,24 +339,75 @@ namespace ENGINE
     {
         if (!m_running) return;
 
-        // Step 1: Begin scene rendering to render texture
-        m_renderSystem->BeginSceneRender();
-        
-        // Step 2: Draw all game objects to render texture
-        // Use active scene's game objects if available, otherwise use legacy storage
-        if (m_activeScene && m_activeScene->IsActive())
+        if (m_editorMode && m_editorSystem)
         {
-            m_renderSystem->DrawEntities(m_activeScene->GetGameObjects());
+            // Editor mode: Render scene with editor camera
+            // Step 1: Begin scene rendering to render texture
+            m_renderSystem->BeginSceneRender();
+            
+            // IMPORTANT: Clear active camera so UpdateCameraMatrices() doesn't overwrite our editor camera
+            // The editor camera is not a GameObject, so we need to set matrices directly
+            m_renderSystem->SetActiveCamera(nullptr);
+            
+            // Set editor camera for rendering
+            auto editorCamera = m_editorSystem->GetEditorCamera();
+            if (editorCamera)
+            {
+                // Get fresh matrices each frame (camera may have been updated)
+                glm::mat4 viewMatrix = editorCamera->GetViewMatrix();
+                glm::mat4 projMatrix = editorCamera->GetProjectionMatrix();
+                
+                // Set editor camera matrices in render system
+                // These will be used because m_activeCamera is null
+                m_renderSystem->SetViewMatrix(viewMatrix);
+                m_renderSystem->SetProjectionMatrix(projMatrix);
+            }
+            
+            // Step 2: Draw all game objects to render texture
+            // The m_useManualMatrices flag (set by SetViewMatrix/SetProjectionMatrix) will
+            // prevent UpdateCameraMatrices() from overwriting our editor camera matrices
+            // even if DrawEntities() finds a camera GameObject
+            if (m_activeScene && m_activeScene->IsActive())
+            {
+                m_renderSystem->DrawEntities(m_activeScene->GetGameObjects());
+            }
+            else
+            {
+                m_renderSystem->DrawEntities(m_gameObjects);
+            }
+            
+            // Step 3: End scene rendering
+            m_renderSystem->EndSceneRender();
+
+            // Step 4: Clear default framebuffer and render editor UI
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glViewport(0, 0, m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+            m_windowSystem->Clear(0.2f, 0.2f, 0.2f, 1.0f);
+
+            // Render editor UI (which will display the scene texture in the scene view)
+            m_editorSystem->Render();
         }
         else
         {
-            m_renderSystem->DrawEntities(m_gameObjects);
-        }
-        
-        // Step 3: End scene rendering
-        m_renderSystem->EndSceneRender();
+            // Game mode: Normal rendering
+            // Step 1: Begin scene rendering to render texture
+            m_renderSystem->BeginSceneRender();
+            
+            // Step 2: Draw all game objects to render texture
+            // Use active scene's game objects if available, otherwise use legacy storage
+            if (m_activeScene && m_activeScene->IsActive())
+            {
+                m_renderSystem->DrawEntities(m_activeScene->GetGameObjects());
+            }
+            else
+            {
+                m_renderSystem->DrawEntities(m_gameObjects);
+            }
+            
+            // Step 3: End scene rendering
+            m_renderSystem->EndSceneRender();
 
-        // Step 4: Apply post-processing (bloom) to the scene texture
+            // Step 4: Apply post-processing (bloom) to the scene texture
         // ============================================================
         // POST-PROCESSING CONTROL:
         // To enable/disable post-processing or adjust bloom settings:
@@ -332,16 +441,17 @@ namespace ENGINE
             }
         }
 
-        // Step 5: Update UI (handle input)
-        if (m_inputManager)
-        {
-            m_uiSystem->Update(m_inputManager, m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
-        }
+            // Step 5: Update UI (handle input)
+            if (m_inputManager)
+            {
+                m_uiSystem->Update(m_inputManager, m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+            }
 
-        // Step 6: Render UI on top
-        m_uiSystem->BeginRender();
-        m_uiSystem->Render(m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
-        m_uiSystem->EndRender();
+            // Step 6: Render UI on top
+            m_uiSystem->BeginRender();
+            m_uiSystem->Render(m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+            m_uiSystem->EndRender();
+        }
     }
 
     GameObjectPtr Core::CreateGameObject()
