@@ -61,6 +61,11 @@ namespace ENGINE
         void AddButton(std::shared_ptr<GUIButton> button);
 
         /**
+         * @brief Clear all buttons (used when switching contexts)
+         */
+        void ClearButtons();
+
+        /**
          * @brief Set the font size for text rendering
          * @param fontSize New font size in pixels
          * @return true if font was reloaded successfully, false otherwise

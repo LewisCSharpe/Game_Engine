@@ -30,6 +30,9 @@ TODOS:
 . simple game to demo game
 .post processing put inside camera object
 
+. rework ui object to be like gameobject with list stroed in scene, potentialy store in canvas to switch between ui canvas's
+.imgui exit not working proerly
+. clean dbug messges
 
 
 

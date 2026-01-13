@@ -24,6 +24,7 @@ namespace ENGINE
         void PollEvents();
         void ProcessEvent(const SDL_Event& event);  // Process a single event (used when events are polled elsewhere)
         void ResetFrameState();  // Reset per-frame states (call at start of each frame)
+        void ResetAllState();    // Reset all input state (used when switching modes)
 
         // Mouse input
         bool GetMouseDown(int button);

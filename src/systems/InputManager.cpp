@@ -45,6 +45,19 @@ namespace ENGINE
         m_keyDown = false;
     }
 
+    void InputManager::ResetAllState()
+    {
+        // Reset all input state (used when switching modes to prevent stale state)
+        ResetFrameState();
+        // Reset persistent mouse button states
+        m_mouse1Down = false;
+        m_mouse2Down = false;
+        // Reset all key states
+        m_keyStates.clear();
+        // Reset mouse position
+        m_mousePosition = { 0, 0 };
+    }
+
     void InputManager::ProcessEvent(const SDL_Event& event)
     {
         switch (event.type)

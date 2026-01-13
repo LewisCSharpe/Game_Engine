@@ -204,6 +204,13 @@ namespace ENGINE
         m_buttons.push_back(button);
     }
 
+    void UISystem::ClearButtons()
+    {
+        // Clear all buttons - this is called when switching contexts
+        // New buttons will be created with fresh state
+        m_buttons.clear();
+    }
+
     bool UISystem::SetFontSize(unsigned int fontSize)
     {
         if (fontSize == 0)

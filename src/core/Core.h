@@ -73,6 +73,11 @@ namespace ENGINE
 
         // Mode switching
         void RequestReturnToEditor();  // Request to return to editor mode from game mode
+        
+        // Game state management
+        void ResetGameState();         // Reset all game-specific state (pause, timers, etc.)
+        void RestartActiveScene();     // Restart the active scene from scratch
+        void ReloadActiveScene();      // Reload the active scene (cleanup and re-setup to restore original state)
 
         // Core getters
         bool IsRunning() const { return m_running; }
@@ -91,6 +96,10 @@ namespace ENGINE
         void CalculateDeltaTime();
         void SwitchToGameMode();
         void SwitchToEditorMode();
+        
+        // Helper methods for context switching
+        void SetupOpenGLContext(std::shared_ptr<WindowSystem> windowSystem);
+        void InvalidateContextSpecificResources();
 
         // Engine systems
         std::shared_ptr<WindowSystem> m_windowSystem;
@@ -110,8 +119,9 @@ namespace ENGINE
 
         // Timing
         float m_deltaTime = 0.0f;
-        float m_currentTime = 0.0f;
+        float m_currentTime = 0.0f;  // Game time (relative to game start, starts at 0)
         float m_lastFrameTime = 0.0f;
+        float m_gameStartTime = 0.0f;  // Absolute SDL time when current game run started
 
         // Engine state
         bool m_running = false;

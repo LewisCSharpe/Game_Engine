@@ -165,8 +165,13 @@ namespace ENGINE
 
         std::cout << "Starting engine main loop..." << std::endl;
 
-        // Initialize timing
-        m_lastFrameTime = SDL_GetTicks() / 1000.0f;
+        // Initialize timing - set game start time if not already set
+        if (m_gameStartTime == 0.0f)
+        {
+            m_gameStartTime = SDL_GetTicks() / 1000.0f;
+        }
+        m_lastFrameTime = 0.0f;  // Relative time starts at 0
+        m_currentTime = 0.0f;
 
         // Main engine loop
         // Check the appropriate window based on current mode
@@ -276,7 +281,11 @@ namespace ENGINE
 
     void Core::CalculateDeltaTime()
     {
-        float currentTime = SDL_GetTicks() / 1000.0f;
+        float absoluteTime = SDL_GetTicks() / 1000.0f;
+        
+        // Calculate relative time since game start (game time starts at 0)
+        float currentTime = absoluteTime - m_gameStartTime;
+        
         m_deltaTime = currentTime - m_lastFrameTime;
         m_currentTime = currentTime;
         m_lastFrameTime = currentTime;
@@ -288,9 +297,59 @@ namespace ENGINE
         }
     }
 
+    void Core::SetupOpenGLContext(std::shared_ptr<WindowSystem> windowSystem)
+    {
+        if (!windowSystem) return;
+        
+        // Make the window's context current
+        SDL_GL_MakeCurrent(windowSystem->GetWindow(), windowSystem->GetGLContext());
+        
+        // Reinitialize GLEW for the context (needed when switching contexts)
+        glewExperimental = GL_TRUE;
+        GLenum glewError = glewInit();
+        if (glewError != GLEW_OK)
+        {
+            std::cerr << "Error reinitializing GLEW: " << glewGetErrorString(glewError) << std::endl;
+        }
+        
+        // Reinitialize OpenGL state for the context
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LESS);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_BACK);
+        glFrontFace(GL_CCW);
+        
+        // Set viewport
+        glViewport(0, 0, windowSystem->GetWidth(), windowSystem->GetHeight());
+    }
+
+    void Core::InvalidateContextSpecificResources()
+    {
+        // Invalidate all model VAOs so they get recreated in the new context
+        // VAOs are context-specific, so even with shared contexts, they need to be recreated
+        auto& resourceManager = ResourceManager::GetInstance();
+        auto modelPaths = resourceManager.GetAllModelPaths();
+        int invalidatedCount = 0;
+        for (const auto& path : modelPaths)
+        {
+            auto model = resourceManager.GetModel(path);
+            if (model)
+            {
+                model->InvalidateVAO();
+                invalidatedCount++;
+            }
+        }
+        std::cout << "Invalidated " << invalidatedCount << " model VAOs for new context" << std::endl;
+    }
+
     void Core::SwitchToGameMode()
     {
         std::cout << "Switching to game mode..." << std::endl;
+        
+        // CRITICAL: Reset game state first to ensure fresh start
+        ResetGameState();
         
         // Hide editor window
         m_windowSystem->SetVisible(false);
@@ -317,40 +376,15 @@ namespace ENGINE
             return;
         }
         
-        // Switch OpenGL context to game window
-        SDL_GL_MakeCurrent(m_gameWindowSystem->GetWindow(), m_gameWindowSystem->GetGLContext());
+        // Setup OpenGL context for game window
+        SetupOpenGLContext(m_gameWindowSystem);
         
-        // Reinitialize GLEW for the new context (needed when switching contexts)
-        glewExperimental = GL_TRUE;
-        GLenum glewError = glewInit();
-        if (glewError != GLEW_OK)
-        {
-            std::cerr << "Error reinitializing GLEW in game context: " << glewGetErrorString(glewError) << std::endl;
-        }
-        else
-        {
-            std::cout << "GLEW reinitialized successfully for game window" << std::endl;
-        }
+        // CRITICAL: Reload the active scene to ensure completely fresh start
+        // This recreates all GameObjects with original transforms and resets all scene state
+        // ReloadActiveScene() will start the scene if the engine is already started
+        ReloadActiveScene();
         
-        // Reinitialize OpenGL state for the new context
-        // Enable depth testing
-        glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_LESS);
-        
-        // Enable blending for transparency
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        
-        // Enable face culling
-        glEnable(GL_CULL_FACE);
-        glCullFace(GL_BACK);
-        glFrontFace(GL_CCW);
-        
-        // Set viewport
-        glViewport(0, 0, m_gameWindowSystem->GetWidth(), m_gameWindowSystem->GetHeight());
-        
-        // Reset render system state for game mode first
-        // Find and set the scene's camera as active camera (this will clear manual matrices flag)
+        // Find and set the scene's camera as active camera
         GameObjectPtr sceneCamera = nullptr;
         if (m_activeScene && m_activeScene->IsActive())
         {
@@ -386,136 +420,50 @@ namespace ENGINE
         
         // Verify render texture is valid
         auto renderTexture = m_renderSystem->GetRenderTexture();
-        if (renderTexture)
+        if (!renderTexture || !renderTexture->IsValid())
         {
-            if (renderTexture->IsValid())
-            {
-                std::cout << "Render texture is valid for game window (" << gameWidth << "x" << gameHeight << ")" << std::endl;
-            }
-            else
-            {
-                std::cerr << "ERROR: Render texture is NOT valid after resize!" << std::endl;
-            }
-        }
-        else
-        {
-            std::cerr << "ERROR: Render texture is null!" << std::endl;
+            std::cerr << "ERROR: Render texture is invalid after resize!" << std::endl;
         }
         
         // Reinitialize post-processing system for the new context
-        // Even with shared contexts, we need to ensure fullscreen quad is initialized
-        // VAOs should be shared, but let's verify everything is set up
         if (!m_postProcessingSystem->IsInitialized())
         {
-            std::cout << "PostProcessingSystem not initialized, initializing now..." << std::endl;
             m_postProcessingSystem->Initialize(gameWidth, gameHeight);
         }
         else
         {
-            // Resize will recreate render textures
             m_postProcessingSystem->Resize(gameWidth, gameHeight);
-            
-            // Reinitialize fullscreen quad for the new context
-            // Even with shared contexts, sometimes VAOs need to be recreated
-            // This is safer than assuming they'll work across contexts
-            std::cout << "PostProcessingSystem resized for game window" << std::endl;
-            
-            // Force reinitialize fullscreen quad to ensure it works in the new context
-            // This is a workaround for potential VAO sharing issues
+            // Reinitialize fullscreen quad to ensure VAOs work in the new context
             m_postProcessingSystem->ReinitializeFullscreenQuad();
-            
-            // Debug: Verify shaders are loaded and compile them if needed
-            // With shared contexts, shaders should be shared, but we need to ensure they're compiled
-            auto& resourceManager = ResourceManager::GetInstance();
-            auto postProcShader = resourceManager.GetShader("PostProcessing");
-            if (!postProcShader)
-            {
-                std::cerr << "WARNING: PostProcessing shader not found after context switch!" << std::endl;
-            }
-            else
-            {
-                // Force shader compilation by calling Use() in the new context
-                // This ensures the shader program is valid in the game window context
-                postProcShader->Use();
-                GLuint programId = postProcShader->getProgramId();
-                std::cout << "PostProcessing shader is available (ID: " << programId << ")" << std::endl;
-                
-                if (programId == 0)
-                {
-                    std::cerr << "ERROR: PostProcessing shader program ID is 0 after compilation!" << std::endl;
-                }
-            }
         }
         
-        std::cout << "Render systems resized/recreated for game window (" << gameWidth << "x" << gameHeight << ")" << std::endl;
+        std::cout << "Render systems initialized for game window (" << gameWidth << "x" << gameHeight << ")" << std::endl;
         
-        // CRITICAL: Invalidate all model VAOs so they get recreated in the new context
-        // VAOs are context-specific, so even with shared contexts, they need to be recreated
-        auto& resourceManager = ResourceManager::GetInstance();
-        auto modelPaths = resourceManager.GetAllModelPaths();
-        int invalidatedCount = 0;
-        for (const auto& path : modelPaths)
-        {
-            auto model = resourceManager.GetModel(path);
-            if (model)
-            {
-                model->InvalidateVAO();
-                invalidatedCount++;
-            }
-        }
-        std::cout << "Invalidated " << invalidatedCount << " model VAOs for new context" << std::endl;
+        // Invalidate context-specific resources (VAOs, etc.)
+        InvalidateContextSpecificResources();
         
         // Initialize UI system in game context (fonts/textures will be created in this context)
         // This must happen AFTER the context switch so fonts are created in the game window context
-        if (!m_uiSystem->IsInitialized())
+        if (m_uiSystem->IsInitialized())
         {
-            std::cout << "Initializing UISystem in game context..." << std::endl;
-            m_uiSystem->Initialize(weak_from_this());
-        }
-        else
-        {
-            std::cout << "UISystem already initialized, reinitializing for game context..." << std::endl;
             // UISystem was initialized in editor context, need to reinitialize for game context
             m_uiSystem->Cleanup();
-            m_uiSystem->Initialize(weak_from_this());
         }
+        m_uiSystem->Initialize(weak_from_this());
         
-        // Now that UISystem is initialized in game context, create UI elements for the active scene
-        // This ensures fonts and textures are created in the game context
-        // IMPORTANT: Clear existing buttons first so they can be recreated
+        // Create UI elements for the active scene in game context
         if (m_activeScene && m_activeScene->IsActive())
         {
             // Try to cast to SimpleTestScene and clear/reset buttons
             auto simpleScene = std::dynamic_pointer_cast<SimpleTestScene>(m_activeScene);
             if (simpleScene)
             {
-                // Clear existing buttons so they can be recreated
                 simpleScene->ClearGUIButtons();
-                
-                std::cout << "Creating GUI buttons for SimpleTestScene in game context..." << std::endl;
                 simpleScene->CreateGUIButtons();
             }
         }
         
-        // Debug: Print camera and scene info
-        if (sceneCamera)
-        {
-            auto transform = sceneCamera->GetComponent<TransformComponent>();
-            if (transform)
-            {
-                auto pos = transform->GetPosition();
-                auto rot = transform->GetRotation();
-                std::cout << "Scene camera position: (" << pos.x << ", " << pos.y << ", " << pos.z << ")" << std::endl;
-                std::cout << "Scene camera rotation: (" << rot.x << ", " << rot.y << ", " << rot.z << ")" << std::endl;
-            }
-        }
-        
-        if (m_activeScene)
-        {
-            std::cout << "Active scene has " << m_activeScene->GetGameObjects().size() << " game objects" << std::endl;
-        }
-        
-        // Ensure camera aspect ratio is updated for game window
+        // Update camera aspect ratio for game window
         if (sceneCamera)
         {
             auto cameraComp = sceneCamera->GetComponent<CameraComponent>();
@@ -523,8 +471,14 @@ namespace ENGINE
             {
                 float aspect = static_cast<float>(gameWidth) / static_cast<float>(gameHeight);
                 cameraComp->SetAspectRatio(aspect);
-                std::cout << "Updated camera aspect ratio to " << aspect << " for game window" << std::endl;
             }
+        }
+        
+        // Reset input state to ensure fresh state for game mode
+        // This prevents stale mouse/keyboard state from affecting button clicks
+        if (m_inputManager)
+        {
+            m_inputManager->ResetAllState();
         }
         
         // Switch to game mode
@@ -549,9 +503,64 @@ namespace ENGINE
         }
     }
 
+    void Core::ResetGameState()
+    {
+        // Reset all game-specific state to ensure fresh start each time
+        m_paused = false;
+        // Reset timing to start fresh - game time will start from 0
+        float currentSDLTime = SDL_GetTicks() / 1000.0f;
+        m_gameStartTime = currentSDLTime;  // Store when this game run starts
+        m_lastFrameTime = 0.0f;  // Relative time starts at 0
+        m_currentTime = 0.0f;    // Game time starts at 0
+        m_deltaTime = 0.0f;
+        std::cout << "Game state reset - time will start from 0" << std::endl;
+    }
+
+    void Core::RestartActiveScene()
+    {
+        // Restart the active scene from scratch
+        if (m_activeScene)
+        {
+            std::cout << "Restarting active scene..." << std::endl;
+            m_activeScene->Restart();
+            std::cout << "Scene restarted successfully" << std::endl;
+        }
+        else
+        {
+            std::cerr << "Warning: No active scene to restart" << std::endl;
+        }
+    }
+
+    void Core::ReloadActiveScene()
+    {
+        // Reload the active scene to restore original GameObject state
+        // This is used when returning to editor mode to restore original transforms
+        if (m_activeScene)
+        {
+            std::cout << "Reloading active scene to restore original state..." << std::endl;
+            m_activeScene->Reload();
+            // Start the scene if engine is already started
+            if (m_started)
+            {
+                m_activeScene->Start();
+            }
+            std::cout << "Scene reloaded successfully" << std::endl;
+        }
+        else
+        {
+            std::cerr << "Warning: No active scene to reload" << std::endl;
+        }
+    }
+
     void Core::SwitchToEditorMode()
     {
         std::cout << "Switching back to editor mode..." << std::endl;
+        
+        // Clear UI buttons before cleanup to ensure fresh state on next game run
+        if (m_uiSystem && m_uiSystem->IsInitialized())
+        {
+            m_uiSystem->ClearButtons();
+        }
         
         // Clean up UI system resources created in game context
         // This ensures fonts and textures are properly cleaned up
@@ -560,6 +569,10 @@ namespace ENGINE
             std::cout << "Cleaning up UISystem before switching contexts..." << std::endl;
             m_uiSystem->Cleanup();
         }
+        
+        // CRITICAL: Reload the scene to restore original GameObject state (transforms, etc.)
+        // This ensures the editor shows the scene in its original state, not the modified game state
+        ReloadActiveScene();
         
         // Destroy game window and its context
         if (m_gameWindowSystem)
@@ -572,39 +585,11 @@ namespace ENGINE
             std::cout << "Game window destroyed" << std::endl;
         }
         
-        // Switch OpenGL context back to editor window
-        SDL_GL_MakeCurrent(m_windowSystem->GetWindow(), m_windowSystem->GetGLContext());
+        // Setup OpenGL context for editor window (uses helper method)
+        SetupOpenGLContext(m_windowSystem);
         
-        // Reinitialize GLEW for the editor context (needed when switching back from game context)
-        glewExperimental = GL_TRUE;
-        GLenum glewError = glewInit();
-        if (glewError != GLEW_OK)
-        {
-            std::cerr << "Error reinitializing GLEW in editor context: " << glewGetErrorString(glewError) << std::endl;
-        }
-        else
-        {
-            std::cout << "GLEW reinitialized successfully for editor window" << std::endl;
-        }
-        
-        // Reinitialize OpenGL state for the editor context
-        // Enable depth testing
-        glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_LESS);
-        
-        // Enable blending for transparency
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        
-        // Enable face culling
-        glEnable(GL_CULL_FACE);
-        glCullFace(GL_BACK);
-        glFrontFace(GL_CCW);
-        
-        // Set viewport
         int editorWidth = m_windowSystem->GetWidth();
         int editorHeight = m_windowSystem->GetHeight();
-        glViewport(0, 0, editorWidth, editorHeight);
         
         // Force EditorSystem to reset its scene view size tracking
         // This will cause it to resize the render texture to match the scene view on the next frame
@@ -633,40 +618,15 @@ namespace ENGINE
         if (m_postProcessingSystem->IsInitialized())
         {
             m_postProcessingSystem->ReinitializeFullscreenQuad();
-            std::cout << "PostProcessingSystem fullscreen quad reinitialized for editor context" << std::endl;
         }
         
-        // CRITICAL: Invalidate all model VAOs so they get recreated in the editor context
-        // VAOs are context-specific, so they need to be recreated when switching contexts
-        auto& resourceManager = ResourceManager::GetInstance();
-        auto modelPaths = resourceManager.GetAllModelPaths();
-        int invalidatedCount = 0;
-        for (const auto& path : modelPaths)
-        {
-            auto model = resourceManager.GetModel(path);
-            if (model)
-            {
-                model->InvalidateVAO();
-                invalidatedCount++;
-            }
-        }
-        std::cout << "Invalidated " << invalidatedCount << " model VAOs for editor context" << std::endl;
+        // Invalidate context-specific resources (VAOs, etc.) - uses helper method
+        InvalidateContextSpecificResources();
         
         // Verify render texture is valid
-        if (renderTexture)
+        if (!renderTexture || !renderTexture->IsValid())
         {
-            if (renderTexture->IsValid())
-            {
-                std::cout << "Render texture is valid for editor window (" << editorWidth << "x" << editorHeight << ")" << std::endl;
-            }
-            else
-            {
-                std::cerr << "ERROR: Render texture is NOT valid after resize!" << std::endl;
-            }
-        }
-        else
-        {
-            std::cerr << "ERROR: Render texture is null!" << std::endl;
+            std::cerr << "ERROR: Render texture is invalid after resize!" << std::endl;
         }
         
         // Show editor window
@@ -679,14 +639,16 @@ namespace ENGINE
             m_editorSystem->SetEditorMode(true);
         }
         
-        // Reset quit flag - we're returning to editor, not quitting
+        // Reset quit flag and input state - we're returning to editor, not quitting
         if (m_inputManager)
         {
             m_inputManager->SetQuit(false);
+            // Reset all input state to clear any stale mouse/keyboard state
+            m_inputManager->ResetAllState();
         }
         m_running = true;  // Keep running in editor
         
-        std::cout << "Returned to editor mode - Editor window restored" << std::endl;
+        std::cout << "Returned to editor mode - Editor window restored, scene reloaded" << std::endl;
     }
 
     void Core::ProcessEvents()
@@ -949,37 +911,7 @@ namespace ENGINE
             // Use active scene's game objects if available, otherwise use legacy storage
             if (m_activeScene && m_activeScene->IsActive())
             {
-                const auto& gameObjects = m_activeScene->GetGameObjects();
-                int renderableCount = 0;
-                for (const auto& go : gameObjects)
-                {
-                    if (go->IsAlive() && go->HasComponent<RenderComponent>())
-                    {
-                        renderableCount++;
-                    }
-                }
-                
-                // Debug: Log renderable objects and their positions (only occasionally to avoid spam)
-                static int frameCount = 0;
-                frameCount++;
-                if (frameCount % 60 == 0)
-                {
-                    std::cout << "Game mode: Rendering " << renderableCount << " renderable objects" << std::endl;
-                    for (const auto& go : gameObjects)
-                    {
-                        if (go->IsAlive() && go->HasComponent<RenderComponent>())
-                        {
-                            auto transform = go->GetComponent<TransformComponent>();
-                            if (transform)
-                            {
-                                auto pos = transform->GetPosition();
-                                std::cout << "  Object at: (" << pos.x << ", " << pos.y << ", " << pos.z << ")" << std::endl;
-                            }
-                        }
-                    }
-                }
-                
-                m_renderSystem->DrawEntities(gameObjects);
+                m_renderSystem->DrawEntities(m_activeScene->GetGameObjects());
             }
             else
             {
@@ -1024,15 +956,6 @@ namespace ENGINE
                 auto colorTexture = renderTexture->GetColorTexture();
                 if (colorTexture && colorTexture->id() != 0)
                 {
-                    // Debug: Log texture info (only occasionally)
-                    static int frameCount = 0;
-                    frameCount++;
-                    if (frameCount % 60 == 0)
-                    {
-                        std::cout << "Game mode: Applying post-processing with texture ID: " << colorTexture->id() 
-                                  << ", Window: " << activeWindow->GetWidth() << "x" << activeWindow->GetHeight() << std::endl;
-                    }
-                    
                     // Apply post-processing
                     m_postProcessingSystem->ApplyBloom(colorTexture);
                 }

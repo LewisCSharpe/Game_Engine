@@ -16,6 +16,10 @@ namespace ENGINE
     {
         std::cout << "Creating Simple Test Scene..." << std::endl;
 
+        // Reset scene-specific state to ensure fresh start
+        // This is important when Setup() is called during Reload()
+        m_rotation = 0.0f;
+
         // Setup post-processing
         auto core = GetCore();
         if (core)
@@ -158,8 +162,7 @@ namespace ENGINE
         Scene::Update(deltaTime);
 
         // Apply rotation animation to all GameObjects (like original DemoGame code)
-        static float rotation = 0.0f;
-        rotation += deltaTime * 45.0f; // 45 degrees per second
+        m_rotation += deltaTime * 45.0f; // 45 degrees per second
         
         for (auto& gameObject : GetGameObjects())
         {
@@ -169,7 +172,7 @@ namespace ENGINE
                 if (transform)
                 {
                     // Rotate all objects
-                    transform->SetRotation(glm::vec3(rotation, rotation * 0.5f, 0.0f));
+                    transform->SetRotation(glm::vec3(m_rotation, m_rotation * 0.5f, 0.0f));
                 }
             }
         }
@@ -183,6 +186,15 @@ namespace ENGINE
         // Update GUI buttons - this is called even when the game is paused
         // This allows pause menus and UI interactions to work while paused
         UpdateGUIButtons();
+    }
+
+    void SimpleTestScene::Reset()
+    {
+        // Call base Reset() first
+        Scene::Reset();
+        
+        // Reset scene-specific state
+        m_rotation = 0.0f;  // Reset rotation to start from beginning
     }
 
     void SimpleTestScene::CreateGUIButtons()

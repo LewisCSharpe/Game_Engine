@@ -24,6 +24,7 @@ namespace ENGINE
         virtual void Setup() override;
         virtual void Update(float deltaTime) override;
         virtual void UpdateUI(float deltaTime) override;
+        virtual void Reset() override;  // Reset scene-specific state (like rotation)
 
         /**
          * @brief Create GUI buttons (called after UISystem is initialized in game mode)
@@ -43,5 +44,8 @@ namespace ENGINE
 
         std::shared_ptr<GUIButton> m_pauseButton;
         std::shared_ptr<GUIButton> m_exitButton;
+        
+        // Scene state that needs to be reset between runs
+        float m_rotation = 0.0f;  // Rotation state for animation
     };
 }

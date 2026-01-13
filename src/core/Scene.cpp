@@ -108,4 +108,39 @@ namespace ENGINE
             m_gameObjects.end()
         );
     }
+
+    void Scene::Reset()
+    {
+        // Reset scene state without destroying GameObjects
+        // This allows the scene to be restarted from the beginning
+        m_started = false;
+        // Note: We don't clear GameObjects here - they remain in the scene
+        // but will be restarted when Start() is called again
+        // m_setup remains true since resources are still loaded
+    }
+
+    void Scene::Restart()
+    {
+        // Reset scene state then start it fresh
+        Reset();
+        Start();
+    }
+
+    void Scene::Reload()
+    {
+        // CRITICAL: Reset scene-specific state first (like rotation, custom state, etc.)
+        // This ensures all scene state is fresh before recreating GameObjects
+        Reset();
+        
+        // Cleanup and re-setup the scene to restore original GameObject state
+        // This is useful when returning to editor mode to restore original transforms
+        Cleanup();
+        auto core = m_core.lock();
+        if (core)
+        {
+            // Core should be initialized if we're calling Reload (it's called during runtime)
+            Setup();
+            // Don't call Start() here - that will be called when needed
+        }
+    }
 }

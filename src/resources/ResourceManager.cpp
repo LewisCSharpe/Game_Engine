@@ -461,17 +461,25 @@ namespace ENGINE
         std::filesystem::path fsPath(path);
 
         // Try to make path canonical (remove .. and .)
+        // Only call canonical if the path exists to avoid exceptions
         try {
-            std::filesystem::path canonicalPath = std::filesystem::canonical(fsPath);
-            return canonicalPath.string();
+            if (std::filesystem::exists(fsPath)) {
+                std::filesystem::path canonicalPath = std::filesystem::canonical(fsPath);
+                return canonicalPath.string();
+            }
+            else {
+                // Path doesn't exist, try absolute path instead
+                std::filesystem::path absolutePath = std::filesystem::absolute(fsPath);
+                return absolutePath.string();
+            }
         }
-        catch (...) {
-            // If canonical fails, use absolute path
+        catch (const std::filesystem::filesystem_error&) {
+            // If filesystem operations fail, use absolute path
             try {
                 std::filesystem::path absolutePath = std::filesystem::absolute(fsPath);
                 return absolutePath.string();
             }
-            catch (...) {
+            catch (const std::filesystem::filesystem_error&) {
                 // Keep as-is if both fail
                 return fsPath.string();
             }

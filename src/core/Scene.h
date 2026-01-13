@@ -25,6 +25,11 @@ namespace ENGINE
         virtual void UpdateUI(float deltaTime);  // Called even when paused - override for UI updates
         void Draw();
         void Cleanup();            // Clean up all GameObjects
+        
+        // Scene state management
+        virtual void Reset();       // Reset scene state without destroying GameObjects (for restarting)
+        void Restart();             // Reset then start the scene (full restart)
+        void Reload();              // Cleanup and re-setup the scene (recreates GameObjects with original state)
 
         // GameObject management
         GameObjectPtr CreateGameObject();
