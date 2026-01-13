@@ -25,11 +25,20 @@ namespace ENGINE
         virtual void Update(float deltaTime) override;
         virtual void UpdateUI(float deltaTime) override;
 
+        /**
+         * @brief Create GUI buttons (called after UISystem is initialized in game mode)
+         */
+        void CreateGUIButtons();
+
+        /**
+         * @brief Clear GUI buttons (called when switching contexts)
+         */
+        void ClearGUIButtons();
+
     private:
         void CreateCamera();
         void CreateLavaCube();
         void CreateCuruthersModel();
-        void CreateGUIButtons();
         void UpdateGUIButtons();
 
         std::shared_ptr<GUIButton> m_pauseButton;

@@ -44,6 +44,9 @@ namespace ENGINE
         // Editor camera access
         std::shared_ptr<EditorCamera> GetEditorCamera() { return m_editorCamera; }
 
+        // Force scene view to resize on next frame (useful after context switch)
+        void ResetSceneViewSize() { m_sceneViewWidth = 0; m_sceneViewHeight = 0; }
+
     private:
         void RenderMenuBar();
         void RenderHierarchy();

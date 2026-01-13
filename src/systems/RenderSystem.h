@@ -49,10 +49,12 @@ namespace ENGINE
         void ResizeRenderTexture(int width, int height);
         std::shared_ptr<RenderTexture> GetRenderTexture() const { return m_renderTexture; }
 
+        // Public method to force camera matrix update (useful for game mode)
+        void UpdateCameraMatrices();  // Update view/projection from active camera
+
     private:
         void DrawEntity(GameObjectPtr gameObject);
         void SortTransparentEntities(std::vector<GameObjectPtr>& gameObjects);
-        void UpdateCameraMatrices();  // Update view/projection from active camera
 
         GameObjectPtr m_activeCamera;
         bool m_useManualMatrices = false;  // Flag to prevent UpdateCameraMatrices() from overwriting manually set matrices

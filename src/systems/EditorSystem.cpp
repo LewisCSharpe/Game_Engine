@@ -357,6 +357,8 @@ namespace ENGINE
     {
         if (ImGui::BeginMenuBar())
         {
+            // Debug: Check if menu bar is rendering
+            // (This will help us verify the menu bar is actually being drawn)
             if (ImGui::BeginMenu("File"))
             {
                 // Placeholder menu items
@@ -404,10 +406,23 @@ namespace ENGINE
                 ImGui::EndMenu();
             }
 
-            // Run button
-            if (ImGui::MenuItem("Run"))
+            // Play/Run menu - switch to game mode
+            if (ImGui::BeginMenu("Play"))
+            {
+                if (ImGui::MenuItem("Run"))
+                {
+                    m_requestRunGame = true;
+                    std::cout << "Run button clicked - requesting game mode switch..." << std::endl;
+                }
+                ImGui::EndMenu();
+            }
+
+            // Alternative: Direct button in menu bar (right-aligned)
+            ImGui::SameLine(ImGui::GetWindowWidth() - 100);  // Position near right edge
+            if (ImGui::Button("Run Game"))
             {
                 m_requestRunGame = true;
+                std::cout << "Run Game button clicked - requesting game mode switch..." << std::endl;
             }
 
             ImGui::EndMenuBar();

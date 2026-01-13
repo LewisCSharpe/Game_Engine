@@ -13,12 +13,15 @@ namespace ENGINE
         if (m_glContext)
         {
             SDL_GL_DeleteContext(m_glContext);
+            m_glContext = nullptr;
         }
         if (m_window)
         {
             SDL_DestroyWindow(m_window);
+            m_window = nullptr;
         }
-        SDL_Quit();
+        // Note: SDL_Quit() should only be called once when the application exits,
+        // not when individual windows are destroyed. It's handled in Core::Stop() or main().
         std::cout << "WindowSystem destroyed" << std::endl;
     }
 
@@ -153,5 +156,27 @@ namespace ENGINE
         // Check if window should close (InputManager handles SDL_QUIT and sets m_quit)
         // We can check this via InputManager if needed, but for now we'll rely on
         // the window's own close state
+    }
+
+    void WindowSystem::SetVisible(bool visible)
+    {
+        if (!m_window) return;
+        
+        if (visible)
+        {
+            SDL_ShowWindow(m_window);
+        }
+        else
+        {
+            SDL_HideWindow(m_window);
+        }
+    }
+
+    void WindowSystem::SetTitle(const std::string& title)
+    {
+        if (!m_window) return;
+        
+        m_title = title;
+        SDL_SetWindowTitle(m_window, m_title.c_str());
     }
 }

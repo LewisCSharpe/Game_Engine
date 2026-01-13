@@ -74,6 +74,16 @@ namespace ENGINE
          */
         float GetBloomIntensity() const { return m_bloomIntensity; }
 
+        /**
+         * @brief Check if post-processing system is initialized
+         */
+        bool IsInitialized() const { return m_initialized; }
+
+        /**
+         * @brief Reinitialize fullscreen quad (useful after context switch)
+         */
+        void ReinitializeFullscreenQuad();
+
     private:
         /**
          * @brief Render fullscreen quad with shader and texture

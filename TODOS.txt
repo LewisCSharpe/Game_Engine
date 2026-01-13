@@ -3,25 +3,32 @@ TODOS:
 . Shadows
 . Editor window, imgui for creating entities with models, textures, shaders
 . resource system with resource window potentially
-. scripting for entity behaviours, lua
+. scripting for entity behaviours, lua??
 . separate out game scripting from engine code
 . basic AI functionality
 . animation system
 . environmental audio system
-.render texture : 
-	. basic postprocessing, more than just bloom?
-	. ui
-. commenting (doxygen)
+------------.render texture : 
+-------------	. basic postprocessing, more than just bloom?
+-------------	. ui
+. commenting (doxygen??)
 ----------------------. cmake building
 
+
+. scene menu bar option for chaning scene, saving, deleting
+. menu bar for opening resources window, if other windows needed have window menu bar option to open different windows
+
+. resource window to view resources in editor
+. fonts files viewable in resource window, texture cannot be generated untill opengl is initialised
+. font thumbanils for preview within resource editor???
 
 . gui button component generalised gui button functionality to set function call back written in script
 . do proper support for shader manager uniforms and shader name settings
 . window and game loop move inside of engine and out of demo game, use time manager
 . capping framerate
-. change entity to GameObjects
+---------------. change entity to GameObjects
 . simple game to demo game
-post processing put inside camera object
+.post processing put inside camera object
 
 
 

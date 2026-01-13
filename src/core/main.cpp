@@ -1,4 +1,4 @@
-#include "SceneManager.h"
+#include "Core.h"
 #include <iostream>
 
 #undef main
@@ -17,9 +17,17 @@ int main()
 
     try
     {
-        ENGINE::SceneManager sceneManager("Game Engine Editor", 1280, 720, "assets");
-        // SceneManager will load SimpleTestScene by default
-        sceneManager.Run();
+        // Create Core instance with initial parameters
+        auto core = ENGINE::Core::Create("Game Engine Editor", 1280, 720, "assets");
+        
+        // Initialize Core (sets up all systems, SceneManager, and loads initial scene)
+        core->Initialize();
+        
+        // Start the main loop
+        core->Run();
+        
+        // Stop the engine
+        core->Stop();
     }
     catch (const std::exception& e)
     {

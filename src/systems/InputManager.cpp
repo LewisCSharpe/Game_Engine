@@ -18,84 +18,14 @@ namespace ENGINE
 
     void InputManager::PollEvents()
     {
-        // Reset states
-        m_mouseMoving = false;
-        m_mouseMotion = { 0, 0 };
-        m_mouseDown = false;
-        m_keyDown = false;
+        // Reset per-frame states
+        ResetFrameState();
 
+        // Poll and process all SDL events
         SDL_Event event;
         while (SDL_PollEvent(&event))
         {
-            switch (event.type)
-            {
-            case SDL_QUIT:
-                m_quit = true;
-                break;
-
-            case SDL_MOUSEBUTTONDOWN:
-                m_mouseDown = true;
-                switch (event.button.button)
-                {
-                case SDL_BUTTON_LEFT:
-                    m_mouse1Down = true;
-                    break;
-                case SDL_BUTTON_RIGHT:
-                    m_mouse2Down = true;
-                    break;
-                }
-                // Update mouse position on button press
-                if (!m_mouseIsLocked)
-                {
-                    SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
-                }
-                break;
-
-            case SDL_MOUSEBUTTONUP:
-                switch (event.button.button)
-                {
-                case SDL_BUTTON_LEFT:
-                    m_mouse1Down = false;
-                    break;
-                case SDL_BUTTON_RIGHT:
-                    m_mouse2Down = false;
-                    break;
-                }
-                // Update mouse position on button release
-                if (!m_mouseIsLocked)
-                {
-                    SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
-                }
-                break;
-
-            case SDL_MOUSEMOTION:
-                m_mouseMoving = true;
-                m_mouseMotion.x = event.motion.xrel;
-                m_mouseMotion.y = event.motion.yrel;
-                if (!m_mouseIsLocked)
-                {
-                    SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
-                }
-                break;
-
-            case SDL_KEYDOWN:
-                m_keyDown = true;
-                UpdateKeyState(event.key.keysym.sym, true);
-                // Handle ESCAPE key for window close
-                if (event.key.keysym.sym == SDLK_ESCAPE)
-                {
-                    m_quit = true;
-                }
-                break;
-
-            case SDL_KEYUP:
-                UpdateKeyState(event.key.keysym.sym, false);
-                break;
-
-            case SDL_WINDOWEVENT:
-                // Handle window resize events (WindowSystem will query size directly)
-                break;
-            }
+            ProcessEvent(event);
         }
 
         // Always update mouse position at the end (even if no motion event)
@@ -103,6 +33,88 @@ namespace ENGINE
         if (!m_mouseIsLocked)
         {
             SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
+        }
+    }
+
+    void InputManager::ResetFrameState()
+    {
+        // Reset per-frame states (called at start of each frame)
+        m_mouseMoving = false;
+        m_mouseMotion = { 0, 0 };
+        m_mouseDown = false;
+        m_keyDown = false;
+    }
+
+    void InputManager::ProcessEvent(const SDL_Event& event)
+    {
+        switch (event.type)
+        {
+        case SDL_QUIT:
+            m_quit = true;
+            break;
+
+        case SDL_MOUSEBUTTONDOWN:
+            m_mouseDown = true;
+            switch (event.button.button)
+            {
+            case SDL_BUTTON_LEFT:
+                m_mouse1Down = true;
+                break;
+            case SDL_BUTTON_RIGHT:
+                m_mouse2Down = true;
+                break;
+            }
+            // Update mouse position on button press
+            if (!m_mouseIsLocked)
+            {
+                SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
+            }
+            break;
+
+        case SDL_MOUSEBUTTONUP:
+            switch (event.button.button)
+            {
+            case SDL_BUTTON_LEFT:
+                m_mouse1Down = false;
+                break;
+            case SDL_BUTTON_RIGHT:
+                m_mouse2Down = false;
+                break;
+            }
+            // Update mouse position on button release
+            if (!m_mouseIsLocked)
+            {
+                SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
+            }
+            break;
+
+        case SDL_MOUSEMOTION:
+            m_mouseMoving = true;
+            m_mouseMotion.x = event.motion.xrel;
+            m_mouseMotion.y = event.motion.yrel;
+            if (!m_mouseIsLocked)
+            {
+                SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
+            }
+            break;
+
+        case SDL_KEYDOWN:
+            m_keyDown = true;
+            UpdateKeyState(event.key.keysym.sym, true);
+            // Handle ESCAPE key for window close
+            if (event.key.keysym.sym == SDLK_ESCAPE)
+            {
+                m_quit = true;
+            }
+            break;
+
+        case SDL_KEYUP:
+            UpdateKeyState(event.key.keysym.sym, false);
+            break;
+
+        case SDL_WINDOWEVENT:
+            // Handle window resize events (WindowSystem will query size directly)
+            break;
         }
     }
 

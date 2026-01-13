@@ -82,6 +82,48 @@ namespace ENGINE
         return true;
     }
 
+    bool Font::LoadFromData(const std::string& fontPath, const std::vector<unsigned char>& fontData, unsigned int fontSize)
+    {
+        m_fontSize = fontSize;
+        m_loaded = false;
+        m_characters.clear();
+        m_fontPath = fontPath;
+
+        // Use provided font data (no file I/O needed)
+        m_fontData = fontData;
+
+        if (m_fontData.empty())
+        {
+            std::cerr << "Font::LoadFromData: Font data is empty: " << fontPath << std::endl;
+            return false;
+        }
+
+        // Parse font info using stb_truetype
+        stbtt_fontinfo fontInfo;
+        if (!stbtt_InitFont(&fontInfo, m_fontData.data(), stbtt_GetFontOffsetForIndex(m_fontData.data(), 0)))
+        {
+            std::cerr << "Font::LoadFromData: Failed to initialize font: " << fontPath << std::endl;
+            return false;
+        }
+
+        // Get font metrics
+        int ascent, descent, lineGap;
+        stbtt_GetFontVMetrics(&fontInfo, &ascent, &descent, &lineGap);
+        float scale = stbtt_ScaleForPixelHeight(&fontInfo, static_cast<float>(m_fontSize));
+        
+        m_ascender = static_cast<int>(ascent * scale);
+        m_descender = static_cast<int>(descent * scale);
+        m_lineHeight = static_cast<int>((ascent - descent + lineGap) * scale);
+
+        // Load ASCII characters (32-126 covers most printable characters)
+        // This generates textures on-demand
+        LoadCharacters();
+
+        m_loaded = true;
+        std::cout << "Font textures generated from cached data: " << fontPath << " (Size: " << m_fontSize << "px)" << std::endl;
+        return true;
+    }
+
     void Font::LoadCharacters()
     {
         // Load ASCII characters (32-126 covers most printable characters)

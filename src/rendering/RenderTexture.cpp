@@ -99,13 +99,8 @@ namespace ENGINE
             return;
         }
 
-        // If dimensions haven't changed, no need to recreate
-        if (m_width == width && m_height == height && m_valid)
-        {
-            return;
-        }
-
-        // Recreate with new dimensions
+        // Always recreate (even if dimensions are the same) to handle context switches
+        // OpenGL resources need to be recreated when switching contexts
         Create(width, height);
     }
 

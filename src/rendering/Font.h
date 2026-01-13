@@ -38,6 +38,15 @@ namespace ENGINE
         bool Load(const std::string& fontPath, unsigned int fontSize = 48);
 
         /**
+         * @brief Load a font from cached font data (faster, no file I/O)
+         * @param fontPath Path to the font file (for reference)
+         * @param fontData Cached font file data
+         * @param fontSize Font size in pixels
+         * @return true if loaded successfully, false otherwise
+         */
+        bool LoadFromData(const std::string& fontPath, const std::vector<unsigned char>& fontData, unsigned int fontSize);
+
+        /**
          * @brief Get a character's glyph information
          * @param c Character to get
          * @return Pointer to Character struct, or nullptr if not found

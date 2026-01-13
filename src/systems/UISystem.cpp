@@ -57,18 +57,16 @@ namespace ENGINE
         m_textRenderer = std::make_shared<TextRenderer>();
         m_textRenderer->Initialize();
 
-        // Load default font (Roboto Regular)
+        // Load default font (Roboto Regular) through ResourceManager
         m_fontPath = "fonts/Roboto/Roboto-Regular.ttf";
         m_fontSize = 32;
-        m_defaultFont = std::make_shared<Font>();
-        if (!m_defaultFont->Load(m_fontPath, m_fontSize))
+        m_defaultFont = resourceManager.GetFont(m_fontPath, m_fontSize);
+        if (!m_defaultFont)
         {
             std::cerr << "UISystem: Warning - Failed to load default font" << std::endl;
         }
         else
         {
-            // Cache the default font
-            m_fontCache[m_fontSize] = m_defaultFont;
             m_textRenderer->SetFont(m_defaultFont);
             std::cout << "UISystem: Default font loaded successfully (size: " << m_fontSize << ")" << std::endl;
         }
@@ -216,25 +214,22 @@ namespace ENGINE
 
         m_fontSize = fontSize;
 
-        // Reload font with new size
+        // Get font with new size through ResourceManager
         if (m_fontPath.empty())
         {
-            std::cerr << "UISystem: No font path set, cannot reload font" << std::endl;
+            std::cerr << "UISystem: No font path set, cannot get font" << std::endl;
             return false;
         }
 
-        // Create new font instance with new size
-        auto newFont = std::make_shared<Font>();
-        if (!newFont->Load(m_fontPath, m_fontSize))
+        auto& resourceManager = ResourceManager::GetInstance();
+        auto newFont = resourceManager.GetFont(m_fontPath, m_fontSize);
+        if (!newFont)
         {
-            std::cerr << "UISystem: Failed to reload font with size " << fontSize << std::endl;
+            std::cerr << "UISystem: Failed to get font with size " << fontSize << std::endl;
             return false;
         }
 
-        // Update font cache
-        m_fontCache[m_fontSize] = newFont;
-
-        // Update font and set it in text renderer
+        // Update font and set it in text renderer (ResourceManager handles caching)
         m_defaultFont = newFont;
         if (m_textRenderer)
         {
@@ -252,32 +247,22 @@ namespace ENGINE
             return m_defaultFont;
         }
 
-        // Check if we already have this font size cached
-        auto it = m_fontCache.find(fontSize);
-        if (it != m_fontCache.end())
-        {
-            return it->second;
-        }
-
-        // Create and cache a new font at this size
+        // Get font through ResourceManager (handles caching automatically)
         if (m_fontPath.empty())
         {
-            std::cerr << "UISystem: No font path set, cannot create font at size " << fontSize << std::endl;
+            std::cerr << "UISystem: No font path set, cannot get font at size " << fontSize << std::endl;
             return m_defaultFont;
         }
 
-        auto newFont = std::make_shared<Font>();
-        if (!newFont->Load(m_fontPath, fontSize))
+        auto& resourceManager = ResourceManager::GetInstance();
+        auto font = resourceManager.GetFont(m_fontPath, fontSize);
+        if (!font)
         {
-            std::cerr << "UISystem: Failed to load font at size " << fontSize << ", using default" << std::endl;
+            std::cerr << "UISystem: Failed to get font at size " << fontSize << ", using default" << std::endl;
             return m_defaultFont;
         }
 
-        // Cache the font
-        m_fontCache[fontSize] = newFont;
-        std::cout << "UISystem: Created and cached font at size " << fontSize << std::endl;
-
-        return newFont;
+        return font;
     }
 
     void UISystem::Cleanup()
@@ -290,7 +275,7 @@ namespace ENGINE
         }
         m_textRenderer.reset();
         m_defaultFont.reset();
-        m_fontCache.clear(); // Clear font cache
+        // Font cache is managed by ResourceManager, no need to clear here
         m_initialized = false;
     }
 }

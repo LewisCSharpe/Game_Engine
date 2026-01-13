@@ -23,6 +23,9 @@ namespace ENGINE
 
         GLsizei vertex_count() const;
         GLuint vao_id();
+        
+        // Invalidate VAO/VBO (useful after context switch)
+        void InvalidateVAO();
 
     private:
         struct Vertex
@@ -318,6 +321,23 @@ namespace ENGINE
         }
 
         return m_vaoid;
+    }
+
+    inline void Model::InvalidateVAO()
+    {
+        // Delete existing VAO and VBO
+        if (m_vaoid != 0)
+        {
+            glDeleteVertexArrays(1, &m_vaoid);
+            m_vaoid = 0;
+        }
+        if (m_vboid != 0)
+        {
+            glDeleteBuffers(1, &m_vboid);
+            m_vboid = 0;
+        }
+        // Mark as dirty so VAO will be recreated on next vao_id() call
+        m_dirty = true;
     }
 
     inline GLsizei Model::vertex_count() const

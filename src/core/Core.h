@@ -16,6 +16,7 @@ namespace ENGINE
     class GameObject;
     class Component;
     class Scene;
+    class SceneManager;
     class WindowSystem;
     class RenderSystem;
     class PostProcessingSystem;
@@ -52,6 +53,7 @@ namespace ENGINE
         ScenePtr GetActiveScene() const { return m_activeScene; }
 
         // Engine lifecycle
+        void Initialize();  // Public Initialize - sets up SceneManager and loads initial scene
         void Start();
         void Run();
         void Stop();
@@ -69,10 +71,13 @@ namespace ENGINE
         void SetPaused(bool paused) { m_paused = paused; }
         bool IsPaused() const { return m_paused; }
 
+        // Mode switching
+        void RequestReturnToEditor();  // Request to return to editor mode from game mode
+
         // Core getters
         bool IsRunning() const { return m_running; }
         const std::vector<GameObjectPtr>& GetGameObjects() const;
-        std::shared_ptr<WindowSystem> GetWindowSystem() { return m_windowSystem; }
+        std::shared_ptr<WindowSystem> GetWindowSystem() { return m_editorMode ? m_windowSystem : (m_gameWindowSystem ? m_gameWindowSystem : m_windowSystem); }
         std::shared_ptr<RenderSystem> GetRenderSystem() { return m_renderSystem; }
         std::shared_ptr<PostProcessingSystem> GetPostProcessingSystem() { return m_postProcessingSystem; }
         std::shared_ptr<UISystem> GetUISystem() { return m_uiSystem; }
@@ -82,9 +87,10 @@ namespace ENGINE
     private:
         Core(const std::string& windowTitle, int width, int height, const std::string& resourcePath);
 
-        void Initialize();
         void ProcessEvents();
         void CalculateDeltaTime();
+        void SwitchToGameMode();
+        void SwitchToEditorMode();
 
         // Engine systems
         std::shared_ptr<WindowSystem> m_windowSystem;
@@ -93,6 +99,7 @@ namespace ENGINE
         std::shared_ptr<UISystem> m_uiSystem;
         std::shared_ptr<InputManager> m_inputManager;
         std::shared_ptr<EditorSystem> m_editorSystem;
+        std::shared_ptr<SceneManager> m_sceneManager;
 
         // Scene management
         ScenePtr m_activeScene;
@@ -115,6 +122,9 @@ namespace ENGINE
         
         // Resource loading
         std::string m_resourcePath;
+        
+        // Window management
+        std::shared_ptr<WindowSystem> m_gameWindowSystem;  // Separate window for game mode
     };
 
     using CorePtr = std::shared_ptr<Core>;

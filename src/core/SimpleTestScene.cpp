@@ -24,7 +24,7 @@ namespace ENGINE
             auto uiSystem = core->GetUISystem();
             if (uiSystem)
             {
-                uiSystem->SetFontSize(48); // Change this to adjust font size
+                //uiSystem->SetFontSize(48); // Change this to adjust font size
             }
             auto postProc = core->GetPostProcessingSystem();
             if (postProc)
@@ -50,8 +50,9 @@ namespace ENGINE
         CreateLavaCube();
         CreateCuruthersModel();
 
-        // Create GUI buttons
-        CreateGUIButtons();
+        // NOTE: GUI buttons are created when switching to game mode
+        // This ensures UISystem is initialized in the game context before creating buttons
+        // CreateGUIButtons() will be called from Core::SwitchToGameMode()
 
         // Mark setup as complete
         MarkSetupComplete();
@@ -81,8 +82,8 @@ namespace ENGINE
         //camera->SetControlMode(CameraComponent::ROTATION);
         
         // Alternative: Use LOOK_AT mode for cases where you want to point at a specific position
-        //camera->SetControlMode(CameraComponent::LOOK_AT);
-        //camera->SetLookAt(glm::vec3(0.0f, 0.0f, 0.0f));
+        camera->SetControlMode(CameraComponent::LOOK_AT);
+        camera->SetLookAt(glm::vec3(0.0f, 0.0f, 0.0f));
         
         camera->SetUpVector(glm::vec3(0.0f, 1.0f, 0.0f));
         
@@ -198,6 +199,20 @@ namespace ENGINE
             std::cerr << "SimpleTestScene: UISystem not available!" << std::endl;
             return;
         }
+        
+        // Check if UISystem is initialized (should be initialized in game context)
+        if (!uiSystem->IsInitialized())
+        {
+            std::cerr << "SimpleTestScene: UISystem not initialized! Cannot create buttons." << std::endl;
+            return;
+        }
+        
+        // Check if buttons already exist to avoid duplicates
+        if (m_pauseButton || m_exitButton)
+        {
+            std::cout << "SimpleTestScene: GUI buttons already created, skipping..." << std::endl;
+            return;
+        }
 
         // Pause button (bottom-left)
         m_pauseButton = std::make_shared<GUIButton>();
@@ -228,18 +243,46 @@ namespace ENGINE
         m_exitButton->SetHoverColor(glm::vec4(0.8f, 0.4f, 0.4f, 1.0f));
         m_exitButton->SetPressedColor(glm::vec4(0.6f, 0.2f, 0.2f, 1.0f));
         
-        // Set exit functionality
+        // Set exit functionality - return to editor instead of quitting
         m_exitButton->SetOnClick([core]() {
             if (core)
             {
-                std::cout << "Exit button pressed" << std::endl;
-                core->Stop();
+                std::cout << "Exit button pressed - returning to editor" << std::endl;
+                core->RequestReturnToEditor();
             }
         });
         
         uiSystem->AddButton(m_exitButton);
 
         std::cout << "SimpleTestScene: GUI buttons created" << std::endl;
+    }
+
+    void SimpleTestScene::ClearGUIButtons()
+    {
+        auto core = GetCore();
+        if (core)
+        {
+            auto uiSystem = core->GetUISystem();
+            if (uiSystem)
+            {
+                // Remove buttons from UISystem
+                if (m_pauseButton)
+                {
+                    // UISystem doesn't have RemoveButton, so we'll just clear our references
+                    // The buttons will be cleaned up when UISystem is cleaned up
+                }
+                if (m_exitButton)
+                {
+                    // Same as above
+                }
+            }
+        }
+        
+        // Clear button references so they can be recreated
+        m_pauseButton.reset();
+        m_exitButton.reset();
+        
+        std::cout << "SimpleTestScene: GUI buttons cleared" << std::endl;
     }
 
     void SimpleTestScene::UpdateGUIButtons()

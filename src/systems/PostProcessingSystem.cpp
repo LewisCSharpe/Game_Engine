@@ -128,16 +128,128 @@ namespace ENGINE
             
             if (m_postProcessingShader && inputTexture)
             {
+                GLuint textureId = inputTexture->id();
+                if (textureId == 0)
+                {
+                    std::cerr << "PostProcessingSystem: Input texture ID is 0!" << std::endl;
+                    return;
+                }
+                
+                // Ensure fullscreen quad is initialized
+                if (!m_fullscreenQuad.IsInitialized())
+                {
+                    std::cout << "PostProcessingSystem: FullscreenQuad not initialized, initializing now..." << std::endl;
+                    m_fullscreenQuad.Initialize();
+                }
+                
+                // Clear any previous OpenGL errors
+                while (glGetError() != GL_NO_ERROR) {}
+                
                 glDisable(GL_DEPTH_TEST);
+                
+                // Use the shader first to ensure it's compiled
+                // This will compile the shader if it hasn't been compiled yet
                 m_postProcessingShader->Use();
+                
+                // Now verify shader program is valid after Use()
+                GLuint programId = m_postProcessingShader->getProgramId();
+                if (programId == 0)
+                {
+                    std::cerr << "PostProcessingSystem: Shader program ID is still 0 after Use()! Shader may not have compiled correctly." << std::endl;
+                    glEnable(GL_DEPTH_TEST);
+                    return;
+                }
+                
+                // Check for errors after Use()
+                GLenum error = glGetError();
+                if (error != GL_NO_ERROR)
+                {
+                    std::cerr << "PostProcessingSystem: OpenGL error after shader Use(): 0x" << std::hex << error << std::dec << std::endl;
+                    glEnable(GL_DEPTH_TEST);
+                    return;
+                }
+                
+                // Bind texture
                 glActiveTexture(GL_TEXTURE0);
-                glBindTexture(GL_TEXTURE_2D, inputTexture->id());
+                glBindTexture(GL_TEXTURE_2D, textureId);
+                
+                // Check for errors after texture bind
+                error = glGetError();
+                if (error != GL_NO_ERROR)
+                {
+                    std::cerr << "PostProcessingSystem: OpenGL error after texture bind: 0x" << std::hex << error << std::dec << std::endl;
+                    glEnable(GL_DEPTH_TEST);
+                    return;
+                }
+                
+                // Set uniform
                 m_postProcessingShader->SetUniform("uScreenTexture", 0);
                 
+                // Check for errors after uniform set
+                error = glGetError();
+                if (error != GL_NO_ERROR)
+                {
+                    std::cerr << "PostProcessingSystem: OpenGL error after uniform set: 0x" << std::hex << error << std::dec << std::endl;
+                    glEnable(GL_DEPTH_TEST);
+                    return;
+                }
+                
+                // Render fullscreen quad
                 m_fullscreenQuad.Render();
                 
+                // Check for errors after render
+                error = glGetError();
+                if (error != GL_NO_ERROR)
+                {
+                    std::cerr << "PostProcessingSystem: OpenGL error after FullscreenQuad::Render(): 0x" << std::hex << error << std::dec << std::endl;
+                }
+                
+                // Cleanup
                 glBindTexture(GL_TEXTURE_2D, 0);
                 glEnable(GL_DEPTH_TEST);
+            }
+            else
+            {
+                // Log what's missing
+                if (!m_postProcessingShader)
+                {
+                    std::cerr << "PostProcessingSystem: PostProcessing shader not loaded! System may not be initialized." << std::endl;
+                }
+                if (!inputTexture)
+                {
+                    std::cerr << "PostProcessingSystem: Input texture is null!" << std::endl;
+                }
+                
+                // If shader is missing, try to reload it
+                if (!m_postProcessingShader)
+                {
+                    auto& resourceManager = ResourceManager::GetInstance();
+                    m_postProcessingShader = resourceManager.GetShader("PostProcessing");
+                    if (m_postProcessingShader)
+                    {
+                        std::cout << "PostProcessingSystem: Successfully reloaded PostProcessing shader" << std::endl;
+                        // Try again
+                        if (inputTexture)
+                        {
+                            GLuint textureId = inputTexture->id();
+                            if (textureId != 0 && m_fullscreenQuad.IsInitialized())
+                            {
+                                glDisable(GL_DEPTH_TEST);
+                                m_postProcessingShader->Use();
+                                glActiveTexture(GL_TEXTURE0);
+                                glBindTexture(GL_TEXTURE_2D, textureId);
+                                m_postProcessingShader->SetUniform("uScreenTexture", 0);
+                                m_fullscreenQuad.Render();
+                                glBindTexture(GL_TEXTURE_2D, 0);
+                                glEnable(GL_DEPTH_TEST);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        std::cerr << "PostProcessingSystem: Failed to reload PostProcessing shader!" << std::endl;
+                    }
+                }
             }
             return;
         }
@@ -254,6 +366,15 @@ namespace ENGINE
 
         glBindTexture(GL_TEXTURE_2D, 0);
         glEnable(GL_DEPTH_TEST);
+    }
+
+    void PostProcessingSystem::ReinitializeFullscreenQuad()
+    {
+        // Cleanup existing quad
+        m_fullscreenQuad.Cleanup();
+        // Reinitialize in current context
+        m_fullscreenQuad.Initialize();
+        std::cout << "PostProcessingSystem: FullscreenQuad reinitialized for new context" << std::endl;
     }
 
     void PostProcessingSystem::Cleanup()

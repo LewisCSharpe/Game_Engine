@@ -73,6 +73,11 @@ namespace ENGINE
         unsigned int GetFontSize() const { return m_fontSize; }
 
         /**
+         * @brief Check if UI system is initialized
+         */
+        bool IsInitialized() const { return m_initialized; }
+
+        /**
          * @brief Cleanup resources
          */
         void Cleanup();
@@ -88,9 +93,7 @@ namespace ENGINE
         std::shared_ptr<Font> m_defaultFont;
         std::string m_fontPath;
         unsigned int m_fontSize;
-        
-        // Font cache for different sizes
-        std::unordered_map<unsigned int, std::shared_ptr<Font>> m_fontCache;
+        // Font cache is managed by ResourceManager
         
         // Helper method to get or create a font at a specific size
         std::shared_ptr<Font> GetOrCreateFont(unsigned int fontSize);

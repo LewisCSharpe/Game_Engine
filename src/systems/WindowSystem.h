@@ -30,6 +30,11 @@ namespace ENGINE
 
         float GetAspectRatio() const { return static_cast<float>(m_width) / static_cast<float>(m_height); }
 
+        // Window management
+        void SetVisible(bool visible);
+        void SetTitle(const std::string& title);
+        void SetShouldClose(bool shouldClose) { m_shouldClose = shouldClose; }
+
         // ImGui access
         SDL_Window* GetWindow() const { return m_window; }
         SDL_GLContext GetGLContext() const { return m_glContext; }

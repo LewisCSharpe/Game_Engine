@@ -14,6 +14,18 @@ namespace ENGINE
     class Model;
     class Texture;
     class Shader;
+    class Font;
+
+    // Font data structure for caching font file data
+    struct FontData
+    {
+        std::string path;
+        std::vector<unsigned char> data;
+        
+        FontData() = default;
+        FontData(const std::string& fontPath, std::vector<unsigned char> fontData)
+            : path(fontPath), data(std::move(fontData)) {}
+    };
 
     /**
      * @brief Resource manager for caching and managing game resources
@@ -32,7 +44,6 @@ namespace ENGINE
         void SetAssetRoot(const std::string& path);
         std::string GetAssetPath(const std::string& relativePath) const;
         std::string ResolvePath(const std::string& path) const;
-        void DiscoverAssetRoot();
 
         // Model management
         std::shared_ptr<Model> GetModel(const std::string& path);
@@ -66,6 +77,23 @@ namespace ENGINE
         std::vector<std::string> GetAllShaderNames() const;
         int GetShaderCount() const { return m_shaders.size(); }
 
+        // Font data management (caches font file data, not Font objects)
+        void CacheFontData(const std::string& path, const std::vector<unsigned char>& fontData);
+        bool HasFontData(const std::string& path) const;
+        FontData GetFontData(const std::string& path) const;
+        void ClearFontData();
+
+        // Font management (generates textures on-demand from cached data)
+        std::shared_ptr<Font> GetFont(const std::string& path, unsigned int fontSize = 48);
+        void UnloadFont(const std::string& path, unsigned int fontSize);
+        void ClearFonts();
+
+        // Font queries
+        bool HasFont(const std::string& path, unsigned int fontSize) const;
+        std::vector<std::string> GetAllFontPaths() const;
+        int GetFontDataCount() const { return m_fontDataCache.size(); }
+        int GetFontCount() const { return m_fonts.size(); }
+
         // Resource queries
         void PrintResourceList() const;
 
@@ -82,12 +110,17 @@ namespace ENGINE
         // Color texture helper
         std::string GenerateColorTextureName(const glm::vec4& color) const;
 
+        // Font helper
+        std::string GenerateFontKey(const std::string& path, unsigned int fontSize) const;
+
         std::string NormalizeStoragePath(const std::string& path) const;
 
         // Resource storage - SINGLE SOURCE OF TRUTH
         std::unordered_map<std::string, std::shared_ptr<Model>> m_models;
         std::unordered_map<std::string, std::shared_ptr<Texture>> m_textures;
         std::unordered_map<std::string, std::shared_ptr<Shader>> m_shaders;
+        std::unordered_map<std::string, FontData> m_fontDataCache;  // Cached font file data
+        std::unordered_map<std::string, std::shared_ptr<Font>> m_fonts;  // Font objects with textures (generated on-demand)
         std::unordered_map<size_t, std::shared_ptr<Texture>> m_colorTextures;
 
         // Color to name mapping for better debugging

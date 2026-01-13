@@ -2,6 +2,7 @@
 #include "Shader.h"
 #include <iostream>
 #include <algorithm>
+#include <fstream>
 
 namespace fs = std::filesystem;
 
@@ -34,20 +35,24 @@ namespace ENGINE
 
         std::cout << "Using base path: " << resolvedBasePath << std::endl;
 
-        // Define resource paths
-        std::string modelsPath = resolvedBasePath + "/models";
-        std::string texturesPath = resolvedBasePath + "/textures";
-        std::string shadersPath = resolvedBasePath + "/shaders";
+        // Define resource paths using filesystem path operations
+        fs::path baseFsPath(resolvedBasePath);
+        std::string modelsPath = (baseFsPath / "models").string();
+        std::string texturesPath = (baseFsPath / "textures").string();
+        std::string shadersPath = (baseFsPath / "shaders").string();
+        std::string fontsPath = (baseFsPath / "fonts").string();
 
         // Load each resource type
         LoadModels(modelsPath);
         LoadTextures(texturesPath);
         LoadShaders(shadersPath);
+        LoadFonts(fontsPath);
 
         std::cout << "=== Resource Discovery Complete ===" << std::endl;
         std::cout << "Discovered " << m_modelCount << " models" << std::endl;
         std::cout << "Discovered " << m_textureCount << " textures" << std::endl;
         std::cout << "Discovered " << m_shaderCount << " shaders" << std::endl;
+        std::cout << "Discovered " << m_fontCount << " fonts" << std::endl;
     }
 
     std::vector<std::string> ResourceLoader::FindFiles(const fs::path& directory,
@@ -65,9 +70,8 @@ namespace ENGINE
         {
             if (fs::is_regular_file(entry))
             {
-                // Get the path and normalize it
+                // Get the path
                 std::string filePath = entry.path().string();
-                filePath = NormalizePath(filePath);
 
                 std::string extension = fs::path(filePath).extension().string();
 
@@ -155,10 +159,11 @@ namespace ENGINE
         }
 
         // Try different fragment shader naming conventions
+        fs::path parentPath = vsFilePath.parent_path();
         std::vector<std::string> fsCandidates = {
-            vsFilePath.parent_path().string() + "/" + vsStem + "-FS.fs",
-            vsFilePath.parent_path().string() + "/" + vsStem + ".fs",
-            vsFilePath.parent_path().string() + "/" + vsStem + ".frag"
+            (parentPath / (vsStem + "-FS.fs")).string(),
+            (parentPath / (vsStem + ".fs")).string(),
+            (parentPath / (vsStem + ".frag")).string()
         };
 
         for (const auto& fsCandidate : fsCandidates)
@@ -222,14 +227,15 @@ namespace ENGINE
             if (!resourceManager.GetShader(fsStem))
             {
                 // Try to find matching vertex shader
-                std::string vsCandidate = fsFilePath.parent_path().string() + "/" + fsStem + "-VS.vs";
+                fs::path parentPath = fsFilePath.parent_path();
+                std::string vsCandidate = (parentPath / (fsStem + "-VS.vs")).string();
                 if (!fs::exists(vsCandidate))
                 {
-                    vsCandidate = fsFilePath.parent_path().string() + "/" + fsStem + ".vs";
+                    vsCandidate = (parentPath / (fsStem + ".vs")).string();
                 }
                 if (!fs::exists(vsCandidate))
                 {
-                    vsCandidate = fsFilePath.parent_path().string() + "/" + fsStem + ".vert";
+                    vsCandidate = (parentPath / (fsStem + ".vert")).string();
                 }
 
                 if (fs::exists(vsCandidate) && TryLoadShaderPair(vsCandidate))
@@ -241,22 +247,49 @@ namespace ENGINE
         }
     }
 
-    // Helper function to normalize paths (convert \ to /)
-    std::string ResourceLoader::NormalizePath(const std::string& path)
+    void ResourceLoader::LoadFonts(const std::string& fontsPath)
     {
-        std::string normalized = path;
+        std::cout << "\nDiscovering fonts in: " << fontsPath << std::endl;
 
-        // Replace all backslashes with forward slashes
-        std::replace(normalized.begin(), normalized.end(), '\\', '/');
+        std::vector<std::string> fontExtensions = { ".ttf", ".otf" };
+        auto fontFiles = FindFiles(fontsPath, fontExtensions);
 
-        // Ensure the path starts with ./ for consistency
-        if (normalized.find("./") != 0 && normalized.find("../") != 0 &&
-            !(normalized.length() > 1 && normalized[1] == ':')) // Not a Windows absolute path
+        auto& resourceManager = ResourceManager::GetInstance();
+
+        // Cache font file data (no texture generation - that happens on-demand)
+        for (const auto& fontFile : fontFiles)
         {
-            normalized = "./" + normalized;
-        }
+            try
+            {
+                // Read font file into memory
+                std::ifstream file(fontFile, std::ios::binary | std::ios::ate);
+                if (!file.is_open())
+                {
+                    std::cerr << "Failed to open font file: " << fontFile << std::endl;
+                    continue;
+                }
 
-        return normalized;
+                std::streamsize size = file.tellg();
+                file.seekg(0, std::ios::beg);
+
+                std::vector<unsigned char> fontData(size);
+                if (!file.read(reinterpret_cast<char*>(fontData.data()), size))
+                {
+                    std::cerr << "Failed to read font file: " << fontFile << std::endl;
+                    continue;
+                }
+
+                // Cache the font data (no texture generation yet)
+                resourceManager.CacheFontData(fontFile, fontData);
+                m_fontCount++;
+                std::cout << "  " << fs::path(fontFile).filename().string() << " (cached, textures generated on-demand)" << std::endl;
+            }
+            catch (const std::exception& e)
+            {
+                std::cerr << "Failed to cache font data: " << fontFile
+                    << " - " << e.what() << std::endl;
+            }
+        }
     }
 
     void ResourceLoader::ClearStats()
@@ -264,5 +297,6 @@ namespace ENGINE
         m_modelCount = 0;
         m_textureCount = 0;
         m_shaderCount = 0;
+        m_fontCount = 0;
     }
 }

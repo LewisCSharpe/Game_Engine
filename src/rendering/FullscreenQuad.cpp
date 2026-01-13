@@ -69,8 +69,29 @@ namespace ENGINE
             return;
         }
 
+        // Clear any previous errors
+        while (glGetError() != GL_NO_ERROR) {}
+        
         glBindVertexArray(m_vao);
+        
+        // Check for errors after VAO bind
+        GLenum error = glGetError();
+        if (error != GL_NO_ERROR)
+        {
+            std::cerr << "FullscreenQuad: OpenGL error after VAO bind: 0x" << std::hex << error << std::dec << std::endl;
+            glBindVertexArray(0);
+            return;
+        }
+        
         glDrawArrays(GL_TRIANGLES, 0, 6);
+        
+        // Check for errors after draw
+        error = glGetError();
+        if (error != GL_NO_ERROR)
+        {
+            std::cerr << "FullscreenQuad: OpenGL error after glDrawArrays: 0x" << std::hex << error << std::dec << std::endl;
+        }
+        
         glBindVertexArray(0);
     }
 

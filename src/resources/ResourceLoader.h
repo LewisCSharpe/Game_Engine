@@ -21,19 +21,19 @@ namespace ENGINE
         ResourceLoader& operator=(const ResourceLoader&) = delete;
 
         // Discover and load all resources from a directory
-        void LoadAllResources(const std::string& basePath = "./Resources");
+        void LoadAllResources(const std::string& basePath = "assets");
 
         // Load specific resource types
         void LoadModels(const std::string& modelsPath);
         void LoadTextures(const std::string& texturesPath);
         void LoadShaders(const std::string& shadersPath);
-
-        std::string NormalizePath(const std::string& path);
+        void LoadFonts(const std::string& fontsPath);
 
         // Stats
         int GetLoadedModelCount() const { return m_modelCount; }
         int GetLoadedTextureCount() const { return m_textureCount; }
         int GetLoadedShaderCount() const { return m_shaderCount; }
+        int GetLoadedFontCount() const { return m_fontCount; }
 
         // Clear stats (not resources - ResourceManager owns those)
         void ClearStats();
@@ -51,5 +51,6 @@ namespace ENGINE
         int m_modelCount = 0;
         int m_textureCount = 0;
         int m_shaderCount = 0;
+        int m_fontCount = 0;
     };
 }
