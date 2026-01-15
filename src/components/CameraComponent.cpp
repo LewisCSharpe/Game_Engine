@@ -66,28 +66,32 @@ namespace ENGINE
             auto parent = GetParent().lock();
             if (parent)
             {
-                auto transform = parent->GetComponent<TransformComponent>();
-                if (transform)
+                auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
+                if (gameObject)
                 {
-                    glm::vec3 rotation = transform->GetRotation();
-                    
-                    // Calculate forward direction from Euler angles (in degrees)
-                    // Standard y : yaw, x : pitch
-                    float yawRad = glm::radians(rotation.y);
-                    float pitchRad = glm::radians(rotation.x);
-                    
-                    // Calculate forward vector from rotation
-                    glm::vec3 forward;
-                    forward.x = cos(yawRad) * cos(pitchRad);
-                    forward.y = sin(pitchRad);
-                    forward.z = sin(yawRad) * cos(pitchRad);
-                    forward = glm::normalize(forward);
-                    
-                    // Calculate target point in front of camera
-                    glm::vec3 target = position + forward;
-                    
-                    // Use world up vector (can be modified via SetUpVector)
-                    return glm::lookAt(position, target, m_upVector);
+                    auto transform = gameObject->GetComponent<TransformComponent>();
+                    if (transform)
+                    {
+                        glm::vec3 rotation = transform->GetRotation();
+                        
+                        // Calculate forward direction from Euler angles (in degrees)
+                        // Standard y : yaw, x : pitch
+                        float yawRad = glm::radians(rotation.y);
+                        float pitchRad = glm::radians(rotation.x);
+                        
+                        // Calculate forward vector from rotation
+                        glm::vec3 forward;
+                        forward.x = cos(yawRad) * cos(pitchRad);
+                        forward.y = sin(pitchRad);
+                        forward.z = sin(yawRad) * cos(pitchRad);
+                        forward = glm::normalize(forward);
+                        
+                        // Calculate target point in front of camera
+                        glm::vec3 target = position + forward;
+                        
+                        // Use world up vector (can be modified via SetUpVector)
+                        return glm::lookAt(position, target, m_upVector);
+                    }
                 }
             }
             // Fallback if no TransformComponent
@@ -107,11 +111,15 @@ namespace ENGINE
         auto parent = GetParent().lock();
         if (parent)
         {
-            auto transform = parent->GetComponent<TransformComponent>();
-            if (transform)
+            auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
+            if (gameObject)
             {
-                // Return all three components (x, y, z) from TransformComponent
-                return transform->GetPosition();
+                auto transform = gameObject->GetComponent<TransformComponent>();
+                if (transform)
+                {
+                    // Return all three components (x, y, z) from TransformComponent
+                    return transform->GetPosition();
+                }
             }
         }
         // Fallback: return default position if no TransformComponent
@@ -124,10 +132,14 @@ namespace ENGINE
         auto parent = GetParent().lock();
         if (parent)
         {
-            auto transform = parent->GetComponent<TransformComponent>();
-            if (transform)
+            auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
+            if (gameObject)
             {
-                transform->Move(movement);
+                auto transform = gameObject->GetComponent<TransformComponent>();
+                if (transform)
+                {
+                    transform->Move(movement);
+                }
             }
         }
     }
@@ -146,24 +158,28 @@ namespace ENGINE
             auto parent = GetParent().lock();
             if (parent)
             {
-                auto transform = parent->GetComponent<TransformComponent>();
-                if (transform)
+                auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
+                if (gameObject)
                 {
-                    glm::vec3 rotation = transform->GetRotation();
-                    
-                    // Apply rotation changes (scaled by sensitivity)
-                    rotation.y += yaw * m_lookSensitivity;  // Yaw rotates around Y axis
-                    rotation.x += pitch * m_lookSensitivity;  // Pitch rotates around X axis
-                    
-                    // Constrain pitch to prevent gimbal lock
-                    if (rotation.x > 89.0f) rotation.x = 89.0f;
-                    if (rotation.x < -89.0f) rotation.x = -89.0f;
-                    
-                    // Update TransformComponent rotation
-                    transform->SetRotation(rotation);
-                    
-                    // Update vectors to reflect the new rotation
-                    UpdateVectors();
+                    auto transform = gameObject->GetComponent<TransformComponent>();
+                    if (transform)
+                    {
+                        glm::vec3 rotation = transform->GetRotation();
+                        
+                        // Apply rotation changes (scaled by sensitivity)
+                        rotation.y += yaw * m_lookSensitivity;  // Yaw rotates around Y axis
+                        rotation.x += pitch * m_lookSensitivity;  // Pitch rotates around X axis
+                        
+                        // Constrain pitch to prevent gimbal lock
+                        if (rotation.x > 89.0f) rotation.x = 89.0f;
+                        if (rotation.x < -89.0f) rotation.x = -89.0f;
+                        
+                        // Update TransformComponent rotation
+                        transform->SetRotation(rotation);
+                        
+                        // Update vectors to reflect the new rotation
+                        UpdateVectors();
+                    }
                 }
             }
         }
@@ -202,28 +218,32 @@ namespace ENGINE
             auto parent = GetParent().lock();
             if (parent)
             {
-                auto transform = parent->GetComponent<TransformComponent>();
-                if (transform)
+                auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
+                if (gameObject)
                 {
-                    glm::vec3 rotation = transform->GetRotation();
-                    
-                    // Calculate forward direction from Euler angles (in degrees)
-                    float yawRad = glm::radians(rotation.y);
-                    float pitchRad = glm::radians(rotation.x);
-                    
-                    // Calculate forward vector from rotation
-                    m_forward.x = cos(yawRad) * cos(pitchRad);
-                    m_forward.y = sin(pitchRad);
-                    m_forward.z = sin(yawRad) * cos(pitchRad);
-                    m_forward = glm::normalize(m_forward);
-                    
-                    // Re-calculate right and up vectors
-                    m_right = glm::normalize(glm::cross(m_forward, m_upVector));
-                    m_up = glm::normalize(glm::cross(m_right, m_forward));
-                    
-                    // Update internal yaw/pitch for compatibility
-                    m_pitch = rotation.x;
-                    m_yaw = rotation.y;
+                    auto transform = gameObject->GetComponent<TransformComponent>();
+                    if (transform)
+                    {
+                        glm::vec3 rotation = transform->GetRotation();
+                        
+                        // Calculate forward direction from Euler angles (in degrees)
+                        float yawRad = glm::radians(rotation.y);
+                        float pitchRad = glm::radians(rotation.x);
+                        
+                        // Calculate forward vector from rotation
+                        m_forward.x = cos(yawRad) * cos(pitchRad);
+                        m_forward.y = sin(pitchRad);
+                        m_forward.z = sin(yawRad) * cos(pitchRad);
+                        m_forward = glm::normalize(m_forward);
+                        
+                        // Re-calculate right and up vectors
+                        m_right = glm::normalize(glm::cross(m_forward, m_upVector));
+                        m_up = glm::normalize(glm::cross(m_right, m_forward));
+                        
+                        // Update internal yaw/pitch for compatibility
+                        m_pitch = rotation.x;
+                        m_yaw = rotation.y;
+                    }
                 }
                 else
                 {

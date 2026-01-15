@@ -20,13 +20,8 @@ namespace ENGINE
     class SceneManager
     {
     public:
-        SceneManager(const std::string& windowTitle = "Game Engine", int width = 800, int height = 600, const std::string& resourcePath = "assets");
+        SceneManager(std::shared_ptr<Core> core);
         ~SceneManager();
-
-        // Engine lifecycle
-        void Initialize();
-        void Run();
-        void Cleanup();
 
         // Scene management
         template<typename T, typename... Args>
@@ -36,26 +31,19 @@ namespace ENGINE
         void LoadScene(const std::string& sceneName);
         std::string GetCurrentSceneName() const { return m_currentSceneName; }
         ScenePtr GetCurrentScene() const { return m_currentScene; }
+        std::string GetActiveSceneName() const { return m_currentSceneName; }
 
         // Core access
         std::shared_ptr<Core> GetCore() const { return m_core; }
 
     private:
         std::shared_ptr<Core> m_core;
-        std::shared_ptr<WindowSystem> m_windowSystem;
-        std::shared_ptr<RenderSystem> m_renderSystem;
 
         // Scene registry
         std::unordered_map<std::string, ScenePtr> m_sceneRegistry;
         ScenePtr m_currentScene;
         std::string m_currentSceneName;
         std::string m_initialSceneName;
-
-        // Engine configuration
-        std::string m_windowTitle;
-        int m_windowWidth;
-        int m_windowHeight;
-        std::string m_resourcePath;
     };
 
     // Template implementation for RegisterScene
@@ -66,7 +54,7 @@ namespace ENGINE
         
         if (!m_core)
         {
-            std::cerr << "SceneManager: Cannot register scene before Core is initialized. Call Initialize() first." << std::endl;
+            std::cerr << "SceneManager: Cannot register scene - Core is null." << std::endl;
             return;
         }
 

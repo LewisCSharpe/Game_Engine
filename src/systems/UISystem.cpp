@@ -1,4 +1,6 @@
 #include "UISystem.h"
+#include "UIObject.h"
+#include "UIButtonComponent.h"
 #include "GUIButton.h"
 #include "InputManager.h"
 #include "Core.h"
@@ -79,10 +81,13 @@ namespace ENGINE
     {
         if (!m_initialized) return;
 
-        // Update all buttons
-        for (auto& button : m_buttons)
+        // Update all UIObjects
+        for (auto& uiObject : m_uiObjects)
         {
-            button->Update(inputManager.get(), screenWidth, screenHeight);
+            if (uiObject && uiObject->IsAlive())
+            {
+                uiObject->Update(0.0f); // UIObjects handle their own deltaTime internally if needed
+            }
         }
     }
 
@@ -102,87 +107,129 @@ namespace ENGINE
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    void UISystem::Render(int screenWidth, int screenHeight)
+    void UISystem::Render(int screenWidth, int screenHeight, float scaleX, float scaleY)
     {
         if (!m_initialized || !m_guiShader)
         {
             return;
         }
 
-        // Render all buttons
-        for (auto& button : m_buttons)
+        // Render all UIObjects - each component handles its own rendering
+        for (auto& uiObject : m_uiObjects)
         {
-            button->Render(m_guiShader, screenWidth, screenHeight);
+            if (!uiObject || !uiObject->IsAlive())
+            {
+                continue;
+            }
+
+            // Get UIButtonComponent if it exists
+            auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+            if (buttonComponent)
+            {
+                auto button = buttonComponent->GetGUIButton();
+                if (button)
+                {
+                    // Sync transform before rendering
+                    buttonComponent->SyncTransformToButton();
+                    
+                    // Apply position scaling only (sizes remain constant)
+                    if (scaleX != 1.0f || scaleY != 1.0f)
+                    {
+                        glm::vec2 originalPos = button->GetPosition();
+                        
+                        // Scale only position, not size
+                        button->SetPosition(glm::vec2(originalPos.x * scaleX, originalPos.y * scaleY));
+                        
+                        button->Render(m_guiShader, screenWidth, screenHeight);
+                        
+                        // Restore original position
+                        button->SetPosition(originalPos);
+                    }
+                    else
+                    {
+                        button->Render(m_guiShader, screenWidth, screenHeight);
+                    }
+                }
+            }
         }
 
         // Render text labels on buttons
         if (m_textRenderer && m_defaultFont && m_defaultFont->IsLoaded())
         {
-            for (auto& button : m_buttons)
+            for (auto& uiObject : m_uiObjects)
             {
-                const std::string& text = button->GetText();
-                if (!text.empty())
+                if (!uiObject || !uiObject->IsAlive())
                 {
-                    // Get font for this button (use custom size if set, otherwise default)
-                    unsigned int buttonFontSize = button->GetFontSize();
-                    std::shared_ptr<Font> fontToUse;
-                    float renderScale = 1.0f; // Render at native font size
-                    
-                    if (buttonFontSize > 0 && buttonFontSize != m_fontSize)
+                    continue;
+                }
+
+                auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+                if (!buttonComponent)
+                {
+                    continue;
+                }
+
+                auto button = buttonComponent->GetGUIButton();
+                if (!button)
+                {
+                    continue;
+                }
+
+                const std::string& text = button->GetText();
+                if (text.empty())
+                {
+                    continue;
+                }
+
+                // Get font for this button
+                unsigned int buttonFontSize = button->GetFontSize();
+                std::shared_ptr<Font> fontToUse;
+                float renderScale = 1.0f;
+                
+                if (buttonFontSize > 0 && buttonFontSize != m_fontSize)
+                {
+                    fontToUse = GetOrCreateFont(buttonFontSize);
+                    if (!fontToUse || !fontToUse->IsLoaded())
                     {
-                        // Use custom font size
-                        fontToUse = GetOrCreateFont(buttonFontSize);
-                        if (!fontToUse || !fontToUse->IsLoaded())
-                        {
-                            // Fallback to default if custom font failed to load
-                            fontToUse = m_defaultFont;
-                            renderScale = 0.5f; // Use default scale for default font
-                        }
-                        // Use renderScale = 1.0f for custom font (native size)
-                    }
-                    else
-                    {
-                        // Use default font with default scale
                         fontToUse = m_defaultFont;
-                        renderScale = 0.5f; // Scale down default font
-                    }
-                    
-                    if (fontToUse && fontToUse->IsLoaded())
-                    {
-                        glm::vec2 buttonPos = button->GetPosition();
-                        glm::vec2 buttonSize = button->GetSize();
-                        
-                        // Calculate text position (centered on button)
-                        float textWidth = fontToUse->GetTextWidth(text, renderScale);
-                        
-                        // Get font metrics for proper baseline positioning
-                        int ascent = fontToUse->GetAscent();
-                        int descent = fontToUse->GetDescent();
-                        
-                        // Calculate baseline position to center text vertically in the button
-                        // Text extends from (baselineY + descent*scale) to (baselineY + ascent*scale)
-                        // where descent is negative (below baseline) and ascent is positive (above baseline)
-                        // Text center = baselineY + (ascent + descent) * 0.5 * scale
-                        // Button center = buttonPos.y + buttonSize.y * 0.5f
-                        // For centering: textCenter = buttonCenter
-                        // Therefore: baselineY = buttonCenterY - (ascent + descent) * 0.5 * scale
-                        float buttonCenterY = buttonPos.y + buttonSize.y * 0.5f;
-                        float baselineY = buttonCenterY - (ascent + descent) * 0.5f * renderScale;
-                        
-                        // Center horizontally
-                        float x = buttonPos.x + (buttonSize.x - textWidth) * 0.5f;
-                        
-                        // Set font in text renderer for this button
-                        m_textRenderer->SetFont(fontToUse);
-                        
-                        // Render text in white (y is the baseline position)
-                        m_textRenderer->RenderText(text, glm::vec2(x, baselineY), renderScale, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), 
-                                                  screenWidth, screenHeight, m_guiShader);
+                        renderScale = 0.5f;
                     }
                 }
+                else
+                {
+                    fontToUse = m_defaultFont;
+                    renderScale = 0.5f;
+                }
+                
+                if (!fontToUse || !fontToUse->IsLoaded())
+                {
+                    continue;
+                }
+
+                glm::vec2 buttonPos = button->GetPosition();
+                glm::vec2 buttonSize = button->GetSize();
+                
+                // Apply position scaling only (sizes remain constant)
+                if (scaleX != 1.0f || scaleY != 1.0f)
+                {
+                    buttonPos = glm::vec2(buttonPos.x * scaleX, buttonPos.y * scaleY);
+                    // buttonSize remains unchanged - buttons keep their original size
+                }
+                
+                // Calculate text position (centered on button)
+                float textWidth = fontToUse->GetTextWidth(text, renderScale);
+                int ascent = fontToUse->GetAscent();
+                int descent = fontToUse->GetDescent();
+                
+                float buttonCenterY = buttonPos.y + buttonSize.y * 0.5f;
+                float baselineY = buttonCenterY - (ascent + descent) * 0.5f * renderScale;
+                float x = buttonPos.x + (buttonSize.x - textWidth) * 0.5f;
+                
+                m_textRenderer->SetFont(fontToUse);
+                m_textRenderer->RenderText(text, glm::vec2(x, baselineY), renderScale, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), 
+                                          screenWidth, screenHeight, m_guiShader);
             }
             
-            // Restore default font after rendering all buttons
             m_textRenderer->SetFont(m_defaultFont);
         }
     }
@@ -199,16 +246,35 @@ namespace ENGINE
         glEnable(GL_DEPTH_TEST);
     }
 
-    void UISystem::AddButton(std::shared_ptr<GUIButton> button)
+    void UISystem::AddUIObject(UIObjectPtr uiObject)
     {
-        m_buttons.push_back(button);
+        if (uiObject)
+        {
+            m_uiObjects.push_back(uiObject);
+        }
     }
 
-    void UISystem::ClearButtons()
+    void UISystem::RemoveUIObject(UIObjectPtr uiObject)
     {
-        // Clear all buttons - this is called when switching contexts
-        // New buttons will be created with fresh state
-        m_buttons.clear();
+        if (!uiObject)
+        {
+            return;
+        }
+
+        m_uiObjects.erase(
+            std::remove_if(m_uiObjects.begin(), m_uiObjects.end(),
+                [uiObject](const UIObjectPtr& obj) {
+                    return obj.get() == uiObject.get();
+                }),
+            m_uiObjects.end()
+        );
+    }
+
+    void UISystem::ClearUIObjects()
+    {
+        // Clear all UIObjects - this is called when switching contexts
+        // New UIObjects will be created with fresh state
+        m_uiObjects.clear();
     }
 
     bool UISystem::SetFontSize(unsigned int fontSize)
@@ -274,7 +340,7 @@ namespace ENGINE
 
     void UISystem::Cleanup()
     {
-        m_buttons.clear();
+        m_uiObjects.clear();
         m_guiShader.reset();
         if (m_textRenderer)
         {

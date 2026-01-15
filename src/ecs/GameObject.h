@@ -2,6 +2,7 @@
 
 #include "Core.h"
 #include "Component.h"
+#include "Entity.h"
 #include <memory>
 #include <vector>
 #include <unordered_map>
@@ -12,7 +13,7 @@ namespace ENGINE
     * Abstract GameObject class for all game objects to inherit from,
     * with component support
     */
-    class GameObject : public std::enable_shared_from_this<GameObject>
+    class GameObject : public Entity, public std::enable_shared_from_this<GameObject>
     {
     public:
         GameObject(CoreWeakPtr core);
@@ -68,7 +69,9 @@ namespace ENGINE
         }
 
         auto component = std::make_shared<T>(std::forward<Args>(args)...);
-        component->SetParent(weak_from_this());
+        // Cast to Entity base class for SetParent
+        std::shared_ptr<GameObject> self = shared_from_this();
+        component->SetParent(std::static_pointer_cast<Entity>(self));
 
         m_components[typeId] = component;
 

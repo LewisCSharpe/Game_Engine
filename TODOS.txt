@@ -7,7 +7,7 @@ TODOS:
 . separate out game scripting from engine code
 . basic AI functionality
 . animation system
-. environmental audio system
+. audio system ()
 ------------.render texture : 
 -------------	. basic postprocessing, more than just bloom?
 -------------	. ui
@@ -33,9 +33,20 @@ TODOS:
 . rework ui object to be like gameobject with list stroed in scene, potentialy store in canvas to switch between ui canvas's
 .imgui exit not working proerly
 . clean dbug messges
-
-
+. scene stuff handled by scene / scene manager
+. ui shown in editor
+. is it possible to switch back to loading resources before initialising window
+. proper scene switching support so that scene can be changed in editor through scene option in editor menubar, for now the active scene in the game should be whatever scene is open in the editor
+.component editor functionality
+.posprocessing options
+.IMGUI uncessary files clearup
+. ui component editor support, font size adjusting fixed
 
 NOTES:
+
+
+
+
+the ui buttons do not appaer as the same size in the editor as they do in the game, the UI should not be resizied depending on the window size (same way how the ui functions in the game window), their position also does not apprpriately respond to resizing of editor window, they should both stay in their respective corners, can you also run though and Cleanup any uncessary checks and ensure the code is fully generalised for any new ui elements added to scene like the check to see if buttons alleady exist should be necessary in the SimpleTestScene::CreateUIButtons() as the ui buttons should only be created once upon loading a scene and buton unloading the scene/ switching to editor or game all ui objects should be removed like how gameobjects are before the scene is loaded again. also the scene should not have to store UIObjectPtr for the buttons, it should work like gameobjects and access them and add them thrugh the core and UIsystem managing them
 
 

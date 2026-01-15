@@ -2,12 +2,14 @@
 
 #include "Scene.h"
 #include "GameObject.h"
+#include "UIObject.h"
 #include "TransformComponent.h"
 #include "RenderComponent.h"
 #include "CameraComponent.h"
 #include "ShaderUniformComponent.h"
 #include "PostProcessingSystem.h"
-#include "GUIButton.h"
+#include "UITransformComponent.h"
+#include "UIButtonComponent.h"
 #include <memory>
 
 namespace ENGINE
@@ -26,24 +28,14 @@ namespace ENGINE
         virtual void UpdateUI(float deltaTime) override;
         virtual void Reset() override;  // Reset scene-specific state (like rotation)
 
-        /**
-         * @brief Create GUI buttons (called after UISystem is initialized in game mode)
-         */
-        void CreateGUIButtons();
-
-        /**
-         * @brief Clear GUI buttons (called when switching contexts)
-         */
-        void ClearGUIButtons();
-
     private:
         void CreateCamera();
         void CreateLavaCube();
         void CreateCuruthersModel();
-        void UpdateGUIButtons();
+        void CreateUIButtons();
 
-        std::shared_ptr<GUIButton> m_pauseButton;
-        std::shared_ptr<GUIButton> m_exitButton;
+        UIObjectPtr m_pauseButtonObject;
+        UIObjectPtr m_exitButtonObject;
         
         // Scene state that needs to be reset between runs
         float m_rotation = 0.0f;  // Rotation state for animation

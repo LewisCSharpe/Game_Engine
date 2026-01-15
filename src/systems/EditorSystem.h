@@ -3,8 +3,12 @@
 #include "Core.h"
 #include "EditorCamera.h"
 #include "GameObject.h"
+#include "UIObject.h"
 #include "TransformComponent.h"
+#include "UITransformComponent.h"
+#include "UIButtonComponent.h"
 #include "Scene.h"
+#include "RenderTexture.h"
 #include <imgui.h>
 #include <memory>
 #include <string>
@@ -22,6 +26,12 @@ namespace ENGINE
     class EditorSystem
     {
     public:
+        enum class HierarchyMode
+        {
+            GameObjects,
+            UIObjects
+        };
+
         EditorSystem(CoreWeakPtr core);
         ~EditorSystem();
 
@@ -40,12 +50,20 @@ namespace ENGINE
         // Selection
         GameObjectPtr GetSelectedGameObject() const { return m_selectedGameObject; }
         void SetSelectedGameObject(GameObjectPtr gameObject) { m_selectedGameObject = gameObject; }
+        UIObjectPtr GetSelectedUIObject() const { return m_selectedUIObject; }
+        void SetSelectedUIObject(UIObjectPtr uiObject) { m_selectedUIObject = uiObject; }
 
         // Editor camera access
         std::shared_ptr<EditorCamera> GetEditorCamera() { return m_editorCamera; }
 
         // Force scene view to resize on next frame (useful after context switch)
         void ResetSceneViewSize() { m_sceneViewWidth = 0; m_sceneViewHeight = 0; }
+
+        // Post-processing preview
+        bool IsViewPostProcessingEnabled() const { return m_viewPostProcessing; }
+        std::shared_ptr<RenderTexture> GetPostProcessedTexture() { return m_postProcessedTexture; }
+        void SetPostProcessedTexture(std::shared_ptr<RenderTexture> texture) { m_postProcessedTexture = texture; }
+        void GetSceneViewSize(int& width, int& height) const { width = m_sceneViewWidth; height = m_sceneViewHeight; }
 
     private:
         void RenderMenuBar();
@@ -54,7 +72,10 @@ namespace ENGINE
         void RenderInspector();
 
         void RenderTransformInspector(std::shared_ptr<TransformComponent> transform);
+        void RenderUITransformInspector(std::shared_ptr<UITransformComponent> transform);
+        void RenderUIButtonInspector(std::shared_ptr<UIButtonComponent> button);
         void RenderComponentList(GameObjectPtr gameObject);
+        void RenderUIComponentList(UIObjectPtr uiObject);
 
         std::string GetComponentTypeName(ComponentPtr component) const;
 
@@ -65,7 +86,9 @@ namespace ENGINE
         bool m_requestRunGame = false;
         bool m_initialized = false;  // Track if ImGui was initialized
 
+        HierarchyMode m_hierarchyMode = HierarchyMode::GameObjects;
         GameObjectPtr m_selectedGameObject;
+        UIObjectPtr m_selectedUIObject;
 
         // Scene view rendering
         unsigned int m_sceneViewTexture = 0;
@@ -87,5 +110,12 @@ namespace ENGINE
         int m_framesSinceMouseLock = 0;  // Count frames since mouse was locked (ignore first 1-2 frames)
         float m_mouseDeltaX = 0.0f;
         float m_mouseDeltaY = 0.0f;
+
+        // Post-processing preview
+        bool m_viewPostProcessing = false;  // Whether to show post-processing in editor view
+        std::shared_ptr<RenderTexture> m_postProcessedTexture;  // Render texture for post-processed scene
+        
+        // UIObjects rendering
+        std::shared_ptr<RenderTexture> m_uiRenderTexture;  // Render texture for UIObjects in editor view
     };
 }

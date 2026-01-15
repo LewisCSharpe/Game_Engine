@@ -9,6 +9,7 @@
 
 namespace ENGINE
 {
+    class UIObject;
     class GUIButton;
     class InputManager;
     class Shader;
@@ -47,8 +48,10 @@ namespace ENGINE
          * @brief Render UI elements
          * @param screenWidth Screen width
          * @param screenHeight Screen height
+         * @param scaleX Optional X scale factor for positioning (default 1.0)
+         * @param scaleY Optional Y scale factor for positioning (default 1.0)
          */
-        void Render(int screenWidth, int screenHeight);
+        void Render(int screenWidth, int screenHeight, float scaleX = 1.0f, float scaleY = 1.0f);
 
         /**
          * @brief End UI rendering (restores state)
@@ -56,14 +59,24 @@ namespace ENGINE
         void EndRender();
 
         /**
-         * @brief Add a button to the UI system
+         * @brief Add a UIObject to the UI system
          */
-        void AddButton(std::shared_ptr<GUIButton> button);
+        void AddUIObject(UIObjectPtr uiObject);
 
         /**
-         * @brief Clear all buttons (used when switching contexts)
+         * @brief Remove a UIObject from the UI system
          */
-        void ClearButtons();
+        void RemoveUIObject(UIObjectPtr uiObject);
+
+        /**
+         * @brief Clear all UIObjects (used when switching contexts)
+         */
+        void ClearUIObjects();
+
+        /**
+         * @brief Get all UIObjects
+         */
+        const std::vector<UIObjectPtr>& GetUIObjects() const { return m_uiObjects; }
 
         /**
          * @brief Set the font size for text rendering
@@ -90,7 +103,7 @@ namespace ENGINE
     private:
         bool m_initialized;
         std::shared_ptr<Shader> m_guiShader;
-        std::vector<std::shared_ptr<GUIButton>> m_buttons;
+        std::vector<UIObjectPtr> m_uiObjects;
         CoreWeakPtr m_core;  // Use weak_ptr to break circular reference with Core
         
         // Text rendering

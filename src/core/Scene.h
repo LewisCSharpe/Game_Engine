@@ -2,6 +2,7 @@
 
 #include "Core.h"
 #include "GameObject.h"
+#include "UIObject.h"
 #include <memory>
 #include <vector>
 #include <type_traits>
@@ -9,8 +10,8 @@
 namespace ENGINE
 {
     /**
-     * @brief Base Scene class for managing GameObjects in a scene
-     * Similar to Unity's scene system where each scene manages its own GameObjects
+     * @brief Base Scene class for managing GameObjects and UIObjects in a scene
+     * Similar to Unity's scene system where each scene manages its own GameObjects and UIObjects
      */
     class Scene
     {
@@ -37,8 +38,15 @@ namespace ENGINE
         void RemoveGameObject(GameObjectPtr gameObject);
         void RemoveDeadGameObjects();
 
+        // UIObject management
+        UIObjectPtr CreateUIObject();
+        void AddUIObject(UIObjectPtr uiObject);
+        void RemoveUIObject(UIObjectPtr uiObject);
+        void RemoveDeadUIObjects();
+
         // Queries
-        const std::vector<GameObjectPtr>& GetGameObjects() const { return m_gameObjects; }
+        const std::vector<GameObjectPtr>& GetGameObjects() const;
+        const std::vector<UIObjectPtr>& GetUIObjects() const;
         
         template<typename T>
         std::vector<GameObjectPtr> GetGameObjectsWithComponent() const;
@@ -57,8 +65,10 @@ namespace ENGINE
 
     protected:
         std::weak_ptr<Core> m_core;
-        std::vector<GameObjectPtr> m_gameObjects;
-        std::vector<GameObjectPtr> m_gameObjectsToAdd;
+        // Note: GameObjects are now managed by Core, not in Scene
+        // Scenes add GameObjects to Core via Core::AddGameObject()
+        // UIObjects are stored in Scene and loaded into UISystem by Core
+        std::vector<UIObjectPtr> m_uiObjects;
         bool m_active = false;
         bool m_started = false;
         bool m_setup = false;
@@ -71,7 +81,9 @@ namespace ENGINE
         static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
         
         std::vector<GameObjectPtr> result;
-        for (const auto& gameObject : m_gameObjects)
+        // Use GetGameObjects() which returns Core's GameObjects
+        const auto& gameObjects = GetGameObjects();
+        for (const auto& gameObject : gameObjects)
         {
             if (gameObject->IsAlive() && gameObject->HasComponent<T>())
             {

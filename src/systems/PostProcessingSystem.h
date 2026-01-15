@@ -28,9 +28,9 @@ namespace ENGINE
         /**
          * @brief Apply bloom effect to input texture
          * @param inputTexture Scene texture to process
-         * @param outputTexture Output texture (can be nullptr to render to default framebuffer)
+         * @param outputRenderTexture Output render texture (can be nullptr to render to default framebuffer)
          */
-        void ApplyBloom(std::shared_ptr<Texture> inputTexture, std::shared_ptr<Texture> outputTexture = nullptr);
+        void ApplyBloom(std::shared_ptr<Texture> inputTexture, std::shared_ptr<RenderTexture> outputRenderTexture = nullptr);
 
         /**
          * @brief Resize post-processing buffers

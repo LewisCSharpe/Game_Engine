@@ -99,7 +99,14 @@ namespace ENGINE
             return;
         }
 
-        // Always recreate (even if dimensions are the same) to handle context switches
+        // Only recreate if dimensions actually changed (or texture is invalid)
+        // This prevents unnecessary recreation and logging every frame
+        if (m_valid && m_width == width && m_height == height)
+        {
+            return;  // Already correct size, no need to recreate
+        }
+
+        // Always recreate to handle context switches
         // OpenGL resources need to be recreated when switching contexts
         Create(width, height);
     }

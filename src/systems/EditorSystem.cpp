@@ -3,9 +3,13 @@
 #include "RenderSystem.h"
 #include "InputManager.h"
 #include "TransformComponent.h"
+#include "UITransformComponent.h"
+#include "UIButtonComponent.h"
 #include "RenderComponent.h"
 #include "CameraComponent.h"
 #include "RenderTexture.h"
+#include "PostProcessingSystem.h"
+#include "UISystem.h"
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <imgui_impl_opengl3.h>
@@ -115,6 +119,13 @@ namespace ENGINE
             }
         }
         
+        // Cleanup UI render texture
+        if (m_uiRenderTexture)
+        {
+            m_uiRenderTexture->Cleanup();
+            m_uiRenderTexture.reset();
+        }
+        
         // Only shutdown if we were actually initialized
         if (m_initialized)
         {
@@ -142,6 +153,39 @@ namespace ENGINE
                 if (inputManager)
                 {
                     inputManager->SetMouseLock(false);
+                }
+            }
+            return;
+        }
+
+        // Only handle camera controls in GameObjects mode
+        if (m_hierarchyMode == HierarchyMode::UIObjects)
+        {
+            // Update UIObjects (they handle their own input and transform syncing)
+            auto core = m_core.lock();
+            if (core)
+            {
+                // Update all UIObjects to sync transforms
+                auto scene = core->GetActiveScene();
+                if (scene)
+                {
+                    const auto& uiObjects = scene->GetUIObjects();
+                    for (auto& uiObject : uiObjects)
+                    {
+                        if (uiObject && uiObject->IsAlive())
+                        {
+                            uiObject->Update(0.0f);
+                        }
+                    }
+                }
+                
+                auto uiSystem = core->GetUISystem();
+                auto inputManager = core->GetInputManager();
+                auto windowSystem = core->GetWindowSystem();
+                if (uiSystem && uiSystem->IsInitialized() && inputManager && windowSystem)
+                {
+                    // Update UI system to handle button interactions
+                    uiSystem->Update(inputManager, windowSystem->GetWidth(), windowSystem->GetHeight());
                 }
             }
             return;
@@ -406,6 +450,16 @@ namespace ENGINE
                 ImGui::EndMenu();
             }
 
+            // Rendering menu - post-processing preview
+            if (ImGui::BeginMenu("Rendering"))
+            {
+                if (ImGui::MenuItem("View PostProcessing", nullptr, &m_viewPostProcessing))
+                {
+                    // Toggle handled by ImGui::MenuItem with bool pointer
+                }
+                ImGui::EndMenu();
+            }
+
             // Play/Run menu - switch to game mode
             if (ImGui::BeginMenu("Play"))
             {
@@ -431,33 +485,82 @@ namespace ENGINE
 
     void EditorSystem::RenderHierarchy()
     {
+        // Title bar with mode switching buttons
+        ImGui::Text("Hierarchy");
+        ImGui::SameLine(ImGui::GetContentRegionAvail().x - 200.0f);
+        
+        // Mode switching buttons
+        if (ImGui::Button("GameObjects", ImVec2(95.0f, 0.0f)))
+        {
+            m_hierarchyMode = HierarchyMode::GameObjects;
+            m_selectedUIObject.reset();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("UIObjects", ImVec2(95.0f, 0.0f)))
+        {
+            m_hierarchyMode = HierarchyMode::UIObjects;
+            m_selectedGameObject.reset();
+        }
+        
+        ImGui::Separator();
+
         auto core = m_core.lock();
         if (core)
         {
             auto scene = core->GetActiveScene();
             if (scene)
             {
-                const auto& gameObjects = scene->GetGameObjects();
-                
-                for (const auto& gameObject : gameObjects)
+                if (m_hierarchyMode == HierarchyMode::GameObjects)
                 {
-                    if (!gameObject->IsAlive())
-                    {
-                        continue;
-                    }
-
-                    // Create a label for the GameObject
-                    // For now, use a simple ID-based name
-                    std::stringstream ss;
-                    ss << "GameObject " << std::hex << gameObject.get();
-                    std::string label = ss.str();
-
-                    // Check if this GameObject is selected
-                    bool isSelected = (m_selectedGameObject.get() == gameObject.get());
+                    const auto& gameObjects = scene->GetGameObjects();
                     
-                    if (ImGui::Selectable(label.c_str(), isSelected))
+                    for (const auto& gameObject : gameObjects)
                     {
-                        m_selectedGameObject = gameObject;
+                        if (!gameObject->IsAlive())
+                        {
+                            continue;
+                        }
+
+                        // Create a label for the GameObject
+                        // For now, use a simple ID-based name
+                        std::stringstream ss;
+                        ss << "GameObject " << std::hex << gameObject.get();
+                        std::string label = ss.str();
+
+                        // Check if this GameObject is selected
+                        bool isSelected = (m_selectedGameObject.get() == gameObject.get());
+                        
+                        if (ImGui::Selectable(label.c_str(), isSelected))
+                        {
+                            m_selectedGameObject = gameObject;
+                            m_selectedUIObject.reset();
+                        }
+                    }
+                }
+                else // UIObjects mode
+                {
+                    const auto& uiObjects = scene->GetUIObjects();
+                    
+                    for (const auto& uiObject : uiObjects)
+                    {
+                        if (!uiObject || !uiObject->IsAlive())
+                        {
+                            continue;
+                        }
+
+                        // Create a label for the UIObject
+                        std::stringstream ss;
+                        ss << "UIObject " << std::hex << uiObject.get();
+                        std::string label = ss.str();
+
+                        // Check if this UIObject is selected
+                        bool isSelected = (m_selectedUIObject.get() == uiObject.get());
+                        
+                        if (ImGui::Selectable(label.c_str(), isSelected))
+                        {
+                            m_selectedUIObject = uiObject;
+                            m_selectedGameObject.reset();
+                        }
                     }
                 }
             }
@@ -498,88 +601,302 @@ namespace ENGINE
             
             // Resize render texture to match scene view size for better quality
             renderSystem->ResizeRenderTexture(viewportWidth, viewportHeight);
+            
+            // Note: UIObject positions are scaled during rendering, so no need to update stored positions here
+            // Post-processed texture resizing is handled in Core::Draw() when post-processing is applied
         }
 
-        // Get render texture from render system
-        auto renderTexture = renderSystem->GetRenderTexture();
-        if (renderTexture && renderTexture->IsValid())
+        // Determine which texture to display (post-processed or raw)
+        auto postProcessingSystem = core->GetPostProcessingSystem();
+        bool usePostProcessed = m_viewPostProcessing && 
+                                postProcessingSystem && 
+                                postProcessingSystem->IsEnabled() &&
+                                m_postProcessedTexture && 
+                                m_postProcessedTexture->IsValid();
+
+        // Get render texture from render system or use post-processed texture
+        std::shared_ptr<Texture> colorTexture;
+        int textureWidth = 0;
+        int textureHeight = 0;
+        
+        if (usePostProcessed)
         {
-            auto colorTexture = renderTexture->GetColorTexture();
-            if (colorTexture)
-            {
-                // Calculate aspect ratio of render texture
-                int textureWidth = renderTexture->GetWidth();
-                int textureHeight = renderTexture->GetHeight();
-                float textureAspect = static_cast<float>(textureWidth) / static_cast<float>(textureHeight);
-                
-                // Calculate display size maintaining aspect ratio
-                float viewportAspect = viewportSize.x / viewportSize.y;
-                ImVec2 displaySize;
-                
-                if (viewportAspect > textureAspect)
-                {
-                    // Viewport is wider - fit to height
-                    displaySize.y = viewportSize.y;
-                    displaySize.x = viewportSize.y * textureAspect;
-                }
-                else
-                {
-                    // Viewport is taller - fit to width
-                    displaySize.x = viewportSize.x;
-                    displaySize.y = viewportSize.x / textureAspect;
-                }
-                
-                // Center the image
-                float offsetX = (viewportSize.x - displaySize.x) * 0.5f;
-                float offsetY = (viewportSize.y - displaySize.y) * 0.5f;
-                
-                if (offsetX > 0.0f)
-                {
-                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + offsetX);
-                }
-                if (offsetY > 0.0f)
-                {
-                    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + offsetY);
-                }
-                
-                // Store cursor position before creating widgets
-                ImVec2 imageStartPos = ImGui::GetCursorPos();
-                
-                // Create an invisible button to detect hover
-                // This button will be overlapped by the image below, but still detects hover
-                ImGui::InvisibleButton("##SceneViewCameraControl", displaySize);
-                bool imageHovered = ImGui::IsItemHovered();
-                bool rightMouseDownOnImage = ImGui::IsMouseDown(1) && imageHovered;
-                
-                // Draw the image at the same position (overlapping the invisible button)
-                ImGui::SetCursorPos(imageStartPos);
-                ImGui::Image((void*)(intptr_t)colorTexture->id(), displaySize, ImVec2(0, 1), ImVec2(1, 0));
-                
-                // Also check if the Image widget itself is hovered (as fallback)
-                bool imageWidgetHovered = ImGui::IsItemHovered();
-                
-                // Update hover state - check if mouse is over the image
-                // We'll check right mouse state separately in Update() to avoid frame delay issues
-                m_sceneViewHovered = imageHovered || imageWidgetHovered;
-            }
+            colorTexture = m_postProcessedTexture->GetColorTexture();
+            textureWidth = m_postProcessedTexture->GetWidth();
+            textureHeight = m_postProcessedTexture->GetHeight();
         }
         else
         {
-            // Fallback: show placeholder
-            ImGui::Text("Scene view not available");
+            auto renderTexture = renderSystem->GetRenderTexture();
+            if (renderTexture && renderTexture->IsValid())
+            {
+                colorTexture = renderTexture->GetColorTexture();
+                textureWidth = renderTexture->GetWidth();
+                textureHeight = renderTexture->GetHeight();
+            }
+        }
+
+        // Render based on hierarchy mode
+        if (m_hierarchyMode == HierarchyMode::UIObjects)
+        {
+            // Render UIObjects to a render texture, then display it in the view window
+            // This ensures proper positioning and scaling relative to the view window
+            
+            // Create or resize UI render texture if needed
+            if (viewportWidth > 0 && viewportHeight > 0)
+            {
+                bool needsCreate = !m_uiRenderTexture || !m_uiRenderTexture->IsValid();
+                bool needsResize = !needsCreate && 
+                                 (m_uiRenderTexture->GetWidth() != viewportWidth ||
+                                  m_uiRenderTexture->GetHeight() != viewportHeight);
+                
+                if (needsCreate)
+                {
+                    m_uiRenderTexture = std::make_shared<RenderTexture>();
+                    if (!m_uiRenderTexture->Create(viewportWidth, viewportHeight))
+                    {
+                        std::cerr << "EditorSystem: Failed to create UI render texture!" << std::endl;
+                        ImGui::Text("Failed to create UI render texture");
+                        return;
+                    }
+                }
+                else if (needsResize)
+                {
+                    m_uiRenderTexture->Resize(viewportWidth, viewportHeight);
+                }
+            }
+            
+            // Render UIObjects to render texture
+            auto uiSystem = core->GetUISystem();
+            if (uiSystem && uiSystem->IsInitialized() && m_uiRenderTexture && m_uiRenderTexture->IsValid())
+            {
+                // Bind UI render texture
+                m_uiRenderTexture->Bind();
+                glViewport(0, 0, viewportWidth, viewportHeight);
+                
+                // Clear with dark background
+                glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                
+                // Calculate scale factor from game window to view window
+                auto windowSystem = core->GetWindowSystem();
+                float scaleX = 1.0f;
+                float scaleY = 1.0f;
+                if (windowSystem)
+                {
+                    int gameWindowWidth = windowSystem->GetWidth();
+                    int gameWindowHeight = windowSystem->GetHeight();
+                    if (gameWindowWidth > 0 && gameWindowHeight > 0)
+                    {
+                        scaleX = static_cast<float>(viewportWidth) / static_cast<float>(gameWindowWidth);
+                        scaleY = static_cast<float>(viewportHeight) / static_cast<float>(gameWindowHeight);
+                    }
+                }
+                
+                // Update UIObject positions for view window before rendering
+                // This ensures positions update appropriately when view window resizes
+                auto scene = core->GetActiveScene();
+                if (scene)
+                {
+                    const auto& uiObjects = scene->GetUIObjects();
+                    for (auto& uiObject : uiObjects)
+                    {
+                        if (!uiObject || !uiObject->IsAlive())
+                        {
+                            continue;
+                        }
+                        
+                        auto transform = uiObject->GetComponent<UITransformComponent>();
+                        auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+                        if (transform && buttonComponent)
+                        {
+                            const std::string& text = buttonComponent->GetText();
+                            // Update exit button position based on view window size
+                            if (text == "Exit")
+                            {
+                                float padding = 20.0f;
+                                glm::vec2 buttonSize = transform->GetSize();
+                                // Calculate position in view window space (not scaled from game window)
+                                transform->SetPosition(glm::vec2(
+                                    viewportWidth - buttonSize.x - padding,
+                                    padding
+                                ));
+                            }
+                        }
+                    }
+                }
+                
+                // Set up rendering state for UI
+                uiSystem->BeginRender();
+                
+                // Render UIObjects - positions are already in view window space, so no scaling needed
+                uiSystem->Render(viewportWidth, viewportHeight);
+                
+                // End rendering state
+                uiSystem->EndRender();
+                
+                // Restore original positions after rendering
+                if (scene)
+                {
+                    const auto& uiObjects = scene->GetUIObjects();
+                    for (auto& uiObject : uiObjects)
+                    {
+                        if (!uiObject || !uiObject->IsAlive())
+                        {
+                            continue;
+                        }
+                        
+                        auto transform = uiObject->GetComponent<UITransformComponent>();
+                        auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+                        if (transform && buttonComponent)
+                        {
+                            const std::string& text = buttonComponent->GetText();
+                            if (text == "Exit")
+                            {
+                                // Restore position based on game window size
+                                if (windowSystem)
+                                {
+                                    float padding = 20.0f;
+                                    int gameWindowWidth = windowSystem->GetWidth();
+                                    glm::vec2 buttonSize = transform->GetSize();
+                                    transform->SetPosition(glm::vec2(
+                                        gameWindowWidth - buttonSize.x - padding,
+                                        padding
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // Unbind render texture
+                m_uiRenderTexture->Unbind();
+                
+                // Restore viewport (ImGui will set its own viewport)
+                if (windowSystem)
+                {
+                    glViewport(0, 0, windowSystem->GetWidth(), windowSystem->GetHeight());
+                }
+                
+                // Display the render texture in ImGui at full size
+                auto colorTexture = m_uiRenderTexture->GetColorTexture();
+                if (colorTexture && colorTexture->id() != 0)
+                {
+                    // Display at full viewport size (no aspect ratio scaling for UI)
+                    // UI should fill the view window
+                    ImVec2 displaySize = viewportSize;
+                    
+                    // Display the UI render texture
+                    // ImGui uses (0,1) to (1,0) for texture coordinates (flipped Y)
+                    ImGui::Image((void*)(intptr_t)colorTexture->id(), displaySize, ImVec2(0, 1), ImVec2(1, 0));
+                }
+            }
+            else
+            {
+                if (!uiSystem || !uiSystem->IsInitialized())
+                {
+                    ImGui::Text("UISystem not initialized");
+                }
+                else
+                {
+                    ImGui::Text("UI render texture not available");
+                }
+            }
+        }
+        else // GameObjects mode
+        {
+            // Render 3D scene
+            if (colorTexture)
+            {
+                if (colorTexture && textureWidth > 0 && textureHeight > 0)
+                {
+                    // Calculate aspect ratio of render texture
+                    float textureAspect = static_cast<float>(textureWidth) / static_cast<float>(textureHeight);
+                    
+                    // Calculate display size maintaining aspect ratio
+                    float viewportAspect = viewportSize.x / viewportSize.y;
+                    ImVec2 displaySize;
+                    
+                    if (viewportAspect > textureAspect)
+                    {
+                        // Viewport is wider - fit to height
+                        displaySize.y = viewportSize.y;
+                        displaySize.x = viewportSize.y * textureAspect;
+                    }
+                    else
+                    {
+                        // Viewport is taller - fit to width
+                        displaySize.x = viewportSize.x;
+                        displaySize.y = viewportSize.x / textureAspect;
+                    }
+                    
+                    // Center the image
+                    float offsetX = (viewportSize.x - displaySize.x) * 0.5f;
+                    float offsetY = (viewportSize.y - displaySize.y) * 0.5f;
+                    
+                    if (offsetX > 0.0f)
+                    {
+                        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + offsetX);
+                    }
+                    if (offsetY > 0.0f)
+                    {
+                        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + offsetY);
+                    }
+                    
+                    // Store cursor position before creating widgets
+                    ImVec2 imageStartPos = ImGui::GetCursorPos();
+                    
+                    // Create an invisible button to detect hover
+                    // This button will be overlapped by the image below, but still detects hover
+                    ImGui::InvisibleButton("##SceneViewCameraControl", displaySize);
+                    bool imageHovered = ImGui::IsItemHovered();
+                    bool rightMouseDownOnImage = ImGui::IsMouseDown(1) && imageHovered;
+                    
+                    // Draw the image at the same position (overlapping the invisible button)
+                    ImGui::SetCursorPos(imageStartPos);
+                    ImGui::Image((void*)(intptr_t)colorTexture->id(), displaySize, ImVec2(0, 1), ImVec2(1, 0));
+                    
+                    // Also check if the Image widget itself is hovered (as fallback)
+                    bool imageWidgetHovered = ImGui::IsItemHovered();
+                    
+                    // Update hover state - check if mouse is over the image
+                    // We'll check right mouse state separately in Update() to avoid frame delay issues
+                    m_sceneViewHovered = imageHovered || imageWidgetHovered;
+                }
+            }
+            else
+            {
+                // Fallback: show placeholder
+                ImGui::Text("Scene view not available");
+            }
         }
     }
 
     void EditorSystem::RenderInspector()
     {
-        if (m_selectedGameObject)
+        if (m_hierarchyMode == HierarchyMode::GameObjects)
         {
-            // Render component list
-            RenderComponentList(m_selectedGameObject);
+            if (m_selectedGameObject)
+            {
+                // Render component list
+                RenderComponentList(m_selectedGameObject);
+            }
+            else
+            {
+                ImGui::Text("No GameObject selected");
+            }
         }
-        else
+        else // UIObjects mode
         {
-            ImGui::Text("No GameObject selected");
+            if (m_selectedUIObject)
+            {
+                // Render UI component list
+                RenderUIComponentList(m_selectedUIObject);
+            }
+            else
+            {
+                ImGui::Text("No UIObject selected");
+            }
         }
     }
 
@@ -674,5 +991,104 @@ namespace ENGINE
         // On MSVC, typeid returns decorated names, so we might want to clean them up
         // For now, just return as-is
         return std::string(typeName);
+    }
+
+    void EditorSystem::RenderUITransformInspector(std::shared_ptr<UITransformComponent> transform)
+    {
+        if (!transform)
+        {
+            return;
+        }
+
+        ImGui::Text("UITransform");
+
+        // Position
+        glm::vec2 position = transform->GetPosition();
+        float pos[2] = { position.x, position.y };
+        if (ImGui::DragFloat2("Position", pos, 1.0f))
+        {
+            transform->SetPosition(glm::vec2(pos[0], pos[1]));
+        }
+
+        // Size
+        glm::vec2 size = transform->GetSize();
+        float sizeArr[2] = { size.x, size.y };
+        if (ImGui::DragFloat2("Size", sizeArr, 1.0f))
+        {
+            transform->SetSize(glm::vec2(sizeArr[0], sizeArr[1]));
+        }
+    }
+
+    void EditorSystem::RenderUIButtonInspector(std::shared_ptr<UIButtonComponent> button)
+    {
+        if (!button)
+        {
+            return;
+        }
+
+        ImGui::Text("UIButton");
+
+        // Text
+        std::string text = button->GetText();
+        char textBuffer[256];
+        strncpy_s(textBuffer, text.c_str(), sizeof(textBuffer) - 1);
+        textBuffer[sizeof(textBuffer) - 1] = '\0';
+        if (ImGui::InputText("Text", textBuffer, sizeof(textBuffer)))
+        {
+            button->SetText(std::string(textBuffer));
+        }
+
+        // Font size
+        unsigned int fontSize = button->GetFontSize();
+        int fontSizeInt = static_cast<int>(fontSize);
+        if (ImGui::InputInt("Font Size", &fontSizeInt))
+        {
+            if (fontSizeInt >= 0)
+            {
+                button->SetFontSize(static_cast<unsigned int>(fontSizeInt));
+            }
+        }
+
+        // Colors - get from GUIButton
+        auto guiButton = button->GetGUIButton();
+        if (guiButton)
+        {
+            // Note: GUIButton doesn't expose getters for colors, so we can't display them
+            // But we can still allow setting them
+            ImGui::Text("Colors:");
+            ImGui::Text("(Use SetColor methods in code to change colors)");
+        }
+    }
+
+    void EditorSystem::RenderUIComponentList(UIObjectPtr uiObject)
+    {
+        if (!uiObject)
+        {
+            return;
+        }
+
+        // UITransform Component (fully implemented)
+        auto transform = uiObject->GetComponent<UITransformComponent>();
+        if (transform)
+        {
+            if (ImGui::CollapsingHeader("UITransform", ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                RenderUITransformInspector(transform);
+            }
+        }
+
+        // UIButton Component (display and edit)
+        auto button = uiObject->GetComponent<UIButtonComponent>();
+        if (button)
+        {
+            if (ImGui::CollapsingHeader("UIButton Component"))
+            {
+                RenderUIButtonInspector(button);
+            }
+        }
+
+        // Note: For other component types, we would need to iterate through
+        // the UIObject's internal component map, which isn't exposed.
+        // For now, we check known types explicitly.
     }
 }

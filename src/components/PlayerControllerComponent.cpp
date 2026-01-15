@@ -14,12 +14,16 @@ namespace ENGINE
 
     void PlayerControllerComponent::OnStart()
     {
-        auto entity = GetParent().lock();
-        if (entity)
+        auto parent = GetParent().lock();
+        if (parent)
         {
-            m_inputComponent = entity->GetComponent<InputComponent>();
-            m_physicsComponent = entity->GetComponent<PhysicsComponent>();
-            m_transformComponent = entity->GetComponent<TransformComponent>();
+            auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
+            if (gameObject)
+            {
+                m_inputComponent = gameObject->GetComponent<InputComponent>();
+                m_physicsComponent = gameObject->GetComponent<PhysicsComponent>();
+                m_transformComponent = gameObject->GetComponent<TransformComponent>();
+            }
         }
     }
 

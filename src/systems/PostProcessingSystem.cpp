@@ -101,6 +101,12 @@ namespace ENGINE
             return;
         }
 
+        // Only resize if dimensions actually changed
+        if (m_initialized && m_width == width && m_height == height)
+        {
+            return;  // Already correct size, no need to resize
+        }
+
         m_width = width;
         m_height = height;
 
@@ -118,13 +124,29 @@ namespace ENGINE
         }
     }
 
-    void PostProcessingSystem::ApplyBloom(std::shared_ptr<Texture> inputTexture, std::shared_ptr<Texture> outputTexture)
+    void PostProcessingSystem::ApplyBloom(std::shared_ptr<Texture> inputTexture, std::shared_ptr<RenderTexture> outputRenderTexture)
     {
+        // Determine output dimensions
+        int outputWidth = m_width;
+        int outputHeight = m_height;
+        if (outputRenderTexture && outputRenderTexture->IsValid())
+        {
+            outputWidth = outputRenderTexture->GetWidth();
+            outputHeight = outputRenderTexture->GetHeight();
+        }
+
         if (!m_enabled)
         {
             // Post-processing disabled, just render the input texture directly
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glViewport(0, 0, m_width, m_height);
+            if (outputRenderTexture && outputRenderTexture->IsValid())
+            {
+                outputRenderTexture->Bind();
+            }
+            else
+            {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            }
+            glViewport(0, 0, outputWidth, outputHeight);
             
             if (m_postProcessingShader && inputTexture)
             {
@@ -269,9 +291,16 @@ namespace ENGINE
         int blurredTextureIndex = BlurTexture(inputTexture, 10);
 
         // Step 3: Combine original scene with blurred bloom
-        // Render to default framebuffer
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, m_width, m_height);
+        // Render to output render texture or default framebuffer
+        if (outputRenderTexture && outputRenderTexture->IsValid())
+        {
+            outputRenderTexture->Bind();
+        }
+        else
+        {
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        }
+        glViewport(0, 0, outputWidth, outputHeight);
 
         glDisable(GL_DEPTH_TEST);
         m_bloomShader->Use();
@@ -318,7 +347,7 @@ namespace ENGINE
             targetTexture->Bind();
             glViewport(0, 0, m_width, m_height);
 
-            // Bind source texture
+            // Bind source texture and ensure CLAMP_TO_EDGE wrapping to prevent edge bleeding
             if (i == 0)
             {
                 glBindTexture(GL_TEXTURE_2D, input->id());
@@ -328,6 +357,10 @@ namespace ENGINE
                 auto& sourceTexture = horizontal ? m_bloomPingPongTextures[1] : m_bloomPingPongTextures[0];
                 glBindTexture(GL_TEXTURE_2D, sourceTexture->GetColorTexture()->id());
             }
+            
+            // Explicitly set wrapping mode to CLAMP_TO_EDGE to prevent edge bleeding
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
             m_blurShader->SetUniform("image", 0);
             m_blurShader->SetUniform("horizontal", horizontal);
@@ -379,9 +412,26 @@ namespace ENGINE
 
     void PostProcessingSystem::Cleanup()
     {
-        m_bloomExtractTexture.reset();
-        m_bloomPingPongTextures[0].reset();
-        m_bloomPingPongTextures[1].reset();
+        // Explicitly cleanup RenderTextures to ensure OpenGL resources are released
+        // This is important when switching contexts to prevent memory leaks
+        if (m_bloomExtractTexture)
+        {
+            m_bloomExtractTexture->Cleanup();
+            m_bloomExtractTexture.reset();
+        }
+        if (m_bloomPingPongTextures[0])
+        {
+            m_bloomPingPongTextures[0]->Cleanup();
+            m_bloomPingPongTextures[0].reset();
+        }
+        if (m_bloomPingPongTextures[1])
+        {
+            m_bloomPingPongTextures[1]->Cleanup();
+            m_bloomPingPongTextures[1].reset();
+        }
+        
+        // Cleanup fullscreen quad VAO/VBO
+        m_fullscreenQuad.Cleanup();
 
         m_initialized = false;
     }

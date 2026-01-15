@@ -15,46 +15,17 @@ namespace ENGINE
     {
         if (m_started) return;
 
-        // Add pending game objects
-        for (auto& gameObject : m_gameObjectsToAdd)
-        {
-            m_gameObjects.push_back(gameObject);
-        }
-        m_gameObjectsToAdd.clear();
-
-        // Start all game objects
-        for (auto& gameObject : m_gameObjects)
-        {
-            gameObject->Start();
-        }
-
+        // GameObjects are now managed by Core
+        // Core will process m_gameObjectsToAdd and call Start() on them
+        // We just mark the scene as started
         m_started = true;
     }
 
     void Scene::Update(float deltaTime)
     {
-        // Add pending game objects
-        for (auto& gameObject : m_gameObjectsToAdd)
-        {
-            m_gameObjects.push_back(gameObject);
-            if (m_started)
-            {
-                gameObject->Start();
-            }
-        }
-        m_gameObjectsToAdd.clear();
-
-        // Update all alive game objects
-        for (auto& gameObject : m_gameObjects)
-        {
-            if (gameObject->IsAlive())
-            {
-                gameObject->Update(deltaTime);
-            }
-        }
-
-        // Remove dead game objects
-        RemoveDeadGameObjects();
+        // GameObjects are now managed by Core
+        // Core's Update() will handle GameObject updates
+        // This method can be overridden for scene-specific update logic
     }
 
     void Scene::UpdateUI(float deltaTime)
@@ -70,13 +41,17 @@ namespace ENGINE
 
     void Scene::Cleanup()
     {
-        // Cleanup all game objects
-        for (auto& gameObject : m_gameObjects)
+        // GameObjects are managed by Core, so we don't clean them up here
+        // Core will clear its GameObjects when switching scenes
+        // UIObjects are managed by Scene, so we clear them here
+        for (auto& uiObject : m_uiObjects)
         {
-            gameObject->OnDestroy();
+            if (uiObject)
+            {
+                uiObject->OnDestroy();
+            }
         }
-        m_gameObjects.clear();
-        m_gameObjectsToAdd.clear();
+        m_uiObjects.clear();
         m_started = false;
         m_setup = false;
     }
@@ -90,7 +65,17 @@ namespace ENGINE
 
     void Scene::AddGameObject(GameObjectPtr gameObject)
     {
-        m_gameObjectsToAdd.push_back(gameObject);
+        // Add GameObject to Core via m_gameObjectsToAdd
+        // Core will manage GameObjects in its main loop
+        auto core = m_core.lock();
+        if (core)
+        {
+            core->AddGameObject(gameObject);
+        }
+        else
+        {
+            std::cerr << "Scene::AddGameObject: Core is null!" << std::endl;
+        }
     }
 
     void Scene::RemoveGameObject(GameObjectPtr gameObject)
@@ -100,13 +85,21 @@ namespace ENGINE
 
     void Scene::RemoveDeadGameObjects()
     {
-        m_gameObjects.erase(
-            std::remove_if(m_gameObjects.begin(), m_gameObjects.end(),
-                [](const GameObjectPtr& gameObject) {
-                    return !gameObject->IsAlive();
-                }),
-            m_gameObjects.end()
-        );
+        // GameObjects are managed by Core, so we don't remove them here
+        // Core will handle dead GameObject removal
+    }
+
+    const std::vector<GameObjectPtr>& Scene::GetGameObjects() const
+    {
+        // Return Core's GameObjects since they're managed there
+        auto core = m_core.lock();
+        if (core)
+        {
+            return core->GetGameObjects();
+        }
+        // Return empty vector if Core is null (shouldn't happen)
+        static std::vector<GameObjectPtr> empty;
+        return empty;
     }
 
     void Scene::Reset()
@@ -142,5 +135,44 @@ namespace ENGINE
             Setup();
             // Don't call Start() here - that will be called when needed
         }
+    }
+
+    UIObjectPtr Scene::CreateUIObject()
+    {
+        auto uiObject = std::make_shared<UIObject>(m_core);
+        AddUIObject(uiObject);
+        return uiObject;
+    }
+
+    void Scene::AddUIObject(UIObjectPtr uiObject)
+    {
+        if (uiObject)
+        {
+            m_uiObjects.push_back(uiObject);
+        }
+    }
+
+    void Scene::RemoveUIObject(UIObjectPtr uiObject)
+    {
+        if (uiObject)
+        {
+            uiObject->Kill();
+        }
+    }
+
+    void Scene::RemoveDeadUIObjects()
+    {
+        m_uiObjects.erase(
+            std::remove_if(m_uiObjects.begin(), m_uiObjects.end(),
+                [](const UIObjectPtr& uiObject) {
+                    return !uiObject || !uiObject->IsAlive();
+                }),
+            m_uiObjects.end()
+        );
+    }
+
+    const std::vector<UIObjectPtr>& Scene::GetUIObjects() const
+    {
+        return m_uiObjects;
     }
 }

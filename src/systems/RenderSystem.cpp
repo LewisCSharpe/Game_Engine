@@ -87,16 +87,6 @@ namespace ENGINE
                     m_cameraPosition = cameraComp->GetPosition();
                 }
                 
-                // Debug: Log camera matrices (only occasionally)
-                static int frameCount = 0;
-                frameCount++;
-                if (frameCount % 60 == 0)
-                {
-                    glm::vec3 pos = m_cameraPosition;
-                    glm::vec3 forward = cameraComp->GetForward();
-                    std::cout << "RenderSystem: Camera position: (" << pos.x << ", " << pos.y << ", " << pos.z << ")" << std::endl;
-                    std::cout << "RenderSystem: Camera forward: (" << forward.x << ", " << forward.y << ", " << forward.z << ")" << std::endl;
-                }
             }
         }
     }
@@ -165,11 +155,9 @@ namespace ENGINE
         }
 
         // Draw opaque game objects first
-        int drawnCount = 0;
         for (auto& gameObject : opaqueGameObjects)
         {
             DrawEntity(gameObject);
-            drawnCount++;
         }
 
         // Sort and draw transparent game objects
@@ -177,18 +165,6 @@ namespace ENGINE
         for (auto& gameObject : transparentGameObjects)
         {
             DrawEntity(gameObject);
-            drawnCount++;
-        }
-        
-        // Debug: Log drawing (only once per second to avoid spam)
-        static float lastLogTime = 0.0f;
-        static int frameCount = 0;
-        frameCount++;
-        // Only log every 60 frames (roughly once per second at 60fps)
-        if (frameCount % 60 == 0)
-        {
-            std::cout << "RenderSystem: Drew " << drawnCount << " entities (opaque: " << opaqueGameObjects.size() 
-                      << ", transparent: " << transparentGameObjects.size() << ")" << std::endl;
         }
     }
 
@@ -231,40 +207,6 @@ namespace ENGINE
             drawShader->SetUniform("uModel", modelMatrix);
             drawShader->SetUniform("uView", m_viewMatrix);
             drawShader->SetUniform("uProjection", m_projectionMatrix);
-            
-            // Debug: Log matrices and verify object is in view (only occasionally for first object)
-            static int drawCount = 0;
-            drawCount++;
-            if (drawCount == 1)
-            {
-                // Log camera matrices to verify they're correct
-                glm::vec4 testPoint(0.0f, 0.0f, 0.0f, 1.0f);  // Origin
-                glm::vec4 worldPos = modelMatrix * testPoint;
-                glm::vec4 viewPos = m_viewMatrix * worldPos;
-                glm::vec4 clipSpace = m_projectionMatrix * viewPos;
-                
-                // Normalize clip space to NDC
-                if (clipSpace.w != 0.0f)
-                {
-                    clipSpace /= clipSpace.w;
-                }
-                
-                std::cout << "RenderSystem: Object world pos: (" << worldPos.x << ", " << worldPos.y << ", " << worldPos.z << ")" << std::endl;
-                std::cout << "RenderSystem: Object view pos: (" << viewPos.x << ", " << viewPos.y << ", " << viewPos.z << ")" << std::endl;
-                std::cout << "RenderSystem: Object clip space (NDC): (" << clipSpace.x << ", " << clipSpace.y << ", " << clipSpace.z << ")" << std::endl;
-                
-                // Check if object is in view frustum (should be between -1 and 1 in NDC)
-                if (clipSpace.x >= -1.0f && clipSpace.x <= 1.0f && 
-                    clipSpace.y >= -1.0f && clipSpace.y <= 1.0f &&
-                    clipSpace.z >= -1.0f && clipSpace.z <= 1.0f)
-                {
-                    std::cout << "RenderSystem: Object is in view frustum!" << std::endl;
-                }
-                else
-                {
-                    std::cout << "RenderSystem: WARNING - Object is OUTSIDE view frustum!" << std::endl;
-                }
-            }
 
             // Bind texture if available
             if (texture)
@@ -362,16 +304,9 @@ namespace ENGINE
             // Clear the render texture with a visible color (brighter for testing)
             Clear(0.2f, 0.2f, 0.3f, 1.0f);  // Slightly blue-gray background to verify clearing works
             
-            // Debug: Verify we're rendering to the correct framebuffer
+            // Verify we're rendering to the correct framebuffer
             GLint boundFBO = 0;
             glGetIntegerv(GL_FRAMEBUFFER_BINDING, &boundFBO);
-            static int frameCount = 0;
-            frameCount++;
-            if (frameCount % 60 == 0)
-            {
-                std::cout << "RenderSystem: Rendering to FBO: " << boundFBO << ", viewport: " 
-                          << m_renderTexture->GetWidth() << "x" << m_renderTexture->GetHeight() << std::endl;
-            }
         }
         else
         {
@@ -400,18 +335,6 @@ namespace ENGINE
             glFlush();
             
             m_renderTexture->Unbind();
-            
-            // Debug: Verify texture was written to (check if we can read from it)
-            static int frameCount = 0;
-            frameCount++;
-            if (frameCount % 60 == 0)
-            {
-                auto colorTexture = m_renderTexture->GetColorTexture();
-                if (colorTexture)
-                {
-                    std::cout << "RenderSystem: Render texture color texture ID: " << colorTexture->id() << std::endl;
-                }
-            }
         }
         else
         {

@@ -1,5 +1,6 @@
 #include "Core.h"
 #include "GameObject.h"
+#include "UIObject.h"
 #include "Scene.h"
 #include "SceneManager.h"
 #include "SimpleTestScene.h"
@@ -11,6 +12,7 @@
 #include "UISystem.h"
 #include "InputManager.h"
 #include "EditorSystem.h"
+#include "RenderTexture.h"
 #include <imgui_impl_sdl2.h>
 #include <GL/glew.h>
 
@@ -28,6 +30,7 @@ namespace ENGINE
         m_postProcessingSystem = std::make_shared<PostProcessingSystem>();
         m_uiSystem = std::make_shared<UISystem>();
         m_inputManager = std::make_shared<InputManager>();
+        // SceneManager will be created in Initialize() after Core is fully managed by shared_ptr
         // EditorSystem will be created after Core is fully constructed (in Initialize)
     }
 
@@ -64,6 +67,13 @@ namespace ENGINE
         std::cout << "    ENGINE - Initializing Systems" << std::endl;
         std::cout << "=======================================" << std::endl;
 
+        // Create SceneManager instance now that Core is fully managed by shared_ptr
+        // This must happen before we use shared_from_this() or weak_from_this()
+        if (!m_sceneManager)
+        {
+            m_sceneManager = std::make_shared<SceneManager>(shared_from_this());
+        }
+
         // Initialize window system first (creates OpenGL context)
         // This must happen before loading resources that require OpenGL (fonts, textures)
         if (!m_windowSystem->Initialize())
@@ -89,9 +99,14 @@ namespace ENGINE
         // Initialize post-processing system
         m_postProcessingSystem->Initialize(width, height);
 
-        // NOTE: UISystem initialization is deferred until game mode
-        // This prevents font textures from being created in the editor context
-        // UISystem will be initialized in SwitchToGameMode() when the game window is created
+        // Initialize UISystem in editor mode (needed for viewing UIObjects in editor)
+        // UISystem will be reinitialized in game mode with game window context
+        if (m_editorMode)
+        {
+            m_uiSystem->Initialize(weak_from_this());
+        }
+        // NOTE: UISystem will be reinitialized in SwitchToGameMode() when the game window is created
+        // This ensures fonts/textures are created in the correct context
 
         // Create and initialize editor system (after Core is fully constructed)
         if (m_editorMode)
@@ -103,12 +118,15 @@ namespace ENGINE
             }
         }
 
-        // Create and load initial scene
-        // Note: SceneManager creates its own Core, so for now we'll manually set up the scene
-        // The scene will be loaded and visible in editor mode, but won't update until game mode
-        std::cout << "\n=== Loading Initial Scene ===" << std::endl;
-        auto simpleTestScene = std::make_shared<SimpleTestScene>(weak_from_this());
-        SetActiveScene(simpleTestScene);
+        // Register and load initial scene through SceneManager
+        std::cout << "\n=== Registering and Loading Initial Scene ===" << std::endl;
+        if (m_sceneManager)
+        {
+            // Register SimpleTestScene
+            m_sceneManager->RegisterScene<SimpleTestScene>("SimpleTestScene");
+            // Load the initial scene
+            m_sceneManager->LoadScene("SimpleTestScene");
+        }
 
         m_initialized = true;
         std::cout << "Engine systems initialized successfully" << std::endl;
@@ -122,26 +140,32 @@ namespace ENGINE
         if (m_activeScene && m_initialized)
         {
             // Setup scene now that resources are loaded (if not already set up)
+            // Setup() will create GameObjects and add them to Core via AddGameObject()
+            // Setup() will also create UIObjects in the scene
             if (!m_activeScene->IsSetup())
             {
                 m_activeScene->Setup();
             }
             m_activeScene->Start();
+            // Process pending GameObjects after scene setup
+            ProcessPendingGameObjects();
+            // Load UIObjects from scene into UISystem (only if UISystem is initialized)
+            // UISystem should be initialized in Initialize() for editor mode, or in SwitchToGameMode() for game mode
+            if (m_uiSystem && m_uiSystem->IsInitialized())
+            {
+                LoadUIObjectsFromScene();
+                // Process pending UIObjects
+                ProcessPendingUIObjects();
+            }
+            else
+            {
+                std::cout << "Core::Start: UISystem not initialized, skipping UIObject loading" << std::endl;
+            }
         }
         else
         {
-            // Legacy: Add pending game objects
-            for (auto& gameObject : m_gameObjectsToAdd)
-            {
-                m_gameObjects.push_back(gameObject);
-            }
-            m_gameObjectsToAdd.clear();
-
-            // Start all game objects
-            for (auto& gameObject : m_gameObjects)
-            {
-                gameObject->Start();
-            }
+            // Legacy: Process pending game objects
+            ProcessPendingGameObjects();
         }
 
         m_started = true;
@@ -149,6 +173,39 @@ namespace ENGINE
 
         std::cout << "Engine started successfully" << std::endl;
         std::cout << "=======================================" << std::endl;
+    }
+
+    void Core::ProcessPendingGameObjects()
+    {
+        // Move GameObjects from m_gameObjectsToAdd to m_gameObjects
+        // Check for duplicates to prevent adding the same GameObject twice
+        for (auto& gameObject : m_gameObjectsToAdd)
+        {
+            // Check if this GameObject is already in m_gameObjects
+            bool alreadyExists = false;
+            for (const auto& existing : m_gameObjects)
+            {
+                if (existing.get() == gameObject.get())
+                {
+                    alreadyExists = true;
+                    std::cout << "Warning: Attempted to add duplicate GameObject to Core" << std::endl;
+                    break;
+                }
+            }
+            
+            if (!alreadyExists)
+            {
+                m_gameObjects.push_back(gameObject);
+            }
+        }
+        m_gameObjectsToAdd.clear();
+
+        // Start all newly added game objects
+        // Start() is safe to call multiple times (checks m_started internally)
+        for (auto& gameObject : m_gameObjects)
+        {
+            gameObject->Start();
+        }
     }
 
     void Core::Run()
@@ -174,16 +231,45 @@ namespace ENGINE
         m_currentTime = 0.0f;
 
         // Main engine loop
-        // Check the appropriate window based on current mode
-        while (m_running && 
-               (m_editorMode ? !m_windowSystem->ShouldClose() : (m_gameWindowSystem && !m_gameWindowSystem->ShouldClose())) &&
-               (!m_inputManager || !m_inputManager->GetQuit()))
+        while (m_running)
         {
-            // Check for editor mode switching (Run button clicked)
-            if (m_editorMode && m_editorSystem && m_editorSystem->RequestRunGame())
+            // Handle mode switching FIRST - this may reset quit flags or switch modes
+            // This must happen before checking exit conditions
+            HandleModeSwitching();
+            
+            // Check exit conditions AFTER mode switching (which may have reset flags)
+            // Only exit if editor window should close (game window closing returns to editor, not quit)
+            if (m_editorMode)
             {
-                // Switch to game mode: create game window
-                SwitchToGameMode();
+                // In editor mode, exit if editor window should close or quit is requested
+                if (m_windowSystem->ShouldClose() || (m_inputManager && m_inputManager->GetQuit()))
+                {
+                    std::cout << "Editor window closing - exiting application" << std::endl;
+                    break;
+                }
+            }
+            else
+            {
+                // In game mode, we should have already switched back to editor if game window closed
+                // This check is a safety net - if we're still in game mode and game window is gone, something went wrong
+                if (!m_gameWindowSystem)
+                {
+                    std::cerr << "Warning: In game mode but game window is null - switching to editor" << std::endl;
+                    SwitchToEditorMode();
+                    continue;  // Skip to next iteration after switching
+                }
+                
+                // If game window should close, HandleModeSwitching() should have handled it
+                // But if quit is still set, it means we need to return to editor
+                if (m_gameWindowSystem->ShouldClose() || (m_inputManager && m_inputManager->GetQuit()))
+                {
+                    // This should have been handled by HandleModeSwitching(), but as a safety net:
+                    if (m_gameWindowSystem->ShouldClose())
+                    {
+                        SwitchToEditorMode();
+                        continue;  // Continue loop in editor mode
+                    }
+                }
             }
 
             // Calculate delta time
@@ -192,8 +278,15 @@ namespace ENGINE
             // Process window events (for current active window)
             ProcessEvents();
 
-            // Update game logic
-            Update(m_deltaTime);
+            // Update based on current mode
+            if (m_editorMode)
+            {
+                UpdateEditorMode();
+            }
+            else
+            {
+                UpdateGameMode();
+            }
 
             // Render frame
             Draw();
@@ -208,35 +301,97 @@ namespace ENGINE
                 m_gameWindowSystem->SwapBuffers();
             }
 
-            // Check if we should return to editor mode (game closed)
-            if (!m_editorMode)
-            {
-                // Check if game window should close (either from close button or quit request)
-                bool shouldClose = false;
-                if (m_gameWindowSystem && m_gameWindowSystem->ShouldClose())
-                {
-                    shouldClose = true;
-                    std::cout << "Game window should close flag is set" << std::endl;
-                }
-                else if (m_inputManager && m_inputManager->GetQuit())
-                {
-                    // Only quit if it's not from the game window (which we handle via window close event)
-                    // If quit is set but window close isn't, it might be from ESC key or other input
-                    shouldClose = true;
-                    std::cout << "Quit requested in game mode" << std::endl;
-                }
-                
-                if (shouldClose)
-                {
-                    // Return to editor mode: destroy game window
-                    SwitchToEditorMode();
-                }
-            }
-
             // capping framerate TODO
         }
 
         std::cout << "Engine main loop ended" << std::endl;
+    }
+
+    void Core::HandleModeSwitching()
+    {
+        // Check for editor mode switching (Run button clicked)
+        if (m_editorMode && m_editorSystem && m_editorSystem->RequestRunGame())
+        {
+            // Switch to game mode: create game window
+            SwitchToGameMode();
+        }
+
+        // Check if we should return to editor mode (game closed)
+        if (!m_editorMode)
+        {
+            // Check if game window should close (either from close button, exit button, or quit request)
+            bool shouldClose = false;
+            if (m_gameWindowSystem && m_gameWindowSystem->ShouldClose())
+            {
+                shouldClose = true;
+                std::cout << "Game window should close flag is set - returning to editor" << std::endl;
+            }
+            else if (m_inputManager && m_inputManager->GetQuit())
+            {
+                // Quit flag set (e.g., from exit button or ESC key)
+                // In game mode, this means return to editor, not quit the program
+                shouldClose = true;
+                std::cout << "Quit requested in game mode - returning to editor" << std::endl;
+            }
+            
+            if (shouldClose)
+            {
+                // Return to editor mode: destroy game window and restore editor
+                SwitchToEditorMode();
+            }
+        }
+    }
+
+    void Core::UpdateEditorMode()
+    {
+        // In editor mode, only update editor system
+        // Scene is loaded and visible but not updating (preview mode)
+        if (m_editorSystem)
+        {
+            m_editorSystem->Update(m_deltaTime);
+        }
+        
+        // Process pending GameObjects (in case scene was just loaded)
+        ProcessPendingGameObjects();
+    }
+
+    void Core::UpdateGameMode()
+    {
+        // In game mode, update the active scene normally
+        // Process pending GameObjects first
+        ProcessPendingGameObjects();
+        
+        // Update active scene if available
+        if (m_activeScene && m_activeScene->IsActive())
+        {
+            // Skip game logic updates when paused, but always update UI
+            if (!m_paused)
+            {
+                m_activeScene->Update(m_deltaTime);
+            }
+            else
+            {
+                // When paused, only update UI-related scene methods
+                // This allows pause menus and UI interactions to work while paused
+                m_activeScene->UpdateUI(m_deltaTime);
+            }
+        }
+        
+        // Update GameObjects in Core's main loop
+        if (!m_paused)
+        {
+            // Update all alive game objects
+            for (auto& gameObject : m_gameObjects)
+            {
+                if (gameObject->IsAlive())
+                {
+                    gameObject->Update(m_deltaTime);
+                }
+            }
+        }
+
+        // Remove dead game objects
+        RemoveDeadGameObjects();
     }
 
     void Core::Stop()
@@ -351,6 +506,30 @@ namespace ENGINE
         // CRITICAL: Reset game state first to ensure fresh start
         ResetGameState();
         
+        // Clear all GameObjects from Core when switching to game mode
+        // This ensures complete separation from editor state
+        for (auto& gameObject : m_gameObjects)
+        {
+            gameObject->OnDestroy();
+        }
+        m_gameObjects.clear();
+        m_gameObjectsToAdd.clear();
+
+        // Clear all UIObjects from Core and UISystem when switching to game mode
+        if (m_uiSystem)
+        {
+            m_uiSystem->ClearUIObjects();
+        }
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (uiObject)
+            {
+                uiObject->OnDestroy();
+            }
+        }
+        m_uiObjects.clear();
+        m_uiObjectsToAdd.clear();
+        
         // Hide editor window
         m_windowSystem->SetVisible(false);
         
@@ -379,34 +558,55 @@ namespace ENGINE
         // Setup OpenGL context for game window
         SetupOpenGLContext(m_gameWindowSystem);
         
-        // CRITICAL: Reload the active scene to ensure completely fresh start
-        // This recreates all GameObjects with original transforms and resets all scene state
-        // ReloadActiveScene() will start the scene if the engine is already started
-        ReloadActiveScene();
-        
-        // Find and set the scene's camera as active camera
-        GameObjectPtr sceneCamera = nullptr;
-        if (m_activeScene && m_activeScene->IsActive())
+        // CRITICAL: Fully reload the active scene from scratch
+        // This ensures completely fresh start with no connection to editor state
+        // Ensure GameObjects are cleared before Reload() (safety check)
+        if (!m_gameObjects.empty() || !m_gameObjectsToAdd.empty())
         {
-            const auto& gameObjects = m_activeScene->GetGameObjects();
-            for (const auto& gameObject : gameObjects)
+            std::cout << "Warning: GameObjects not fully cleared before Reload() in SwitchToGameMode()" << std::endl;
+            for (auto& gameObject : m_gameObjects)
             {
-                if (gameObject->IsAlive() && gameObject->HasComponent<CameraComponent>())
-                {
-                    sceneCamera = gameObject;
-                    m_renderSystem->SetActiveCamera(gameObject);
-                    std::cout << "Set scene camera as active camera for game mode" << std::endl;
-                    break;
-                }
+                gameObject->OnDestroy();
             }
-            if (!sceneCamera)
+            m_gameObjects.clear();
+            m_gameObjectsToAdd.clear();
+        }
+        
+        // Reload() will cleanup and re-setup the scene, recreating all GameObjects and UIObjects
+        if (m_activeScene)
+        {
+            m_activeScene->Reload();
+            // Start the scene if engine is already started
+            if (m_started)
             {
-                std::cerr << "Warning: No camera found in scene for game mode!" << std::endl;
+                m_activeScene->Start();
+                // Process pending GameObjects after scene setup
+                ProcessPendingGameObjects();
+                // Note: UIObjects will be loaded after UISystem is initialized below
             }
+            std::cout << "Game mode: Scene reloaded, GameObjects count: " << m_gameObjects.size() << std::endl;
         }
         else
         {
             std::cerr << "Warning: No active scene when switching to game mode!" << std::endl;
+        }
+        
+        // Find and set the scene's camera as active camera
+        // GameObjects are managed by Core, so search in m_gameObjects
+        GameObjectPtr sceneCamera = nullptr;
+        for (const auto& gameObject : m_gameObjects)
+        {
+            if (gameObject->IsAlive() && gameObject->HasComponent<CameraComponent>())
+            {
+                sceneCamera = gameObject;
+                m_renderSystem->SetActiveCamera(gameObject);
+                std::cout << "Set scene camera as active camera for game mode" << std::endl;
+                break;
+            }
+        }
+        if (!sceneCamera)
+        {
+            std::cerr << "Warning: No camera found in scene for game mode!" << std::endl;
         }
         
         // Recreate render systems for game window context
@@ -451,17 +651,10 @@ namespace ENGINE
         }
         m_uiSystem->Initialize(weak_from_this());
         
-        // Create UI elements for the active scene in game context
-        if (m_activeScene && m_activeScene->IsActive())
-        {
-            // Try to cast to SimpleTestScene and clear/reset buttons
-            auto simpleScene = std::dynamic_pointer_cast<SimpleTestScene>(m_activeScene);
-            if (simpleScene)
-            {
-                simpleScene->ClearGUIButtons();
-                simpleScene->CreateGUIButtons();
-            }
-        }
+        // Load UIObjects from scene into UISystem (after UISystem is initialized)
+        // This must happen after UISystem is initialized so UIObjects can be added
+        LoadUIObjectsFromScene();
+        ProcessPendingUIObjects();
         
         // Update camera aspect ratio for game window
         if (sceneCamera)
@@ -556,11 +749,29 @@ namespace ENGINE
     {
         std::cout << "Switching back to editor mode..." << std::endl;
         
-        // Clear UI buttons before cleanup to ensure fresh state on next game run
+        // CRITICAL: Reset quit flag FIRST to prevent main loop from exiting
+        // This must happen before any cleanup that might trigger events
+        if (m_inputManager)
+        {
+            m_inputManager->SetQuit(false);
+        }
+        
+        // Clear UIObjects before cleanup to ensure fresh state on next game run
         if (m_uiSystem && m_uiSystem->IsInitialized())
         {
-            m_uiSystem->ClearButtons();
+            m_uiSystem->ClearUIObjects();
         }
+        
+        // Clear UIObjects from Core
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (uiObject)
+            {
+                uiObject->OnDestroy();
+            }
+        }
+        m_uiObjects.clear();
+        m_uiObjectsToAdd.clear();
         
         // Clean up UI system resources created in game context
         // This ensures fonts and textures are properly cleaned up
@@ -570,22 +781,44 @@ namespace ENGINE
             m_uiSystem->Cleanup();
         }
         
-        // CRITICAL: Reload the scene to restore original GameObject state (transforms, etc.)
-        // This ensures the editor shows the scene in its original state, not the modified game state
-        ReloadActiveScene();
+        // Clear all GameObjects from Core when returning to editor mode
+        // This ensures clean state for editor preview
+        for (auto& gameObject : m_gameObjects)
+        {
+            gameObject->OnDestroy();
+        }
+        m_gameObjects.clear();
+        m_gameObjectsToAdd.clear();
         
-        // Destroy game window and its context
+        // Destroy game window and its context FIRST
+        // This ensures proper separation and prevents any lingering game window events
         if (m_gameWindowSystem)
         {
-            // Make sure we're not using the game window context anymore
+            // CRITICAL: Cleanup context-specific OpenGL resources before destroying the context
+            // This prevents memory leaks when the context is destroyed
+            // Post-processing system resources (framebuffers, textures) are context-specific
+            // We need to make the game context current to cleanup resources properly
+            if (m_postProcessingSystem && m_postProcessingSystem->IsInitialized())
+            {
+                std::cout << "Cleaning up PostProcessingSystem resources before destroying game context..." << std::endl;
+                // Make game context current to cleanup OpenGL resources
+                SDL_GL_MakeCurrent(m_gameWindowSystem->GetWindow(), m_gameWindowSystem->GetGLContext());
+                m_postProcessingSystem->Cleanup();
+            }
+            
+            // Now make sure we're not using the game window context anymore
             SDL_GL_MakeCurrent(nullptr, nullptr);
+            
+            // Reset the should close flag before destroying
+            m_gameWindowSystem->SetShouldClose(false);
             
             // Destroy the game window (this will also destroy its OpenGL context)
             m_gameWindowSystem.reset();
-            std::cout << "Game window destroyed" << std::endl;
+            std::cout << "Game window destroyed and context released" << std::endl;
         }
         
         // Setup OpenGL context for editor window (uses helper method)
+        // This must happen after game window is destroyed
         SetupOpenGLContext(m_windowSystem);
         
         int editorWidth = m_windowSystem->GetWidth();
@@ -609,7 +842,8 @@ namespace ENGINE
             int defaultSceneViewWidth = 800;
             int defaultSceneViewHeight = 600;
             m_renderSystem->ResizeRenderTexture(defaultSceneViewWidth, defaultSceneViewHeight);
-            m_postProcessingSystem->Resize(defaultSceneViewWidth, defaultSceneViewHeight);
+            // Don't resize post-processing system here - it will be resized when post-processing preview is enabled
+            // This avoids unnecessary texture recreations when preview is disabled
             std::cout << "Created default render texture (" << defaultSceneViewWidth << "x" << defaultSceneViewHeight << ") - will be resized by EditorSystem" << std::endl;
         }
         
@@ -629,7 +863,49 @@ namespace ENGINE
             std::cerr << "ERROR: Render texture is invalid after resize!" << std::endl;
         }
         
-        // Show editor window
+        // CRITICAL: Reload the scene to restore original GameObject state (transforms, etc.)
+        // This ensures the editor shows the scene in its original state, not the modified game state
+        // Ensure GameObjects are cleared before Reload() (safety check)
+        if (!m_gameObjects.empty() || !m_gameObjectsToAdd.empty())
+        {
+            std::cout << "Warning: GameObjects not fully cleared before Reload() in SwitchToEditorMode()" << std::endl;
+            for (auto& gameObject : m_gameObjects)
+            {
+                gameObject->OnDestroy();
+            }
+            m_gameObjects.clear();
+            m_gameObjectsToAdd.clear();
+        }
+        
+        // Reinitialize UISystem for editor context (if not already initialized or if it was cleaned up)
+        if (!m_uiSystem->IsInitialized())
+        {
+            m_uiSystem->Initialize(weak_from_this());
+        }
+        
+        // Reload() will cleanup and re-setup the scene, recreating all GameObjects and UIObjects
+        if (m_activeScene)
+        {
+            m_activeScene->Reload();
+            // Start the scene if engine is already started (for preview)
+            if (m_started)
+            {
+                m_activeScene->Start();
+                // Process pending GameObjects after scene setup
+                ProcessPendingGameObjects();
+                // Load UIObjects from scene into UISystem
+                LoadUIObjectsFromScene();
+                // Process pending UIObjects
+                ProcessPendingUIObjects();
+            }
+            std::cout << "Editor mode: Scene reloaded, GameObjects count: " << m_gameObjects.size() << ", UIObjects count: " << m_uiObjects.size() << std::endl;
+        }
+        else
+        {
+            std::cerr << "Warning: No active scene when switching to editor mode!" << std::endl;
+        }
+        
+        // Show editor window and ensure it's visible and focused
         m_windowSystem->SetVisible(true);
         
         // Switch back to editor mode
@@ -639,16 +915,18 @@ namespace ENGINE
             m_editorSystem->SetEditorMode(true);
         }
         
-        // Reset quit flag and input state - we're returning to editor, not quitting
+        // Reset all input state to clear any stale mouse/keyboard state
+        // This ensures clean input state when returning to editor
         if (m_inputManager)
         {
-            m_inputManager->SetQuit(false);
-            // Reset all input state to clear any stale mouse/keyboard state
             m_inputManager->ResetAllState();
         }
-        m_running = true;  // Keep running in editor
         
-        std::cout << "Returned to editor mode - Editor window restored, scene reloaded" << std::endl;
+        // CRITICAL: Ensure we keep running in editor mode
+        // The main loop should continue, not exit
+        m_running = true;
+        
+        std::cout << "Returned to editor mode - Editor window restored and visible, scene reloaded" << std::endl;
     }
 
     void Core::ProcessEvents()
@@ -739,9 +1017,16 @@ namespace ENGINE
         
         if (currentWidth != prevWidth || currentHeight != prevHeight)
         {
-            // Resize render textures
-            m_renderSystem->ResizeRenderTexture(currentWidth, currentHeight);
-            m_postProcessingSystem->Resize(currentWidth, currentHeight);
+            // In editor mode, render textures are managed by EditorSystem (scene view size)
+            // In game mode, resize render textures to window size
+            if (!m_editorMode)
+            {
+                // Resize render textures to window size (game mode)
+                m_renderSystem->ResizeRenderTexture(currentWidth, currentHeight);
+                m_postProcessingSystem->Resize(currentWidth, currentHeight);
+            }
+            // In editor mode, EditorSystem will handle resizing render textures to scene view size
+            // We don't resize here to avoid unnecessary recreations
             
             prevWidth = currentWidth;
             prevHeight = currentHeight;
@@ -752,60 +1037,15 @@ namespace ENGINE
     {
         if (!m_running) return;
 
-        // Update editor system if in editor mode
-        if (m_editorMode && m_editorSystem)
+        // Update logic is now handled by UpdateEditorMode() and UpdateGameMode()
+        // This method is kept for backwards compatibility but delegates to mode-specific methods
+        if (m_editorMode)
         {
-            m_editorSystem->Update(deltaTime);
+            UpdateEditorMode();
         }
-
-        // Only update game logic when NOT in editor mode
-        // In editor mode, scenes are loaded and visible but not updating
-        if (!m_editorMode)
+        else
         {
-            // Update active scene if available
-            if (m_activeScene && m_activeScene->IsActive())
-            {
-                // Skip game logic updates when paused, but always update UI
-                if (!m_paused)
-                {
-                    m_activeScene->Update(deltaTime);
-                }
-                else
-                {
-                    // When paused, only update UI-related scene methods
-                    // This allows pause menus and UI interactions to work while paused
-                    m_activeScene->UpdateUI(deltaTime);
-                }
-            }
-            else
-            {
-                // Legacy: Add pending game objects
-                for (auto& gameObject : m_gameObjectsToAdd)
-                {
-                    m_gameObjects.push_back(gameObject);
-                    if (m_started)
-                    {
-                        gameObject->Start();
-                    }
-                }
-                m_gameObjectsToAdd.clear();
-
-                // Skip game logic updates when paused
-                if (!m_paused)
-                {
-                    // Update all alive game objects
-                    for (auto& gameObject : m_gameObjects)
-                    {
-                        if (gameObject->IsAlive())
-                        {
-                            gameObject->Update(deltaTime);
-                        }
-                    }
-                }
-
-                // Remove dead game objects
-                RemoveDeadGameObjects();
-            }
+            UpdateGameMode();
         }
     }
 
@@ -862,17 +1102,71 @@ namespace ENGINE
             // The m_useManualMatrices flag (set by SetViewMatrix/SetProjectionMatrix) will
             // prevent UpdateCameraMatrices() from overwriting our editor camera matrices
             // even if DrawEntities() finds a camera GameObject
-            if (m_activeScene && m_activeScene->IsActive())
-            {
-                m_renderSystem->DrawEntities(m_activeScene->GetGameObjects());
-            }
-            else
-            {
-                m_renderSystem->DrawEntities(m_gameObjects);
-            }
+            // GameObjects are managed by Core, so use m_gameObjects directly
+            m_renderSystem->DrawEntities(m_gameObjects);
             
             // Step 3: End scene rendering
             m_renderSystem->EndSceneRender();
+
+            // Step 3.5: Apply post-processing preview if enabled
+            if (m_editorSystem->IsViewPostProcessingEnabled() && m_postProcessingSystem && m_postProcessingSystem->IsEnabled())
+            {
+                // Get scene view dimensions
+                int sceneViewWidth, sceneViewHeight;
+                m_editorSystem->GetSceneViewSize(sceneViewWidth, sceneViewHeight);
+                
+                if (sceneViewWidth > 0 && sceneViewHeight > 0)
+                {
+                    // Get or create post-processed render texture
+                    auto postProcessedTexture = m_editorSystem->GetPostProcessedTexture();
+                    
+                    // Check if we need to create or resize
+                    bool needsCreate = !postProcessedTexture || !postProcessedTexture->IsValid();
+                    bool needsResize = !needsCreate && 
+                                     (postProcessedTexture->GetWidth() != sceneViewWidth ||
+                                      postProcessedTexture->GetHeight() != sceneViewHeight);
+                    
+                    if (needsCreate)
+                    {
+                        // Create new render texture
+                        postProcessedTexture = std::make_shared<RenderTexture>();
+                        if (!postProcessedTexture->Create(sceneViewWidth, sceneViewHeight))
+                        {
+                            std::cerr << "Core: Failed to create post-processed render texture!" << std::endl;
+                        }
+                        // Store it back in EditorSystem
+                        m_editorSystem->SetPostProcessedTexture(postProcessedTexture);
+                    }
+                    else if (needsResize)
+                    {
+                        // Resize existing render texture (only when dimensions actually change)
+                        postProcessedTexture->Resize(sceneViewWidth, sceneViewHeight);
+                    }
+                    // If neither create nor resize is needed, texture is already correct size
+                    
+                    // Resize post-processing system to match scene view dimensions
+                    // Resize() now checks internally if dimensions changed, so this is safe to call
+                    if (m_postProcessingSystem->IsInitialized())
+                    {
+                        m_postProcessingSystem->Resize(sceneViewWidth, sceneViewHeight);
+                    }
+                    else
+                    {
+                        m_postProcessingSystem->Initialize(sceneViewWidth, sceneViewHeight);
+                    }
+                    
+                    // Apply post-processing to the post-processed texture
+                    auto renderTexture = m_renderSystem->GetRenderTexture();
+                    if (renderTexture && renderTexture->IsValid() && postProcessedTexture && postProcessedTexture->IsValid())
+                    {
+                        auto colorTexture = renderTexture->GetColorTexture();
+                        if (colorTexture && colorTexture->id() != 0)
+                        {
+                            m_postProcessingSystem->ApplyBloom(colorTexture, postProcessedTexture);
+                        }
+                    }
+                }
+            }
 
             // Step 4: Clear default framebuffer and render editor UI
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -908,16 +1202,8 @@ namespace ENGINE
             }
             
             // Step 2: Draw all game objects to render texture
-            // Use active scene's game objects if available, otherwise use legacy storage
-            if (m_activeScene && m_activeScene->IsActive())
-            {
-                m_renderSystem->DrawEntities(m_activeScene->GetGameObjects());
-            }
-            else
-            {
-                std::cerr << "WARNING: No active scene in game mode!" << std::endl;
-                m_renderSystem->DrawEntities(m_gameObjects);
-            }
+            // GameObjects are managed by Core, so use m_gameObjects directly
+            m_renderSystem->DrawEntities(m_gameObjects);
             
             // Step 3: End scene rendering
             m_renderSystem->EndSceneRender();
@@ -1018,13 +1304,7 @@ namespace ENGINE
 
     GameObjectPtr Core::CreateGameObject()
     {
-        // Delegate to active scene if available
-        if (m_activeScene && m_activeScene->IsActive())
-        {
-            return m_activeScene->CreateGameObject();
-        }
-        
-        // Legacy: Create directly in Core
+        // Create GameObject and add it to Core
         auto gameObject = std::make_shared<GameObject>(weak_from_this());
         AddGameObject(gameObject);
         return gameObject;
@@ -1032,59 +1312,170 @@ namespace ENGINE
 
     void Core::AddGameObject(GameObjectPtr gameObject)
     {
-        // Delegate to active scene if available
-        if (m_activeScene && m_activeScene->IsActive())
-        {
-            m_activeScene->AddGameObject(gameObject);
-            return;
-        }
-        
-        // Legacy: Add to Core's storage
+        // Add GameObject to Core's pending list
+        // It will be moved to m_gameObjects and started in ProcessPendingGameObjects()
         m_gameObjectsToAdd.push_back(gameObject);
     }
 
     void Core::RemoveGameObject(GameObjectPtr gameObject)
     {
-        // Delegate to active scene if available
-        if (m_activeScene && m_activeScene->IsActive())
-        {
-            m_activeScene->RemoveGameObject(gameObject);
-            return;
-        }
-        
-        // Legacy: Remove from Core's storage
+        // Mark GameObject as dead - it will be removed in RemoveDeadGameObjects()
         gameObject->Kill();
     }
 
     void Core::RemoveDeadGameObjects()
     {
-        // Only needed for legacy storage
-        if (!m_activeScene || !m_activeScene->IsActive())
-        {
-            m_gameObjects.erase(
-                std::remove_if(m_gameObjects.begin(), m_gameObjects.end(),
-                    [](const GameObjectPtr& gameObject) {
-                        return !gameObject->IsAlive();
-                    }),
-                m_gameObjects.end()
-            );
-        }
+        // Remove dead GameObjects from Core's storage
+        m_gameObjects.erase(
+            std::remove_if(m_gameObjects.begin(), m_gameObjects.end(),
+                [](const GameObjectPtr& gameObject) {
+                    return !gameObject->IsAlive();
+                }),
+            m_gameObjects.end()
+        );
     }
 
     const std::vector<GameObjectPtr>& Core::GetGameObjects() const
     {
-        // Return active scene's game objects if available
-        if (m_activeScene && m_activeScene->IsActive())
-        {
-            return m_activeScene->GetGameObjects();
-        }
-        
-        // Legacy: Return Core's storage
+        // Return Core's GameObjects (scenes add GameObjects to Core)
         return m_gameObjects;
+    }
+
+    UIObjectPtr Core::CreateUIObject()
+    {
+        // Create UIObject and add it to Core
+        auto uiObject = std::make_shared<UIObject>(weak_from_this());
+        AddUIObject(uiObject);
+        return uiObject;
+    }
+
+    void Core::AddUIObject(UIObjectPtr uiObject)
+    {
+        // Add UIObject to Core's pending list
+        // It will be moved to m_uiObjects and started in ProcessPendingUIObjects()
+        m_uiObjectsToAdd.push_back(uiObject);
+    }
+
+    void Core::RemoveUIObject(UIObjectPtr uiObject)
+    {
+        // Mark UIObject as dead - it will be removed in RemoveDeadUIObjects()
+        if (uiObject)
+        {
+            uiObject->Kill();
+        }
+    }
+
+    void Core::RemoveDeadUIObjects()
+    {
+        // Remove dead UIObjects from Core's storage
+        m_uiObjects.erase(
+            std::remove_if(m_uiObjects.begin(), m_uiObjects.end(),
+                [](const UIObjectPtr& uiObject) {
+                    return !uiObject || !uiObject->IsAlive();
+                }),
+            m_uiObjects.end()
+        );
+    }
+
+    const std::vector<UIObjectPtr>& Core::GetUIObjects() const
+    {
+        // Return Core's UIObjects (loaded from Scene into UISystem)
+        return m_uiObjects;
+    }
+
+    void Core::ProcessPendingUIObjects()
+    {
+        // Move UIObjects from m_uiObjectsToAdd to m_uiObjects
+        // Check for duplicates to prevent adding the same UIObject twice
+        for (auto& uiObject : m_uiObjectsToAdd)
+        {
+            // Check if this UIObject is already in m_uiObjects
+            bool alreadyExists = false;
+            for (const auto& existing : m_uiObjects)
+            {
+                if (existing.get() == uiObject.get())
+                {
+                    alreadyExists = true;
+                    std::cout << "Warning: Attempted to add duplicate UIObject to Core" << std::endl;
+                    break;
+                }
+            }
+            
+            if (!alreadyExists)
+            {
+                m_uiObjects.push_back(uiObject);
+            }
+        }
+        m_uiObjectsToAdd.clear();
+
+        // Start all newly added UI objects
+        // Start() is safe to call multiple times (checks m_started internally)
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (uiObject)
+            {
+                uiObject->Start();
+            }
+        }
+    }
+
+    void Core::LoadUIObjectsFromScene()
+    {
+        // Load UIObjects from active scene into UISystem
+        if (!m_activeScene || !m_uiSystem)
+        {
+            return;
+        }
+
+        // Clear existing UIObjects from UISystem
+        m_uiSystem->ClearUIObjects();
+        
+        // Clear existing UIObjects from Core (to avoid duplicates when reloading)
+        m_uiObjects.clear();
+        m_uiObjectsToAdd.clear();
+
+        // Get UIObjects from scene
+        const auto& sceneUIObjects = m_activeScene->GetUIObjects();
+
+        // Add UIObjects to Core and UISystem
+        for (auto& uiObject : sceneUIObjects)
+        {
+            if (uiObject && uiObject->IsAlive())
+            {
+                // Add to Core's UIObjects (for tracking)
+                m_uiObjects.push_back(uiObject);
+                // Add to UISystem (for rendering/updating)
+                m_uiSystem->AddUIObject(uiObject);
+            }
+        }
     }
 
     void Core::SetActiveScene(ScenePtr scene)
     {
+        // Clear all GameObjects from Core when switching scenes
+        // This ensures clean state for the new scene
+        for (auto& gameObject : m_gameObjects)
+        {
+            gameObject->OnDestroy();
+        }
+        m_gameObjects.clear();
+        m_gameObjectsToAdd.clear();
+
+        // Clear all UIObjects from Core and UISystem when switching scenes
+        if (m_uiSystem)
+        {
+            m_uiSystem->ClearUIObjects();
+        }
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (uiObject)
+            {
+                uiObject->OnDestroy();
+            }
+        }
+        m_uiObjects.clear();
+        m_uiObjectsToAdd.clear();
+
         // Cleanup previous scene if it exists
         if (m_activeScene)
         {
@@ -1098,15 +1489,24 @@ namespace ENGINE
             
             // Setup the scene only if resources are already loaded (engine initialized)
             // Otherwise, Setup() will be called in Start() after initialization
+            // Setup() will create GameObjects and add them to Core via AddGameObject()
+            // Setup() will also create UIObjects in the scene
             if (m_initialized)
             {
                 m_activeScene->Setup();  // Setup the scene
             }
             
             // Start the scene if engine is already started
+            // This will process m_gameObjectsToAdd and move them to m_gameObjects
             if (m_started)
             {
                 m_activeScene->Start();
+                // Process pending GameObjects after scene setup
+                ProcessPendingGameObjects();
+                // Load UIObjects from scene into UISystem
+                LoadUIObjectsFromScene();
+                // Process pending UIObjects
+                ProcessPendingUIObjects();
             }
         }
     }
