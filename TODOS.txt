@@ -37,10 +37,11 @@ TODOS:
 . ui shown in editor
 . is it possible to switch back to loading resources before initialising window
 . proper scene switching support so that scene can be changed in editor through scene option in editor menubar, for now the active scene in the game should be whatever scene is open in the editor
-.component editor functionality
+.component editor functionality, tranform rotation proper
 .posprocessing options
 .IMGUI uncessary files clearup
 . ui component editor support, font size adjusting fixed
+. full program shutdown order correct
 
 NOTES:
 

@@ -145,7 +145,7 @@ namespace ENGINE
     {
         if (!m_editorMode)
         {
-            // Unlock mouse when not in editor mode
+            // Unlock mouse and reset camera control when not in editor mode
             auto core = m_core.lock();
             if (core)
             {
@@ -155,12 +155,28 @@ namespace ENGINE
                     inputManager->SetMouseLock(false);
                 }
             }
+            m_cameraControlActive = false;
             return;
         }
 
         // Only handle camera controls in GameObjects mode
         if (m_hierarchyMode == HierarchyMode::UIObjects)
         {
+            // Reset camera control state when in UIObjects mode
+            if (m_cameraControlActive)
+            {
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto inputManager = core->GetInputManager();
+                    if (inputManager)
+                    {
+                        inputManager->SetMouseLock(false);
+                    }
+                }
+                m_cameraControlActive = false;
+            }
+            
             // Update UIObjects (they handle their own input and transform syncing)
             auto core = m_core.lock();
             if (core)
@@ -217,18 +233,19 @@ namespace ENGINE
         m_justStartedRightClick = m_rightMouseDown && !m_wasRightMouseDown;
         
         // Handle mouse lock/unlock for camera control
-        // Lock and hide mouse when right-clicking on scene view
-        bool shouldLockMouse = m_sceneViewHovered && m_rightMouseDown;
-        bool wasLockingMouse = m_wasSceneViewHovered && m_wasRightMouseDown;
+        // Lock mouse when right-clicking on scene view, keep locked until right mouse is released
+        // This allows camera rotation to continue even when mouse leaves the scene view window
+        bool shouldStartCameraControl = m_sceneViewHovered && m_rightMouseDown && !m_cameraControlActive;
         
         m_justLockedMouse = false;
-        if (shouldLockMouse && !wasLockingMouse)
+        if (shouldStartCameraControl)
         {
-            // Just started right-clicking - lock the mouse
+            // Just started right-clicking on scene view - start camera control session and lock the mouse
             // When SDL_SetRelativeMouseMode is enabled, SDL may generate a mouse motion event
             // based on the current mouse position relative to the window center. This causes
             // the camera to jump if the mouse is not at the center when right-clicked.
             // We'll ignore mouse deltas for a few frames after locking to prevent this.
+            m_cameraControlActive = true;
             inputManager->SetMouseLock(true);
             m_justLockedMouse = true;
             m_framesSinceMouseLock = 0;  // Reset frame counter
@@ -237,15 +254,17 @@ namespace ENGINE
             m_mouseDeltaX = 0.0f;
             m_mouseDeltaY = 0.0f;
         }
-        else if (!shouldLockMouse && wasLockingMouse)
+        else if (!m_rightMouseDown && m_cameraControlActive)
         {
-            // Just released right mouse or mouse left scene view - unlock
+            // Just released right mouse - end camera control session and unlock
+            m_cameraControlActive = false;
             inputManager->SetMouseLock(false);
             m_framesSinceMouseLock = 0;  // Reset when unlocked
         }
-        else if (shouldLockMouse)
+        else if (m_cameraControlActive)
         {
-            // Mouse is locked, increment frame counter
+            // Camera control is active, ensure mouse stays locked and increment frame counter
+            inputManager->SetMouseLock(true);
             m_framesSinceMouseLock++;
         }
         
@@ -253,9 +272,9 @@ namespace ENGINE
         m_wasRightMouseDown = m_rightMouseDown;
         m_wasSceneViewHovered = m_sceneViewHovered;
         
-        // Only get mouse motion when scene view is hovered and right mouse is down
-        // Note: m_sceneViewHovered is from previous frame, but that's okay for continuous input
-        if (m_sceneViewHovered && m_rightMouseDown)
+        // Get mouse motion when camera control is active (even if mouse left scene view)
+        // This allows camera rotation to continue when mouse reaches window edge or leaves
+        if (m_cameraControlActive)
         {
             // Ignore mouse deltas for the first 2-3 frames after right-click starts or mouse is locked
             // This prevents the camera from jumping when right-click is first pressed or when
@@ -290,7 +309,7 @@ namespace ENGINE
             m_mouseDeltaY = 0.0f;
         }
 
-        // Get keyboard state (only when scene view is hovered and right mouse is down)
+        // Get keyboard state (when camera control is active, even if mouse left scene view)
         bool wPressed = false;
         bool aPressed = false;
         bool sPressed = false;
@@ -298,7 +317,7 @@ namespace ENGINE
         bool qPressed = false;
         bool ePressed = false;
 
-        if (m_sceneViewHovered && m_rightMouseDown)
+        if (m_cameraControlActive)
         {
             // Try InputManager first
             wPressed = inputManager->GetKeyDown("W");
@@ -319,9 +338,9 @@ namespace ENGINE
             if (!ePressed) ePressed = keyboardState[SDL_SCANCODE_E] != 0;
         }
 
-        // Update editor camera (only when scene view is hovered and right mouse is down)
+        // Update editor camera (when camera control is active, even if mouse left scene view)
         // Camera movement and rotation only work when right mouse button is held
-        if (m_sceneViewHovered && m_rightMouseDown)
+        if (m_cameraControlActive)
         {
             m_editorCamera->Update(deltaTime, m_rightMouseDown, m_mouseDeltaX, m_mouseDeltaY,
                                     wPressed, aPressed, sPressed, dPressed, qPressed, ePressed);

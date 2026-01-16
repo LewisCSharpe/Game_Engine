@@ -957,9 +957,17 @@ namespace ENGINE
                 // ImGui_ImplSDL2_ProcessEvent will return true if ImGui wants to capture the event
                 bool imguiHandled = ImGui_ImplSDL2_ProcessEvent(&event);
                 
-                // Always process window events and quit events in InputManager
+                // Always process mouse motion events when relative mouse mode is active
+                // This ensures camera rotation continues even when mouse reaches window edge
+                // SDL_SetRelativeMouseMode should warp the mouse, but we need to process all motion events
+                bool isRelativeMouseMode = SDL_GetRelativeMouseMode() == SDL_TRUE;
+                bool shouldAlwaysProcess = (event.type == SDL_MOUSEMOTION && isRelativeMouseMode) ||
+                                          event.type == SDL_WINDOWEVENT || 
+                                          event.type == SDL_QUIT;
+                
+                // Always process window events, quit events, and mouse motion when locked
                 // For other events, only process if ImGui didn't handle them
-                if (!imguiHandled || event.type == SDL_WINDOWEVENT || event.type == SDL_QUIT)
+                if (!imguiHandled || shouldAlwaysProcess)
                 {
                     // Process in InputManager for non-ImGui input (like camera controls)
                     if (m_inputManager)

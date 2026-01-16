@@ -107,6 +107,7 @@ namespace ENGINE
         bool m_wasRightMouseDown = false;  // Track previous frame to detect button release
         bool m_justStartedRightClick = false;  // Track if right-click just started this frame
         bool m_justLockedMouse = false;  // Track if mouse was just locked this frame
+        bool m_cameraControlActive = false;  // Track if camera control session is active (stays true until right mouse released)
         int m_framesSinceMouseLock = 0;  // Count frames since mouse was locked (ignore first 1-2 frames)
         float m_mouseDeltaX = 0.0f;
         float m_mouseDeltaY = 0.0f;

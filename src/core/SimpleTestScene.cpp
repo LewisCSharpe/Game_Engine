@@ -156,6 +156,16 @@ namespace ENGINE
         auto render = curuthersObject->AddComponent<RenderComponent>();
         render->SetModel("models/curuthers/curuthers.obj"); 
         render->SetTexture("textures/curuthers/Whiskers_diffuse.png");
+
+        auto moai = CreateGameObject();
+        transform = moai->AddComponent<TransformComponent>();
+        transform->SetPosition(glm::vec3(-5.0f, 0.0f, 0.0f));
+        transform->SetScale(glm::vec3(0.5f));
+        transform->SetRotation(glm::vec3(0.0f));
+
+        render = moai->AddComponent<RenderComponent>();
+        render->SetModel("models/moai/moai.obj");
+        render->SetTexture("textures/moaiMat.png");
     }
 
     void SimpleTestScene::Update(float deltaTime)
