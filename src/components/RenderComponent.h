@@ -42,6 +42,8 @@ namespace ENGINE
         std::shared_ptr<Texture> GetTexture() const { return m_texture; }
         std::shared_ptr<Shader> GetShader() const { return m_shader; }
         std::string GetShaderName() { return m_shaderName; }
+        const std::string& GetModelPath() const { return m_modelPath; }
+        const std::string& GetTexturePath() const { return m_texturePath; }
 
     private:
         std::shared_ptr<Model> m_model;

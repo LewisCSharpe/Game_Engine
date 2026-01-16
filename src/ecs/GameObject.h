@@ -42,6 +42,10 @@ namespace ENGINE
         void Kill();
         bool IsAlive() const { return m_alive; }
 
+        // Name management
+        const std::string& GetName() const { return m_name; }
+        void SetName(const std::string& name) { m_name = name; }
+
         // Core access
         std::shared_ptr<Core> GetCore() const { return m_core.lock(); }
         CoreWeakPtr GetWeakCore() const { return m_core; }
@@ -51,6 +55,7 @@ namespace ENGINE
         std::weak_ptr<Core> m_core;
         bool m_alive = true;
         bool m_started = false;
+        std::string m_name;
     };
 
     // Template implementations for GameObject

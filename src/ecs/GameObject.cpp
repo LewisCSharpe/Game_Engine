@@ -1,9 +1,17 @@
 #include "GameObject.h"
+#include <sstream>
 
 namespace ENGINE
 {
+    static int s_gameObjectCounter = 0;
+
     GameObject::GameObject(CoreWeakPtr core) : m_core(core)
     {
+        // Generate default unique name
+        s_gameObjectCounter++;
+        std::stringstream ss;
+        ss << "GameObject_" << s_gameObjectCounter;
+        m_name = ss.str();
     }
 
     GameObject::~GameObject()

@@ -59,9 +59,9 @@ namespace ENGINE
         bool IsActive() const { return m_active; }
         void SetActive(bool active) { m_active = active; }
         bool IsSetup() const { return m_setup; }
+        void MarkSetupComplete() { m_setup = true; }  // Made public for SceneSerializer
         
     protected:
-        void MarkSetupComplete() { m_setup = true; }
 
     protected:
         std::weak_ptr<Core> m_core;

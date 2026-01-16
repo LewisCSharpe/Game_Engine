@@ -118,5 +118,12 @@ namespace ENGINE
         
         // UIObjects rendering
         std::shared_ptr<RenderTexture> m_uiRenderTexture;  // Render texture for UIObjects in editor view
+
+        // Scene file management
+        std::string m_currentSceneFilePath;  // Path to currently loaded scene file
+        bool m_showOpenSceneDialog = false;
+        bool m_showSaveSceneDialog = false;
+        bool m_showSaveSceneAsDialog = false;
+        char m_fileDialogBuffer[512];
     };
 }

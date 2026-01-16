@@ -43,6 +43,15 @@ TODOS:
 . ui component editor support, font size adjusting fixed
 . full program shutdown order correct
 
+. ui working within editor and game
+. scripts working
+.rotate proper
+. full component support
+. scene edits saving and loading into game
+. clean debugs
+. clean scene serializer
+.creating newobjects
+
 NOTES:
 
 

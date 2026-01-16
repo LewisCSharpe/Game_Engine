@@ -29,6 +29,9 @@ namespace ENGINE
         glm::vec3 GetForward() const { return m_forward; }
         glm::vec3 GetRight() const { return m_right; }
         glm::vec3 GetUp() const { return m_up; }
+        float GetFOV() const { return m_fov; }
+        float GetNearPlane() const { return m_nearPlane; }
+        float GetFarPlane() const { return m_farPlane; }
 
         // Setters
         void SetType(CameraType type) { m_type = type; }

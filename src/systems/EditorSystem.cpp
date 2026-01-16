@@ -7,9 +7,13 @@
 #include "UIButtonComponent.h"
 #include "RenderComponent.h"
 #include "CameraComponent.h"
+#include "ScriptComponent.h"
 #include "RenderTexture.h"
 #include "PostProcessingSystem.h"
 #include "UISystem.h"
+#include "SceneSerializer.h"
+#include "EditorScene.h"
+#include "SceneManager.h"
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <imgui_impl_opengl3.h>
@@ -18,6 +22,7 @@
 #include <typeinfo>
 #include <sstream>
 #include <iomanip>
+#include <filesystem>
 
 namespace ENGINE
 {
@@ -411,6 +416,104 @@ namespace ENGINE
 
         ImGui::End();
 
+        // Handle file dialogs
+        if (m_showOpenSceneDialog)
+        {
+            ImGui::OpenPopup("Open Scene");
+            m_showOpenSceneDialog = false;
+        }
+        if (ImGui::BeginPopupModal("Open Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::InputText("Scene File Path", m_fileDialogBuffer, sizeof(m_fileDialogBuffer));
+            if (ImGui::Button("Open"))
+            {
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto scene = SceneSerializer::DeserializeScene(m_fileDialogBuffer, core->GetWeakCore());
+                    if (scene)
+                    {
+                        core->SetActiveScene(scene);
+                        m_currentSceneFilePath = m_fileDialogBuffer;
+                        std::cout << "Scene opened: " << m_fileDialogBuffer << std::endl;
+                    }
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel"))
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        if (m_showSaveSceneDialog)
+        {
+            ImGui::OpenPopup("Save Scene");
+            m_showSaveSceneDialog = false;
+        }
+        if (ImGui::BeginPopupModal("Save Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::InputText("Scene File Path", m_fileDialogBuffer, sizeof(m_fileDialogBuffer));
+            if (ImGui::Button("Save"))
+            {
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto scene = core->GetActiveScene();
+                    if (scene)
+                    {
+                        if (SceneSerializer::SerializeScene(scene, m_fileDialogBuffer))
+                        {
+                            m_currentSceneFilePath = m_fileDialogBuffer;
+                            std::cout << "Scene saved: " << m_fileDialogBuffer << std::endl;
+                        }
+                    }
+                }
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel"))
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        if (m_showSaveSceneAsDialog)
+        {
+            ImGui::OpenPopup("Save Scene As");
+            m_showSaveSceneAsDialog = false;
+        }
+        if (ImGui::BeginPopupModal("Save Scene As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::InputText("Scene File Path", m_fileDialogBuffer, sizeof(m_fileDialogBuffer));
+            if (ImGui::Button("Save"))
+            {
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto scene = core->GetActiveScene();
+                    if (scene)
+                    {
+                        if (SceneSerializer::SerializeScene(scene, m_fileDialogBuffer))
+                        {
+                            m_currentSceneFilePath = m_fileDialogBuffer;
+                            std::cout << "Scene saved as: " << m_fileDialogBuffer << std::endl;
+                        }
+                    }
+                }
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel"))
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
         // Render ImGui
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -424,18 +527,55 @@ namespace ENGINE
             // (This will help us verify the menu bar is actually being drawn)
             if (ImGui::BeginMenu("File"))
             {
-                // Placeholder menu items
                 if (ImGui::MenuItem("New Scene"))
                 {
-                    // TODO: Implement
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        // Create empty EditorScene
+                        auto newScene = std::make_shared<EditorScene>(core->GetWeakCore(), "");
+                        core->SetActiveScene(newScene);
+                        newScene->Setup();  // Setup will be empty for new scene
+                        m_currentSceneFilePath = "";
+                        std::cout << "New Scene created" << std::endl;
+                    }
                 }
                 if (ImGui::MenuItem("Open Scene"))
                 {
-                    // TODO: Implement
+                    m_showOpenSceneDialog = true;
+                    strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
+                    m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
                 }
                 if (ImGui::MenuItem("Save Scene"))
                 {
-                    // TODO: Implement
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        auto scene = core->GetActiveScene();
+                        if (scene)
+                        {
+                            if (m_currentSceneFilePath.empty())
+                            {
+                                m_showSaveSceneDialog = true;
+                                strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
+                                m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                            }
+                            else
+                            {
+                                // Save to current filepath
+                                if (SceneSerializer::SerializeScene(scene, m_currentSceneFilePath))
+                                {
+                                    std::cout << "Scene saved: " << m_currentSceneFilePath << std::endl;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (ImGui::MenuItem("Save Scene As"))
+                {
+                    m_showSaveSceneAsDialog = true;
+                    strncpy_s(m_fileDialogBuffer, m_currentSceneFilePath.empty() ? "assets/scenes/" : m_currentSceneFilePath.c_str(), sizeof(m_fileDialogBuffer) - 1);
+                    m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Exit"))
@@ -540,11 +680,8 @@ namespace ENGINE
                             continue;
                         }
 
-                        // Create a label for the GameObject
-                        // For now, use a simple ID-based name
-                        std::stringstream ss;
-                        ss << "GameObject " << std::hex << gameObject.get();
-                        std::string label = ss.str();
+                        // Use GameObject name
+                        std::string label = gameObject->GetName();
 
                         // Check if this GameObject is selected
                         bool isSelected = (m_selectedGameObject.get() == gameObject.get());
@@ -553,6 +690,24 @@ namespace ENGINE
                         {
                             m_selectedGameObject = gameObject;
                             m_selectedUIObject.reset();
+                        }
+                    }
+
+                    // Add "Create GameObject" button at bottom
+                    ImGui::Separator();
+                    if (ImGui::Button("Create GameObject", ImVec2(-1, 0)))
+                    {
+                        auto core = m_core.lock();
+                        if (core)
+                        {
+                            auto scene = core->GetActiveScene();
+                            if (scene)
+                            {
+                                auto newGameObject = scene->CreateGameObject();
+                                // Name will be auto-generated in GameObject constructor
+                                m_selectedGameObject = newGameObject;
+                                m_selectedUIObject.reset();
+                            }
                         }
                     }
                 }
@@ -891,33 +1046,6 @@ namespace ENGINE
         }
     }
 
-    void EditorSystem::RenderInspector()
-    {
-        if (m_hierarchyMode == HierarchyMode::GameObjects)
-        {
-            if (m_selectedGameObject)
-            {
-                // Render component list
-                RenderComponentList(m_selectedGameObject);
-            }
-            else
-            {
-                ImGui::Text("No GameObject selected");
-            }
-        }
-        else // UIObjects mode
-        {
-            if (m_selectedUIObject)
-            {
-                // Render UI component list
-                RenderUIComponentList(m_selectedUIObject);
-            }
-            else
-            {
-                ImGui::Text("No UIObject selected");
-            }
-        }
-    }
 
     void EditorSystem::RenderTransformInspector(std::shared_ptr<TransformComponent> transform)
     {
@@ -947,6 +1075,45 @@ namespace ENGINE
         // Scale (read-only for now, but can be added)
         glm::vec3 scale = transform->GetScale();
         ImGui::Text("Scale: %.2f, %.2f, %.2f", scale.x, scale.y, scale.z);
+    }
+
+    void EditorSystem::RenderInspector()
+    {
+        if (m_hierarchyMode == HierarchyMode::GameObjects)
+        {
+            if (m_selectedGameObject)
+            {
+                // Name editing at top
+                ImGui::Text("Name:");
+                char nameBuffer[256];
+                strncpy_s(nameBuffer, m_selectedGameObject->GetName().c_str(), sizeof(nameBuffer) - 1);
+                nameBuffer[sizeof(nameBuffer) - 1] = '\0';
+                if (ImGui::InputText("##GameObjectName", nameBuffer, sizeof(nameBuffer)))
+                {
+                    m_selectedGameObject->SetName(std::string(nameBuffer));
+                }
+                ImGui::Separator();
+
+                // Render component list
+                RenderComponentList(m_selectedGameObject);
+            }
+            else
+            {
+                ImGui::Text("No GameObject selected");
+            }
+        }
+        else // UIObjects mode
+        {
+            if (m_selectedUIObject)
+            {
+                // Render UI component list
+                RenderUIComponentList(m_selectedUIObject);
+            }
+            else
+            {
+                ImGui::Text("No UIObject selected");
+            }
+        }
     }
 
     void EditorSystem::RenderComponentList(GameObjectPtr gameObject)
@@ -989,6 +1156,23 @@ namespace ENGINE
             {
                 ImGui::Text("Camera Component");
                 // Display-only for now
+            }
+        }
+
+        // Script Component
+        auto script = gameObject->GetComponent<ScriptComponent>();
+        if (script)
+        {
+            if (ImGui::CollapsingHeader("Script Component"))
+            {
+                ImGui::Text("Script Type:");
+                char scriptTypeBuffer[256];
+                strncpy_s(scriptTypeBuffer, script->GetScriptTypeName().c_str(), sizeof(scriptTypeBuffer) - 1);
+                scriptTypeBuffer[sizeof(scriptTypeBuffer) - 1] = '\0';
+                if (ImGui::InputText("##ScriptType", scriptTypeBuffer, sizeof(scriptTypeBuffer)))
+                {
+                    script->SetScriptTypeName(std::string(scriptTypeBuffer));
+                }
             }
         }
 

@@ -99,6 +99,7 @@ namespace ENGINE
         std::shared_ptr<InputManager> GetInputManager() { return m_inputManager; }
         std::shared_ptr<EditorSystem> GetEditorSystem() { return m_editorSystem; }
         std::shared_ptr<SceneManager> GetSceneManager() { return m_sceneManager; }
+        std::weak_ptr<Core> GetWeakCore() { return std::weak_ptr<Core>(shared_from_this()); }
 
     private:
         Core(const std::string& windowTitle, int width, int height, const std::string& resourcePath);

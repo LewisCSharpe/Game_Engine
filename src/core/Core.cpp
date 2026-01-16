@@ -4,6 +4,7 @@
 #include "Scene.h"
 #include "SceneManager.h"
 #include "SimpleTestScene.h"
+#include "EditorScene.h"
 #include "ResourceLoader.h"
 #include "ResourceManager.h"
 #include "WindowSystem.h"
@@ -122,10 +123,24 @@ namespace ENGINE
         std::cout << "\n=== Registering and Loading Initial Scene ===" << std::endl;
         if (m_sceneManager)
         {
-            // Register SimpleTestScene
-            m_sceneManager->RegisterScene<SimpleTestScene>("SimpleTestScene");
-            // Load the initial scene
-            m_sceneManager->LoadScene("SimpleTestScene");
+            if (m_editorMode)
+            {
+                // In editor mode, load EditorScene from file
+                auto editorScene = std::make_shared<EditorScene>(weak_from_this(), "assets/scenes/SimpleTestScene.scene");
+                // Set as active scene directly (before Setup so it can add GameObjects)
+                SetActiveScene(editorScene);
+                editorScene->Setup();
+                // Start the scene
+                editorScene->Start();
+                ProcessPendingGameObjects();
+                std::cout << "Core::Initialize: After ProcessPendingGameObjects(), GameObjects count: " << m_gameObjects.size() << std::endl;
+            }
+            else
+            {
+                // In game mode, use SimpleTestScene
+                m_sceneManager->RegisterScene<SimpleTestScene>("SimpleTestScene");
+                m_sceneManager->LoadScene("SimpleTestScene");
+            }
         }
 
         m_initialized = true;
@@ -177,6 +192,9 @@ namespace ENGINE
 
     void Core::ProcessPendingGameObjects()
     {
+        size_t pendingCount = m_gameObjectsToAdd.size();
+        std::cout << "Core::ProcessPendingGameObjects: Processing " << pendingCount << " pending GameObjects" << std::endl;
+        
         // Move GameObjects from m_gameObjectsToAdd to m_gameObjects
         // Check for duplicates to prevent adding the same GameObject twice
         for (auto& gameObject : m_gameObjectsToAdd)
@@ -196,6 +214,7 @@ namespace ENGINE
             if (!alreadyExists)
             {
                 m_gameObjects.push_back(gameObject);
+                std::cout << "Core::ProcessPendingGameObjects: Added GameObject '" << gameObject->GetName() << "'" << std::endl;
             }
         }
         m_gameObjectsToAdd.clear();
@@ -206,6 +225,8 @@ namespace ENGINE
         {
             gameObject->Start();
         }
+        
+        std::cout << "Core::ProcessPendingGameObjects: Total GameObjects now: " << m_gameObjects.size() << std::endl;
     }
 
     void Core::Run()

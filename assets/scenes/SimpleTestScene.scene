@@ -1,0 +1,105 @@
+{
+  "version": "1.0",
+  "gameObjects": [
+    {
+      "name": "Camera",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 15],
+          "rotation": [0, -90, 0],
+          "scale": [1, 1, 1]
+        },
+        "CameraComponent": {
+          "fov": 50.0,
+          "near": 0.1,
+          "far": 100.0
+        }
+      }
+    },
+    {
+      "name": "LavaCube",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [3, 3, 3]
+        },
+        "RenderComponent": {
+          "model": "models/cube/CubePrimitive.obj",
+          "texture": "",
+          "shader": "Lava"
+        },
+        "ShaderUniformComponent": {
+          "shaderName": "Lava"
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
+        }
+      }
+    },
+    {
+      "name": "Curuthers",
+      "components": {
+        "TransformComponent": {
+          "position": [5, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.5, 0.5, 0.5]
+        },
+        "RenderComponent": {
+          "model": "models/curuthers/curuthers.obj",
+          "texture": "textures/curuthers/Whiskers_diffuse.png",
+          "shader": ""
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
+        }
+      }
+    },
+    {
+      "name": "Moai",
+      "components": {
+        "TransformComponent": {
+          "position": [-5, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.5, 0.5, 0.5]
+        },
+        "RenderComponent": {
+          "model": "models/moai/moai.obj",
+          "texture": "textures/moaiMat.png",
+          "shader": ""
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
+        }
+      }
+    }
+  ],
+  "uiObjects": [
+    {
+      "name": "UIObject",
+      "components": {
+        "UITransformComponent": {
+          "position": [20, 20],
+          "size": [120, 40]
+        },
+        "UIButtonComponent": {
+          "text": "Pause",
+          "fontSize": 0
+        }
+      }
+    },
+    {
+      "name": "UIObject",
+      "components": {
+        "UITransformComponent": {
+          "position": [1180, 20],
+          "size": [100, 40]
+        },
+        "UIButtonComponent": {
+          "text": "Exit",
+          "fontSize": 0
+        }
+      }
+    }
+  ]
+}
