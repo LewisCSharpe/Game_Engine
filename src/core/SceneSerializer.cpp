@@ -77,7 +77,6 @@ namespace ENGINE
         file << "}\n";
 
         file.close();
-        std::cout << "SceneSerializer: Successfully saved scene to " << filepath << std::endl;
         return true;
     }
 
@@ -92,7 +91,6 @@ namespace ENGINE
             return nullptr;
         }
 
-        std::cout << "SceneSerializer: Successfully loaded scene from " << filepath << std::endl;
         return scene;
     }
 
@@ -122,14 +120,12 @@ namespace ENGINE
             return false;
         }
 
-        std::cout << "SceneSerializer: Parsing scene file (" << json.length() << " bytes)" << std::endl;
         if (!ParseScene(json, scene, scene->GetWeakCore()))
         {
             std::cerr << "SceneSerializer: Failed to parse scene file" << std::endl;
             return false;
         }
 
-        std::cout << "SceneSerializer: Successfully populated scene from file" << std::endl;
         return true;
     }
 
@@ -333,8 +329,6 @@ namespace ENGINE
 
     bool SceneSerializer::ParseScene(const std::string& json, ScenePtr scene, CoreWeakPtr core)
     {
-        std::cout << "SceneSerializer::ParseScene: Starting to parse scene JSON..." << std::endl;
-        
         // Simple JSON parsing - extract gameObjects array
         size_t gameObjectsStart = json.find("\"gameObjects\":");
         if (gameObjectsStart == std::string::npos)
@@ -342,8 +336,6 @@ namespace ENGINE
             std::cerr << "SceneSerializer: Could not find gameObjects array" << std::endl;
             return false;
         }
-        
-        std::cout << "SceneSerializer::ParseScene: Found gameObjects array at position " << gameObjectsStart << std::endl;
 
         // Find the array start
         size_t arrayStart = json.find('[', gameObjectsStart);
@@ -424,7 +416,6 @@ namespace ENGINE
         // Create GameObject
         auto gameObject = scene->CreateGameObject();
         gameObject->SetName(name);
-        std::cout << "SceneSerializer: Created GameObject '" << name << "' (ptr: " << gameObject.get() << ")" << std::endl;
 
         // Find components object
         size_t componentsStart = jsonObj.find("\"components\":");
@@ -449,10 +440,6 @@ namespace ENGINE
         std::string currentKey;
         bool inKey = false;
         size_t keyStart = 0;
-        
-        std::cout << "SceneSerializer: Starting component extraction for GameObject '" << name << "'" << std::endl;
-        std::cout << "SceneSerializer: compObjStart = " << compObjStart << ", JSON length = " << jsonObj.length() << std::endl;
-        //std::cout << "SceneSerializer: Components JSON substring: " << jsonObj.substr(compObjStart, std::min(200UL, jsonObj.length() - compObjStart)) << std::endl;
 
         for (size_t i = compObjStart + 1; i < jsonObj.length(); i++)
         {
@@ -472,7 +459,6 @@ namespace ENGINE
                     // End of a key
                     currentKey = jsonObj.substr(keyStart, i - keyStart);
                     inKey = false;
-                    std::cout << "SceneSerializer: Found component key: '" << currentKey << "'" << std::endl;
                 }
             }
             else if (c == '{')
@@ -482,7 +468,6 @@ namespace ENGINE
                 {
                     // Start of component value object
                     compStart = i;
-                    std::cout << "SceneSerializer: Component '" << currentKey << "' starts at position " << i << std::endl;
                 }
             }
             else if (c == '}')
@@ -493,7 +478,6 @@ namespace ENGINE
                     // End of component value object
                     std::string compJson = jsonObj.substr(compStart, i - compStart + 1);
                     components.push_back({currentKey, compJson});
-                    std::cout << "SceneSerializer: Extracted component '" << currentKey << "' (JSON length: " << compJson.length() << ")" << std::endl;
                     currentKey.clear();
                 }
                 else if (depth == 0)
@@ -505,12 +489,9 @@ namespace ENGINE
         }
 
         // Create components
-        std::cout << "SceneSerializer: Found " << components.size() << " components for GameObject '" << name << "'" << std::endl;
         for (const auto& [compType, compJson] : components)
         {
-            std::cout << "SceneSerializer: Parsing component '" << compType << "' for GameObject '" << name << "'" << std::endl;
             ParseComponent(compType, compJson, gameObject);
-            std::cout << "SceneSerializer: Added " << compType << " to GameObject '" << name << "'" << std::endl;
         }
 
         return true;
@@ -518,48 +499,101 @@ namespace ENGINE
 
     bool SceneSerializer::ParseUIObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core)
     {
-        // Create UIObject
+        // Create UIObject first (constructor generates unique default name)
         auto uiObject = scene->CreateUIObject();
+        
+        // Extract name from JSON
+        std::string name = ExtractStringValue(jsonObj, "name");
+        
+        // If name is empty or generic, try to generate a unique name from button text
+        if (name.empty() || name == "UIObject")
+        {
+            // Try to extract button text to create a unique name
+            size_t buttonStart = jsonObj.find("\"UIButtonComponent\":");
+            if (buttonStart != std::string::npos)
+            {
+                std::string buttonText = ExtractStringValue(jsonObj.substr(buttonStart), "text");
+                if (!buttonText.empty())
+                {
+                    name = buttonText + "Button";
+                }
+                // If no button text found, keep the auto-generated name from constructor
+            }
+            // If name is still empty or "UIObject", keep the auto-generated name
+        }
+        
+        // Set the name (either from JSON or generated from button text)
+        if (!name.empty() && name != "UIObject")
+        {
+            uiObject->SetName(name);
+        }
 
         // Find components object
         size_t componentsStart = jsonObj.find("\"components\":");
-        if (componentsStart == std::string::npos) return false;
+        if (componentsStart == std::string::npos)
+        {
+            std::cerr << "SceneSerializer: Could not find 'components' key in UIObject JSON" << std::endl;
+            return false;
+        }
 
         size_t compObjStart = jsonObj.find('{', componentsStart);
-        if (compObjStart == std::string::npos) return false;
+        if (compObjStart == std::string::npos)
+        {
+            std::cerr << "SceneSerializer: Could not find components object start '{' in UIObject JSON" << std::endl;
+            return false;
+        }
 
         // Parse each component (similar to GameObject)
+        // We start inside the components object (after the opening {), so depth = 1
         std::vector<std::pair<std::string, std::string>> components;
-        int depth = 0;
-        size_t compStart = compObjStart + 1;
+        int depth = 1;
+        size_t compStart = 0;
         std::string currentKey;
+        bool inKey = false;
+        size_t keyStart = 0;
 
         for (size_t i = compObjStart + 1; i < jsonObj.length(); i++)
         {
-            if (jsonObj[i] == '"' && depth == 1)
+            char c = jsonObj[i];
+            
+            if (c == '"' && depth == 1)
             {
-                size_t keyEnd = jsonObj.find('"', i + 1);
-                if (keyEnd != std::string::npos)
+                // Check if this is the start of a key (not inside a string value)
+                if (!inKey)
                 {
-                    currentKey = jsonObj.substr(i + 1, keyEnd - i - 1);
-                    i = keyEnd;
+                    // Start of a key
+                    keyStart = i + 1;
+                    inKey = true;
+                }
+                else
+                {
+                    // End of a key
+                    currentKey = jsonObj.substr(keyStart, i - keyStart);
+                    inKey = false;
                 }
             }
-            else if (jsonObj[i] == '{')
+            else if (c == '{')
             {
-                if (depth == 1) compStart = i;
                 depth++;
+                if (depth == 2)
+                {
+                    // Start of component value object
+                    compStart = i;
+                }
             }
-            else if (jsonObj[i] == '}')
+            else if (c == '}')
             {
                 depth--;
                 if (depth == 1)
                 {
+                    // End of component value object
                     std::string compJson = jsonObj.substr(compStart, i - compStart + 1);
                     components.push_back({currentKey, compJson});
+                    currentKey.clear();
                 }
                 else if (depth == 0)
                 {
+                    // End of components object
                     break;
                 }
             }
@@ -576,15 +610,16 @@ namespace ENGINE
 
     void SceneSerializer::ParseComponent(const std::string& componentType, const std::string& componentJson, GameObjectPtr gameObject)
     {
-        std::cout << "SceneSerializer::ParseComponent: Parsing '" << componentType << "' (JSON length: " << componentJson.length() << ")" << std::endl;
-        
         if (componentType == "TransformComponent")
         {
             auto transform = gameObject->AddComponent<TransformComponent>();
             // Extract array values directly from JSON
-            glm::vec3 pos = ParseVec3(ExtractArrayValue(componentJson, "position"));
-            glm::vec3 rot = ParseVec3(ExtractArrayValue(componentJson, "rotation"));
-            glm::vec3 scale = ParseVec3(ExtractArrayValue(componentJson, "scale"));
+            std::string posStr = ExtractArrayValue(componentJson, "position");
+            std::string rotStr = ExtractArrayValue(componentJson, "rotation");
+            std::string scaleStr = ExtractArrayValue(componentJson, "scale");
+            glm::vec3 pos = ParseVec3(posStr);
+            glm::vec3 rot = ParseVec3(rotStr);
+            glm::vec3 scale = ParseVec3(scaleStr);
             transform->SetPosition(pos);
             transform->SetRotation(rot);
             transform->SetScale(scale);
@@ -595,16 +630,13 @@ namespace ENGINE
             std::string model = ExtractStringValue(componentJson, "model");
             std::string texture = ExtractStringValue(componentJson, "texture");
             std::string shader = ExtractStringValue(componentJson, "shader");
-            std::cout << "SceneSerializer: RenderComponent - model: '" << model << "', texture: '" << texture << "', shader: '" << shader << "'" << std::endl;
             if (!model.empty())
             {
                 render->SetModel(model);
-                std::cout << "SceneSerializer: RenderComponent - SetModel called for '" << model << "'" << std::endl;
             }
             if (!texture.empty())
             {
                 render->SetTexture(texture);
-                std::cout << "SceneSerializer: RenderComponent - SetTexture called for '" << texture << "'" << std::endl;
             }
             if (!shader.empty())
             {
@@ -725,8 +757,9 @@ namespace ENGINE
     glm::vec3 SceneSerializer::ParseVec3(const std::string& json)
     {
         glm::vec3 result(0.0f);
-        // Find array pattern [x, y, z]
-        std::regex vec3Regex(R"(\[([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\])");
+        // Find array pattern [x, y, z] with optional whitespace
+        // Allow spaces: [ -5, 0, 0 ] or [-5,0,0] or [ -5,0,0 ]
+        std::regex vec3Regex(R"(\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\])");
         std::smatch match;
         if (std::regex_search(json, match, vec3Regex))
         {
@@ -734,18 +767,27 @@ namespace ENGINE
             result.y = std::stof(match[2].str());
             result.z = std::stof(match[3].str());
         }
+        else
+        {
+            std::cerr << "SceneSerializer::ParseVec3: Failed to parse vec3 from: " << json << std::endl;
+        }
         return result;
     }
 
     glm::vec2 SceneSerializer::ParseVec2(const std::string& json)
     {
         glm::vec2 result(0.0f);
-        std::regex vec2Regex(R"(\[([-\d.]+),\s*([-\d.]+)\])");
+        // Allow optional whitespace: [ x, y ] or [x,y] or [ x,y ]
+        std::regex vec2Regex(R"(\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\])");
         std::smatch match;
         if (std::regex_search(json, match, vec2Regex))
         {
             result.x = std::stof(match[1].str());
             result.y = std::stof(match[2].str());
+        }
+        else
+        {
+            std::cerr << "SceneSerializer::ParseVec2: Failed to parse vec2 from: " << json << std::endl;
         }
         return result;
     }
@@ -753,7 +795,8 @@ namespace ENGINE
     glm::vec4 SceneSerializer::ParseVec4(const std::string& json)
     {
         glm::vec4 result(0.0f);
-        std::regex vec4Regex(R"(\[([-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\])");
+        // Allow optional whitespace: [ x, y, z, w ] or [x,y,z,w] or [ x,y,z,w ]
+        std::regex vec4Regex(R"(\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\])");
         std::smatch match;
         if (std::regex_search(json, match, vec4Regex))
         {
@@ -761,6 +804,10 @@ namespace ENGINE
             result.y = std::stof(match[2].str());
             result.z = std::stof(match[3].str());
             result.w = std::stof(match[4].str());
+        }
+        else
+        {
+            std::cerr << "SceneSerializer::ParseVec4: Failed to parse vec4 from: " << json << std::endl;
         }
         return result;
     }

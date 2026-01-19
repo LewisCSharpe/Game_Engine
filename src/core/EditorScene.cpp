@@ -3,6 +3,9 @@
 #include "Core.h"
 #include "RenderSystem.h"
 #include "CameraComponent.h"
+#include "UITransformComponent.h"
+#include "UIButtonComponent.h"
+#include "WindowSystem.h"
 #include <iostream>
 
 namespace ENGINE
@@ -46,9 +49,16 @@ namespace ENGINE
             
             // Note: GameObjects are added to m_gameObjectsToAdd and will be processed
             // by ProcessPendingGameObjects() which is called after Setup() in Core::Initialize()
-            // The camera will be set in SwitchToGameMode() when switching to game mode
+            // UIObjects need to be registered with UISystem after scene setup
             std::cout << "EditorScene: Scene populated from file. GameObjects will be processed after Setup()." << std::endl;
             std::cout << "EditorScene: Loaded " << GetUIObjects().size() << " UIObjects" << std::endl;
+            
+            // Register UIObjects with UISystem
+            if (core)
+            {
+                core->LoadUIObjectsFromScene();
+                std::cout << "EditorScene: Registered UIObjects with UISystem" << std::endl;
+            }
         }
         else
         {
@@ -102,5 +112,85 @@ namespace ENGINE
 
         MarkSetupComplete();
         std::cout << "EditorScene loaded successfully" << std::endl;
+    }
+
+    void EditorScene::Update(float deltaTime)
+    {
+        // Call base scene update
+        Scene::Update(deltaTime);
+
+        // Update exit button position (bottom-right) based on current window size
+        // This ensures the button stays in the correct position when window is resized
+        auto exitButtonObject = FindUIObjectByButtonText("Exit");
+        if (exitButtonObject)
+        {
+            auto transform = exitButtonObject->GetComponent<UITransformComponent>();
+            auto core = GetCore();
+            if (transform && core)
+            {
+                auto windowSystem = core->GetWindowSystem();
+                if (windowSystem)
+                {
+                    float padding = 20.0f;
+                    int screenWidth = windowSystem->GetWidth();
+                    glm::vec2 buttonSize = transform->GetSize();
+                    transform->SetPosition(glm::vec2(
+                        screenWidth - buttonSize.x - padding,
+                        padding
+                    ));
+                }
+            }
+        }
+    }
+
+    void EditorScene::UpdateUI(float deltaTime)
+    {
+        // Update pause button text based on pause state
+        // This is called even when the game is paused
+        auto pauseButtonObject = FindUIObjectByButtonText("Pause");
+        if (!pauseButtonObject)
+        {
+            pauseButtonObject = FindUIObjectByButtonText("Paused");
+        }
+        
+        if (pauseButtonObject)
+        {
+            auto buttonComponent = pauseButtonObject->GetComponent<UIButtonComponent>();
+            auto core = GetCore();
+            if (buttonComponent && core)
+            {
+                if (core->IsPaused())
+                {
+                    buttonComponent->SetText("Paused");
+                }
+                else
+                {
+                    buttonComponent->SetText("Pause");
+                }
+            }
+        }
+    }
+
+    UIObjectPtr EditorScene::FindUIObjectByButtonText(const std::string& text)
+    {
+        const auto& uiObjects = GetUIObjects();
+        for (auto& uiObject : uiObjects)
+        {
+            if (!uiObject || !uiObject->IsAlive())
+            {
+                continue;
+            }
+            
+            auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+            if (buttonComponent)
+            {
+                std::string buttonText = buttonComponent->GetText();
+                if (buttonText == text || (text == "Pause" && (buttonText == "Pause" || buttonText == "Paused")))
+                {
+                    return uiObject;
+                }
+            }
+        }
+        return nullptr;
     }
 }

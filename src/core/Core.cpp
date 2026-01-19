@@ -133,7 +133,6 @@ namespace ENGINE
                 // Start the scene
                 editorScene->Start();
                 ProcessPendingGameObjects();
-                std::cout << "Core::Initialize: After ProcessPendingGameObjects(), GameObjects count: " << m_gameObjects.size() << std::endl;
             }
             else
             {
@@ -192,9 +191,6 @@ namespace ENGINE
 
     void Core::ProcessPendingGameObjects()
     {
-        size_t pendingCount = m_gameObjectsToAdd.size();
-        std::cout << "Core::ProcessPendingGameObjects: Processing " << pendingCount << " pending GameObjects" << std::endl;
-        
         // Move GameObjects from m_gameObjectsToAdd to m_gameObjects
         // Check for duplicates to prevent adding the same GameObject twice
         for (auto& gameObject : m_gameObjectsToAdd)
@@ -206,7 +202,7 @@ namespace ENGINE
                 if (existing.get() == gameObject.get())
                 {
                     alreadyExists = true;
-                    std::cout << "Warning: Attempted to add duplicate GameObject to Core" << std::endl;
+                    std::cerr << "Warning: Attempted to add duplicate GameObject to Core" << std::endl;
                     break;
                 }
             }
@@ -214,7 +210,6 @@ namespace ENGINE
             if (!alreadyExists)
             {
                 m_gameObjects.push_back(gameObject);
-                std::cout << "Core::ProcessPendingGameObjects: Added GameObject '" << gameObject->GetName() << "'" << std::endl;
             }
         }
         m_gameObjectsToAdd.clear();
@@ -225,8 +220,6 @@ namespace ENGINE
         {
             gameObject->Start();
         }
-        
-        std::cout << "Core::ProcessPendingGameObjects: Total GameObjects now: " << m_gameObjects.size() << std::endl;
     }
 
     void Core::Run()
@@ -365,8 +358,7 @@ namespace ENGINE
 
     void Core::UpdateEditorMode()
     {
-        // In editor mode, only update editor system
-        // Scene is loaded and visible but not updating (preview mode)
+        // In editor mode, update editor system
         if (m_editorSystem)
         {
             m_editorSystem->Update(m_deltaTime);
@@ -374,6 +366,15 @@ namespace ENGINE
         
         // Process pending GameObjects (in case scene was just loaded)
         ProcessPendingGameObjects();
+        
+        // Update scene UI (for UIObject positioning and text updates)
+        // This allows UIObjects to update their positions when window resizes
+        if (m_activeScene && m_activeScene->IsActive())
+        {
+            m_activeScene->UpdateUI(m_deltaTime);
+            // Also call Update() for UIObject positioning (like exit button)
+            m_activeScene->Update(m_deltaTime);
+        }
     }
 
     void Core::UpdateGameMode()

@@ -46,11 +46,16 @@ namespace ENGINE
         std::shared_ptr<Core> GetCore() const { return m_core.lock(); }
         CoreWeakPtr GetWeakCore() const { return m_core; }
 
+        // Name access
+        const std::string& GetName() const { return m_name; }
+        void SetName(const std::string& name) { m_name = name; }
+
     private:
         std::unordered_map<ComponentTypeId, ComponentPtr> m_components;
         std::weak_ptr<Core> m_core;
         bool m_alive = true;
         bool m_started = false;
+        std::string m_name;
     };
 
     // Template implementations for UIObject

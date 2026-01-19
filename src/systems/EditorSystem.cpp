@@ -722,10 +722,8 @@ namespace ENGINE
                             continue;
                         }
 
-                        // Create a label for the UIObject
-                        std::stringstream ss;
-                        ss << "UIObject " << std::hex << uiObject.get();
-                        std::string label = ss.str();
+                        // Use UIObject name
+                        std::string label = uiObject->GetName();
 
                         // Check if this UIObject is selected
                         bool isSelected = (m_selectedUIObject.get() == uiObject.get());
@@ -734,6 +732,24 @@ namespace ENGINE
                         {
                             m_selectedUIObject = uiObject;
                             m_selectedGameObject.reset();
+                        }
+                    }
+                    
+                    // Add "Create UIObject" button at bottom
+                    ImGui::Separator();
+                    if (ImGui::Button("Create UIObject", ImVec2(-1, 0)))
+                    {
+                        auto core = m_core.lock();
+                        if (core)
+                        {
+                            auto scene = core->GetActiveScene();
+                            if (scene)
+                            {
+                                auto newUIObject = scene->CreateUIObject();
+                                // Name will be auto-generated in UIObject constructor
+                                m_selectedUIObject = newUIObject;
+                                m_selectedGameObject.reset();
+                            }
                         }
                     }
                 }

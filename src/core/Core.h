@@ -100,6 +100,9 @@ namespace ENGINE
         std::shared_ptr<EditorSystem> GetEditorSystem() { return m_editorSystem; }
         std::shared_ptr<SceneManager> GetSceneManager() { return m_sceneManager; }
         std::weak_ptr<Core> GetWeakCore() { return std::weak_ptr<Core>(shared_from_this()); }
+        
+        // Helper methods for UIObject management
+        void LoadUIObjectsFromScene();
 
     private:
         Core(const std::string& windowTitle, int width, int height, const std::string& resourcePath);
@@ -119,7 +122,6 @@ namespace ENGINE
         
         // Helper methods for UIObject management
         void ProcessPendingUIObjects();
-        void LoadUIObjectsFromScene();
         
         // Helper methods for context switching
         void SetupOpenGLContext(std::shared_ptr<WindowSystem> windowSystem);

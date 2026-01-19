@@ -1,9 +1,15 @@
 #include "UIObject.h"
+#include <sstream>
 
 namespace ENGINE
 {
     UIObject::UIObject(CoreWeakPtr core) : m_core(core)
     {
+        static int s_uiObjectCounter = 0; // Static counter for unique IDs
+        s_uiObjectCounter++;
+        std::stringstream ss;
+        ss << "UIObject_" << s_uiObjectCounter;
+        m_name = ss.str();
     }
 
     UIObject::~UIObject()

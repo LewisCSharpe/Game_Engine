@@ -15,6 +15,8 @@ namespace ENGINE
         virtual ~EditorScene() = default;
 
         virtual void Setup() override;
+        virtual void Update(float deltaTime) override;
+        virtual void UpdateUI(float deltaTime) override;
 
         // Scene file management
         const std::string& GetSceneFilePath() const { return m_sceneFilePath; }
@@ -22,5 +24,8 @@ namespace ENGINE
 
     private:
         std::string m_sceneFilePath;
+        
+        // Helper to find UIObject by button text
+        UIObjectPtr FindUIObjectByButtonText(const std::string& text);
     };
 }
