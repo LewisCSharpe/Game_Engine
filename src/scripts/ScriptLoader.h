@@ -95,6 +95,12 @@ namespace ENGINE
          */
         bool RegisterScriptsFromDLL(DLLHandle handle, const std::string& dllPath);
 
+        /**
+         * @brief Register Engine API functions in a loaded DLL
+         * DLLs must export a function: void RegisterEngineAPI(const EngineAPIFunctions*)
+         */
+        void RegisterEngineAPIInDLL(DLLHandle handle);
+
         std::unordered_map<std::string, LoadedDLL> m_loadedDLLs;
     };
 }

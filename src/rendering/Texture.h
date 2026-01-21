@@ -32,6 +32,7 @@ namespace ENGINE
 		void load(const std::string& _path);
 		void SetColor(const glm::vec4& _color);
 		void UploadData(const unsigned char* data, int width, int height);
+		void ClearData();  // Clear pixel data after upload to save memory (for fonts)
 
 		GLuint id();
 

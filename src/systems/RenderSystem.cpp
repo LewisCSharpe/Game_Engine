@@ -175,6 +175,16 @@ namespace ENGINE
         auto uniformComp = gameObject->GetComponent<ShaderUniformComponent>();
 
         if (!renderComp || !transformComp) return;
+        
+        // Skip editor-only render components if not in editor mode
+        if (renderComp->IsEditorOnly())
+        {
+            auto core = gameObject->GetCore();
+            if (core && !core->IsEditorMode())
+            {
+                return;  // Don't render editor-only components in game mode
+            }
+        }
 
         auto model = renderComp->GetModel();
         auto texture = renderComp->GetTexture();

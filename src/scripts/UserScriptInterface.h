@@ -31,6 +31,7 @@
 
 #include "Script.h"
 #include "ScriptRegistry.h"
+#include "EngineAPI.h"
 #include <memory>
 #include <functional>
 #include <vector>
@@ -43,7 +44,7 @@ namespace ENGINE
 }
 
 // Global registration system for user scripts
-// This allows scripts to auto-register themselves without hardcoding in RegisterScripts.cpp
+// This allows scripts to auto-register themselves without hardcoding in assets/scripts/ScriptBuilding/RegisterScripts.cpp
 namespace UserScriptRegistration
 {
     // Type for a registration function
@@ -66,7 +67,6 @@ namespace UserScriptRegistration
             registry->RegisterScript(name, []() {
                 return std::make_shared<ScriptType>();
             });
-            std::cout << "  - Registered '" << name << "'" << std::endl;
         }
     }
 }

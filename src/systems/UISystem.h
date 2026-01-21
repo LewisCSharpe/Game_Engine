@@ -15,6 +15,7 @@ namespace ENGINE
     class Shader;
     class TextRenderer;
     class Font;
+    class UITextComponent;
 
     /**
      * @brief UI rendering system for GUI elements
@@ -99,6 +100,12 @@ namespace ENGINE
          * @brief Cleanup resources
          */
         void Cleanup();
+
+        /**
+         * @brief Clean up unused fonts (fonts not currently in use by any component)
+         * Call this periodically or when font sizes change
+         */
+        void CleanupUnusedFonts();
 
     private:
         bool m_initialized;

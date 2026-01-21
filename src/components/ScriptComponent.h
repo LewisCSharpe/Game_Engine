@@ -8,9 +8,10 @@ namespace ENGINE
 {
     class Script;
     class GameObject;
+    class UIObject;
 
     /**
-     * @brief Script component for attaching scripts to GameObjects
+     * @brief Script component for attaching scripts to GameObjects or UIObjects
      * Executes registered scripts by name
      */
     class ScriptComponent : public Component
@@ -28,6 +29,9 @@ namespace ENGINE
         virtual void OnStart() override;
         virtual void OnUpdate(float deltaTime) override;
         virtual void OnDestroy() override;
+
+        // Clear script instance without calling OnDestroy (for DLL unloading)
+        void ClearScriptInstance() { m_scriptInstance.reset(); }
 
     private:
         std::string m_scriptTypeName;

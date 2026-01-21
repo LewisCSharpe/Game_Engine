@@ -6,7 +6,6 @@
 #include <unordered_map>
 #include <vector>
 #include <functional>
-#include <iostream>
 
 namespace ENGINE
 {
@@ -25,9 +24,12 @@ namespace ENGINE
 
         // Register a script type with a factory function
         // The factory function creates a new instance of the script
-        // Note: Made virtual so DLLs can call it through pointers without linking
+        // Made inline so DLLs can use it without linking to the main executable
         using ScriptFactory = std::function<std::shared_ptr<Script>()>;
-        virtual void RegisterScript(const std::string& name, ScriptFactory factory);
+        inline void RegisterScript(const std::string& name, ScriptFactory factory)
+        {
+            m_scriptFactories[name] = factory;
+        }
 
         // Unregister a script type
         // Important: Call this before unloading DLLs to prevent access violations
@@ -44,7 +46,16 @@ namespace ENGINE
 
     private:
         ScriptRegistry() = default;
-        ~ScriptRegistry() = default;
+        ~ScriptRegistry()
+        {
+            // Defensive cleanup: clear all factory functions before destruction
+            // This prevents access violations if DLLs are unloaded before this destructor runs
+            for (auto& pair : m_scriptFactories)
+            {
+                pair.second = nullptr;
+            }
+            m_scriptFactories.clear();
+        }
 
         std::unordered_map<std::string, ScriptFactory> m_scriptFactories;
     };

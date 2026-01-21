@@ -19,6 +19,7 @@ namespace ENGINE
     class ShaderUniformComponent;
     class UITransformComponent;
     class UIButtonComponent;
+    class UITextComponent;
     /**
      * @brief Serializes and deserializes scenes to/from JSON .scene files
      */
@@ -46,6 +47,7 @@ namespace ENGINE
         static std::string WriteShaderUniformComponent(std::shared_ptr<ShaderUniformComponent> uniforms);
         static std::string WriteUITransformComponent(std::shared_ptr<UITransformComponent> transform);
         static std::string WriteUIButtonComponent(std::shared_ptr<UIButtonComponent> button);
+        static std::string WriteUITextComponent(std::shared_ptr<UITextComponent> text);
         static std::string WriteVec3(const glm::vec3& vec);
         static std::string WriteVec2(const glm::vec2& vec);
         static std::string WriteVec4(const glm::vec4& vec);

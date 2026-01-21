@@ -16,6 +16,9 @@
 #include "RenderTexture.h"
 #include "ScriptRegistry.h"
 #include "ScriptLoader.h"
+#include "EngineAPI.h"
+#include "ScriptComponent.h"
+#include "UIButtonComponent.h"
 #include <imgui_impl_sdl2.h>
 #include <GL/glew.h>
 
@@ -66,6 +69,9 @@ namespace ENGINE
     void Core::Initialize()
     {
         if (m_initialized) return;
+
+        // Initialize Engine API first so scripts can use it
+        ENGINE::Engine::Initialize(shared_from_this());
 
         std::cout << "=======================================" << std::endl;
         std::cout << "    ENGINE - Initializing Systems" << std::endl;
@@ -122,31 +128,12 @@ namespace ENGINE
             }
         }
 
-        // Built-in scripts (if any) would be auto-registered via REGISTER_SCRIPT macro
-        // Currently all scripts are loaded dynamically from DLLs
-        std::cout << "\n=== Built-in Scripts ===" << std::endl;
-        auto& scriptRegistry = ScriptRegistry::GetInstance();
-        auto scriptNames = scriptRegistry.GetAllScriptNames();
-        std::cout << "Registered " << scriptNames.size() << " built-in script(s)" << std::endl;
-
         // Load user scripts from DLLs in assets/scripts directory
         // These are compiled separately and can be hot-reloaded during development
-        std::cout << "\n=== Loading User Script DLLs ===" << std::endl;
         auto& scriptLoader = ScriptLoader::GetInstance();
-        // Resolve the scripts path using ResourceManager to handle path resolution correctly
-        // resourceManager is already in scope from line 95
         std::string scriptsRelativePath = m_resourcePath + "/scripts";
         std::string userScriptsPath = resourceManager.ResolvePath(scriptsRelativePath);
-        std::cout << "  Resolved scripts path: " << userScriptsPath << std::endl;
-        int loadedCount = scriptLoader.LoadScriptsFromDirectory(userScriptsPath);
-        
-        // Show all registered scripts (including dynamically loaded ones)
-        scriptNames = scriptRegistry.GetAllScriptNames();
-        std::cout << "\nTotal registered scripts: " << scriptNames.size() << std::endl;
-        for (const auto& name : scriptNames)
-        {
-            std::cout << "  - " << name << std::endl;
-        }
+        scriptLoader.LoadScriptsFromDirectory(userScriptsPath);
 
         // Register and load initial scene through SceneManager
         std::cout << "\n=== Registering and Loading Initial Scene ===" << std::endl;
@@ -446,42 +433,81 @@ namespace ENGINE
 
     void Core::Stop()
     {
-        if (m_running)
+        // Make Stop() idempotent - safe to call multiple times
+        // This is important because RequestExit() sets m_running = false, but Stop() still needs to run
+        if (m_stopped)
         {
-            m_running = false;
+            return;  // Already stopped, nothing to do
+        }
 
-            // Destroy game window if it exists
-            if (m_gameWindowSystem)
+        // Mark as stopped first to prevent re-entry
+        m_stopped = true;
+        m_running = false;
+        
+        // IMPORTANT: Clear all script instances from components BEFORE unloading DLLs
+        // This prevents access violations when components are destroyed after DLLs are unloaded
+        ClearAllScriptInstances();
+        
+        // IMPORTANT: Unload script DLLs BEFORE shutting down Engine API
+        // This ensures ScriptRegistry is cleared before DLLs are unloaded,
+        // preventing access violations when static destructors run
+        ScriptLoader::GetInstance().UnloadAllScriptDLLs();
+        
+        // Shutdown Engine API
+        ENGINE::Engine::Shutdown();
+
+        // Destroy game window if it exists
+        if (m_gameWindowSystem)
+        {
+            SDL_GL_MakeCurrent(nullptr, nullptr);
+            m_gameWindowSystem.reset();
+        }
+
+        // Shutdown editor system before destroying OpenGL context
+        if (m_editorSystem)
+        {
+            m_editorSystem->Shutdown();
+        }
+
+        // Cleanup UIObjects BEFORE scene cleanup (scene cleanup also clears its UIObjects)
+        // This prevents double-cleanup and access violations
+        if (m_uiSystem)
+        {
+            m_uiSystem->ClearUIObjects();
+        }
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (uiObject)
             {
-                SDL_GL_MakeCurrent(nullptr, nullptr);
-                m_gameWindowSystem.reset();
+                uiObject->OnDestroy();
             }
+        }
+        m_uiObjects.clear();
+        m_uiObjectsToAdd.clear();
 
-            // Shutdown editor system before destroying OpenGL context
-            if (m_editorSystem)
-            {
-                m_editorSystem->Shutdown();
-            }
-
-            // Cleanup active scene if available
-            if (m_activeScene)
-            {
-                m_activeScene->Cleanup();
-            }
-
-            // Cleanup all game objects (legacy)
-            for (auto& gameObject : m_gameObjects)
+        // Cleanup all game objects (legacy) BEFORE scene cleanup
+        for (auto& gameObject : m_gameObjects)
+        {
+            if (gameObject)
             {
                 gameObject->OnDestroy();
             }
-            m_gameObjects.clear();
-
-            // Shutdown SDL (only once, when engine stops)
-            SDL_Quit();
-
-            std::cout << "=======================================" << std::endl;
-            std::cout << "Engine stopped" << std::endl;
         }
+        m_gameObjects.clear();
+        m_gameObjectsToAdd.clear();
+
+        // Cleanup active scene AFTER clearing Core's containers
+        // Scene cleanup will clear its own UIObjects container, but we've already cleared Core's references
+        if (m_activeScene)
+        {
+            m_activeScene->Cleanup();
+        }
+
+        // Shutdown SDL (only once, when engine stops)
+        SDL_Quit();
+
+        std::cout << "=======================================" << std::endl;
+        std::cout << "Engine stopped" << std::endl;
     }
 
     void Core::CalculateDeltaTime()
@@ -800,6 +826,19 @@ namespace ENGINE
         {
             std::cout << "Return to editor requested from game mode" << std::endl;
             m_gameWindowSystem->SetShouldClose(true);
+        }
+    }
+
+    void Core::RequestExit()
+    {
+        // Request to exit the application
+        // This sets m_running = false, which will cause the main loop to exit naturally
+        // after the current frame completes. This allows ImGui to finish rendering
+        // before shutdown occurs, preventing access violations.
+        if (m_running)
+        {
+            std::cout << "Exit requested - will exit after current frame completes" << std::endl;
+            m_running = false;
         }
     }
 
@@ -1645,11 +1684,12 @@ namespace ENGINE
 
     void Core::LoadUIObjectsFromScene()
     {
-        // Load UIObjects from active scene into UISystem
         if (!m_activeScene || !m_uiSystem)
         {
             return;
         }
+
+        const auto& sceneUIObjects = m_activeScene->GetUIObjects();
 
         // Clear existing UIObjects from UISystem
         m_uiSystem->ClearUIObjects();
@@ -1658,17 +1698,29 @@ namespace ENGINE
         m_uiObjects.clear();
         m_uiObjectsToAdd.clear();
 
-        // Get UIObjects from scene
-        const auto& sceneUIObjects = m_activeScene->GetUIObjects();
-
         // Add UIObjects to Core and UISystem
         for (auto& uiObject : sceneUIObjects)
         {
             if (uiObject && uiObject->IsAlive())
             {
-                // Add to Core's UIObjects (for tracking)
-                m_uiObjects.push_back(uiObject);
-                // Add to UISystem (for rendering/updating)
+                // Check for duplicates in Core's UIObjects before adding
+                bool alreadyInCore = false;
+                for (const auto& existing : m_uiObjects)
+                {
+                    if (existing.get() == uiObject.get())
+                    {
+                        alreadyInCore = true;
+                        std::cerr << "WARNING: UIObject '" << uiObject->GetName() << "' already in Core's list!" << std::endl;
+                        break;
+                    }
+                }
+                
+                if (!alreadyInCore)
+                {
+                    m_uiObjects.push_back(uiObject);
+                }
+                
+                // Add to UISystem (for rendering/updating) - AddUIObject checks for duplicates
                 m_uiSystem->AddUIObject(uiObject);
             }
         }
@@ -1731,6 +1783,38 @@ namespace ENGINE
                 LoadUIObjectsFromScene();
                 // Process pending UIObjects
                 ProcessPendingUIObjects();
+            }
+        }
+    }
+
+    void Core::ClearAllScriptInstances()
+    {
+        // Clear script instances from all GameObjects
+        for (auto& gameObject : m_gameObjects)
+        {
+            if (gameObject)
+            {
+                auto scriptComponent = gameObject->GetComponent<ScriptComponent>();
+                if (scriptComponent)
+                {
+                    // Clear the script instance without calling OnDestroy
+                    // (the DLL may already be unloaded)
+                    scriptComponent->ClearScriptInstance();
+                }
+            }
+        }
+
+        // Clear script instances from all UIObjects
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (uiObject)
+            {
+                // Clear script instances from UIButtonComponents
+                auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+                if (buttonComponent)
+                {
+                    buttonComponent->ClearScriptInstance();
+                }
             }
         }
     }

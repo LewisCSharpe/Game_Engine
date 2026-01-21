@@ -35,11 +35,17 @@ namespace ENGINE
 
         // Click callback
         void SetOnClick(std::function<void()> callback);
+        
+        // Release callback
+        void SetOnRelease(std::function<void()> callback);
 
         // Colors
         void SetColor(const glm::vec4& color) { m_color = color; }
         void SetHoverColor(const glm::vec4& color) { m_hoverColor = color; }
         void SetPressedColor(const glm::vec4& color) { m_pressedColor = color; }
+        glm::vec4 GetColor() const { return m_color; }
+        glm::vec4 GetHoverColor() const { return m_hoverColor; }
+        glm::vec4 GetPressedColor() const { return m_pressedColor; }
 
         // Update button state (call each frame)
         void Update(InputManager* inputManager, int screenWidth, int screenHeight);
@@ -67,6 +73,7 @@ namespace ENGINE
         glm::vec4 m_pressedColor; // Pressed color
 
         std::function<void()> m_onClick;
+        std::function<void()> m_onRelease;
 
         // State
         bool m_hovered;
@@ -79,5 +86,8 @@ namespace ENGINE
         unsigned int m_vbo;
         unsigned int m_ebo;  // Element buffer object
         bool m_quadInitialized;
+        
+        // Debug: Unique ID for each button instance
+        int m_buttonId;
     };
 }

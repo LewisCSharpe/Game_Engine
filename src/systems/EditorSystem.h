@@ -7,6 +7,7 @@
 #include "TransformComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
+#include "UITextComponent.h"
 #include "CameraComponent.h"
 #include "RenderComponent.h"
 #include "ScriptComponent.h"
@@ -84,6 +85,7 @@ namespace ENGINE
         void RenderScriptInspector(std::shared_ptr<ScriptComponent> script);
         void RenderUITransformInspector(std::shared_ptr<UITransformComponent> transform);
         void RenderUIButtonInspector(std::shared_ptr<UIButtonComponent> button);
+        void RenderUITextInspector(std::shared_ptr<UITextComponent> text);
         void RenderComponentList(GameObjectPtr gameObject);
         void RenderUIComponentList(UIObjectPtr uiObject);
 

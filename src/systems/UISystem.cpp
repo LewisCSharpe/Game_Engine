@@ -1,6 +1,7 @@
 #include "UISystem.h"
 #include "UIObject.h"
 #include "UIButtonComponent.h"
+#include "UITextComponent.h"
 #include "GUIButton.h"
 #include "InputManager.h"
 #include "Core.h"
@@ -9,6 +10,7 @@
 #include "TextRenderer.h"
 #include "Font.h"
 #include <iostream>
+#include <set>
 
 namespace ENGINE
 {
@@ -81,12 +83,30 @@ namespace ENGINE
     {
         if (!m_initialized) return;
 
-        // Update all UIObjects
+        // Check for duplicate UIObjects (warn once per duplicate pair)
+        static std::set<std::pair<size_t, size_t>> warnedDuplicates;
+        for (size_t i = 0; i < m_uiObjects.size(); i++)
+        {
+            for (size_t j = i + 1; j < m_uiObjects.size(); j++)
+            {
+                if (m_uiObjects[i].get() == m_uiObjects[j].get())
+                {
+                    auto pair = std::make_pair(i, j);
+                    if (warnedDuplicates.find(pair) == warnedDuplicates.end())
+                    {
+                        std::cerr << "WARNING: Duplicate UIObject found at indices " << i << " and " << j 
+                                  << " (name: " << (m_uiObjects[i] ? m_uiObjects[i]->GetName() : "null") << ")" << std::endl;
+                        warnedDuplicates.insert(pair);
+                    }
+                }
+            }
+        }
+        
         for (auto& uiObject : m_uiObjects)
         {
             if (uiObject && uiObject->IsAlive())
             {
-                uiObject->Update(0.0f); // UIObjects handle their own deltaTime internally if needed
+                uiObject->Update(0.0f);
             }
         }
     }
@@ -181,21 +201,12 @@ namespace ENGINE
                     continue;
                 }
 
-                // Get font for this button
-                unsigned int buttonFontSize = button->GetFontSize();
-                std::shared_ptr<Font> fontToUse;
-                float renderScale = 1.0f;
+                // Get font from cached font in component (more efficient)
+                std::shared_ptr<Font> fontToUse = buttonComponent->GetCachedFont();
+                float renderScale = buttonComponent->GetRenderScale();
                 
-                if (buttonFontSize > 0 && buttonFontSize != m_fontSize)
-                {
-                    fontToUse = GetOrCreateFont(buttonFontSize);
-                    if (!fontToUse || !fontToUse->IsLoaded())
-                    {
-                        fontToUse = m_defaultFont;
-                        renderScale = 0.5f;
-                    }
-                }
-                else
+                // Use default font if component doesn't have cached font
+                if (!fontToUse)
                 {
                     fontToUse = m_defaultFont;
                     renderScale = 0.5f;
@@ -225,8 +236,85 @@ namespace ENGINE
                 float baselineY = buttonCenterY - (ascent + descent) * 0.5f * renderScale;
                 float x = buttonPos.x + (buttonSize.x - textWidth) * 0.5f;
                 
+                // Get text color from component
+                glm::vec4 textColor = buttonComponent->GetTextColor();
+                
                 m_textRenderer->SetFont(fontToUse);
-                m_textRenderer->RenderText(text, glm::vec2(x, baselineY), renderScale, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), 
+                m_textRenderer->RenderText(text, glm::vec2(x, baselineY), renderScale, textColor, 
+                                          screenWidth, screenHeight, m_guiShader);
+            }
+            
+            m_textRenderer->SetFont(m_defaultFont);
+        }
+        
+        // Render UITextComponents
+        if (m_textRenderer && m_defaultFont && m_defaultFont->IsLoaded())
+        {
+            for (auto& uiObject : m_uiObjects)
+            {
+                if (!uiObject || !uiObject->IsAlive())
+                {
+                    continue;
+                }
+
+                auto textComponent = uiObject->GetComponent<UITextComponent>();
+                if (!textComponent)
+                {
+                    continue;
+                }
+
+                const std::string& text = textComponent->GetText();
+                if (text.empty())
+                {
+                    continue;
+                }
+
+                // Get font from cached font in component (more efficient)
+                std::shared_ptr<Font> fontToUse = textComponent->GetCachedFont();
+                float renderScale = textComponent->GetRenderScale();
+                
+                // Use default font if component doesn't have cached font
+                if (!fontToUse)
+                {
+                    fontToUse = m_defaultFont;
+                    renderScale = 0.5f;
+                }
+                
+                if (!fontToUse || !fontToUse->IsLoaded())
+                {
+                    continue;
+                }
+
+                // Get position from UITransformComponent
+                auto transform = uiObject->GetComponent<UITransformComponent>();
+                if (!transform)
+                {
+                    continue;
+                }
+
+                glm::vec2 textPos = transform->GetPosition();
+                glm::vec2 textSize = transform->GetSize();
+                
+                // Apply position scaling only (sizes remain constant)
+                if (scaleX != 1.0f || scaleY != 1.0f)
+                {
+                    textPos = glm::vec2(textPos.x * scaleX, textPos.y * scaleY);
+                }
+                
+                // Calculate text position (top-left aligned by default, can be customized later)
+                float textWidth = fontToUse->GetTextWidth(text, renderScale);
+                int ascent = fontToUse->GetAscent();
+                int descent = fontToUse->GetDescent();
+                
+                // Position text at the transform position (bottom-left origin)
+                float baselineY = textPos.y;
+                float x = textPos.x;
+                
+                // Get color from component
+                glm::vec4 textColor = textComponent->GetColor();
+                
+                m_textRenderer->SetFont(fontToUse);
+                m_textRenderer->RenderText(text, glm::vec2(x, baselineY), renderScale, textColor, 
                                           screenWidth, screenHeight, m_guiShader);
             }
             
@@ -250,6 +338,15 @@ namespace ENGINE
     {
         if (uiObject)
         {
+            // Check for duplicates before adding
+            for (const auto& existing : m_uiObjects)
+            {
+                if (existing.get() == uiObject.get())
+                {
+                    // Already in the list, don't add again
+                    return;
+                }
+            }
             m_uiObjects.push_back(uiObject);
         }
     }
@@ -350,5 +447,18 @@ namespace ENGINE
         m_defaultFont.reset();
         // Font cache is managed by ResourceManager, no need to clear here
         m_initialized = false;
+    }
+
+    void UISystem::CleanupUnusedFonts()
+    {
+        if (!m_initialized)
+        {
+            return;
+        }
+
+        // Tell ResourceManager to clean up fonts that are no longer referenced
+        // This will remove fonts that only ResourceManager holds (use_count == 1)
+        auto& resourceManager = ResourceManager::GetInstance();
+        resourceManager.CleanupUnusedFonts();
     }
 }

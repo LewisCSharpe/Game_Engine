@@ -121,6 +121,8 @@ namespace ENGINE
         std::shared_ptr<Font> GetFont(const std::string& path, unsigned int fontSize = 48);
         void UnloadFont(const std::string& path, unsigned int fontSize);
         void ClearFonts();
+        // Clean up fonts that are no longer referenced (only ResourceManager holds them)
+        void CleanupUnusedFonts();
 
         // Font queries
         bool HasFont(const std::string& path, unsigned int fontSize) const;

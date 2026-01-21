@@ -81,6 +81,7 @@ namespace ENGINE
 
         // Mode switching
         void RequestReturnToEditor();  // Request to return to editor mode from game mode
+        void RequestExit();  // Request to exit the application (sets m_running = false, allows current frame to complete)
         
         // Game state management
         void ResetGameState();         // Reset all game-specific state (pause, timers, etc.)
@@ -103,6 +104,9 @@ namespace ENGINE
         
         // Helper methods for UIObject management
         void LoadUIObjectsFromScene();
+        
+        // Clear all script instances from components (called before DLL unloading)
+        void ClearAllScriptInstances();
 
     private:
         Core(const std::string& windowTitle, int width, int height, const std::string& resourcePath);
@@ -159,6 +163,7 @@ namespace ENGINE
         bool m_initialized = false;
         bool m_paused = false;
         bool m_editorMode = true;  // Start in editor mode by default
+        bool m_stopped = false;  // Track if Stop() has been called (for idempotency)
         
         // Resource loading
         std::string m_resourcePath;

@@ -26,6 +26,9 @@ namespace ENGINE
     {
         // Textures are managed by shared_ptr, so no manual cleanup needed
         m_characters.clear();
+        // Clear font data to free memory
+        m_fontData.clear();
+        m_fontData.shrink_to_fit();
     }
 
     bool Font::Load(const std::string& fontPath, unsigned int fontSize)
@@ -77,6 +80,11 @@ namespace ENGINE
         // Load ASCII characters (32-126 covers most printable characters)
         LoadCharacters();
 
+        // Clear font data after loading characters to free memory
+        // The font data is cached in ResourceManager, so we don't need to keep a copy
+        m_fontData.clear();
+        m_fontData.shrink_to_fit();  // Release memory back to system
+
         m_loaded = true;
         std::cout << "Font loaded: " << fontPath << " (Size: " << m_fontSize << "px)" << std::endl;
         return true;
@@ -118,6 +126,11 @@ namespace ENGINE
         // Load ASCII characters (32-126 covers most printable characters)
         // This generates textures on-demand
         LoadCharacters();
+
+        // Clear font data after loading characters to free memory
+        // The font data is cached in ResourceManager, so we don't need to keep a copy
+        m_fontData.clear();
+        m_fontData.shrink_to_fit();  // Release memory back to system
 
         m_loaded = true;
         std::cout << "Font textures generated from cached data: " << fontPath << " (Size: " << m_fontSize << "px)" << std::endl;
@@ -205,8 +218,16 @@ namespace ENGINE
         character.texture = std::make_shared<Texture>(glm::ivec2(width, height));
         character.texture->UploadData(rgbaData.data(), width, height);
         
-        // Force texture creation first (this may set wrong parameters)
+        // Force texture creation first (this uploads data to GPU)
         GLuint texId = character.texture->id();
+        
+        // Clear texture pixel data after upload to save memory
+        // The texture data is now on the GPU, so we don't need to keep it in RAM
+        character.texture->ClearData();
+        
+        // Clear local bitmap data after uploading to GPU to save memory
+        rgbaData.clear();
+        rgbaData.shrink_to_fit();
         
         // Override texture parameters for font rendering to prevent artifacts
         glBindTexture(GL_TEXTURE_2D, texId);

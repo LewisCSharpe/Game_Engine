@@ -35,9 +35,11 @@ namespace ENGINE
         void SetShader(std::shared_ptr<Shader> shader);
         void SetShaderName(std::string shaderName);
         void SetTransparent(bool transparent) { m_transparent = transparent; }
+        void SetEditorOnly(bool editorOnly) { m_editorOnly = editorOnly; }
 
         // Getters
         bool IsTransparent() const { return m_transparent; }
+        bool IsEditorOnly() const { return m_editorOnly; }
         std::shared_ptr<Model> GetModel() const { return m_model; }
         std::shared_ptr<Texture> GetTexture() const { return m_texture; }
         std::shared_ptr<Shader> GetShader() const { return m_shader; }
@@ -50,6 +52,7 @@ namespace ENGINE
         std::shared_ptr<Texture> m_texture;
         std::shared_ptr<Shader> m_shader;
         bool m_transparent = false;
+        bool m_editorOnly = false;  // If true, only render in editor mode
         std::string m_shaderName;
         std::string m_modelPath;
         std::string m_texturePath;

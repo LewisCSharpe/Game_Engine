@@ -9,12 +9,6 @@ namespace ENGINE
         return instance;
     }
 
-    void ScriptRegistry::RegisterScript(const std::string& name, ScriptFactory factory)
-    {
-        m_scriptFactories[name] = factory;
-        std::cout << "ScriptRegistry: Registered script '" << name << "'" << std::endl;
-    }
-
     void ScriptRegistry::UnregisterScript(const std::string& name)
     {
         auto it = m_scriptFactories.find(name);
@@ -24,7 +18,6 @@ namespace ENGINE
             // references to DLL code are released before the DLL is unloaded
             it->second = nullptr;
             m_scriptFactories.erase(it);
-            std::cout << "ScriptRegistry: Unregistered script '" << name << "'" << std::endl;
         }
     }
 

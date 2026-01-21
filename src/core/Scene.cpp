@@ -1,5 +1,6 @@
 #include "Scene.h"
 #include "WindowSystem.h"
+#include "EditorSystem.h"
 #include "TransformComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
@@ -185,20 +186,45 @@ namespace ENGINE
         // Add default UITransformComponent
         auto transform = uiObject->AddComponent<UITransformComponent>();
         
-        // Ensure position starts at 0,0
+        // Ensure position starts at 0,0 with BottomLeft anchor
         transform->SetPosition(glm::vec2(0.0f, 0.0f));
         
-        // Set default anchor to TopLeft with current window size
+        // Set default anchor to BottomLeft with current window size
         auto core = m_core.lock();
         if (core)
         {
+            int windowWidth = 1280;  // Default fallback
+            int windowHeight = 720;   // Default fallback
+            
             auto windowSystem = core->GetWindowSystem();
             if (windowSystem)
             {
+                windowWidth = windowSystem->GetWidth();
+                windowHeight = windowSystem->GetHeight();
+            }
+            
+            // Also check editor viewport size if in editor mode
+            if (core->IsEditorMode())
+            {
+                auto editorSystem = core->GetEditorSystem();
+                if (editorSystem)
+                {
+                    int viewportWidth, viewportHeight;
+                    editorSystem->GetSceneViewSize(viewportWidth, viewportHeight);
+                    if (viewportWidth > 0 && viewportHeight > 0)
+                    {
+                        windowWidth = viewportWidth;
+                        windowHeight = viewportHeight;
+                    }
+                }
+            }
+            
+            if (windowWidth > 0 && windowHeight > 0)
+            {
                 transform->SetAnchor(
-                    UITransformComponent::Anchor::TopLeft,
-                    windowSystem->GetWidth(),
-                    windowSystem->GetHeight()
+                    UITransformComponent::Anchor::BottomLeft,
+                    windowWidth,
+                    windowHeight
                 );
             }
         }

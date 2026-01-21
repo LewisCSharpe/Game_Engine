@@ -24,8 +24,5 @@ namespace ENGINE
 
     private:
         std::string m_sceneFilePath;
-        
-        // Helper to find UIObject by button text
-        UIObjectPtr FindUIObjectByButtonText(const std::string& text);
     };
 }

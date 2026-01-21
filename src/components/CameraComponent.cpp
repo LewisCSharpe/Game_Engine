@@ -1,5 +1,7 @@
 #include "CameraComponent.h"
 #include "GameObject.h"
+#include "RenderComponent.h"
+#include "Core.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
@@ -45,6 +47,49 @@ namespace ENGINE
     {
         // Initialize vectors once TransformComponent is available
         UpdateVectors();
+        
+        // Automatically add RenderComponent with camera arrow for editor visualization
+        auto parent = GetParent().lock();
+        if (parent)
+        {
+            auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
+            if (gameObject)
+            {
+                // Check if RenderComponent with camera arrow already exists
+                auto existingRender = gameObject->GetComponent<RenderComponent>();
+                
+                // Only add camera arrow if no RenderComponent exists, or if existing one is not the camera arrow
+                if (!existingRender || existingRender->GetModelPath() != "models/engineObjects/cameraArrow.obj")
+                {
+                    // Add RenderComponent with camera arrow model, marked as editor-only
+                    auto renderComp = gameObject->AddComponent<RenderComponent>("models/engineObjects/cameraArrow.obj");
+                    if (renderComp)
+                    {
+                        renderComp->SetEditorOnly(true);
+                        // Explicitly load the model immediately to ensure it's available for rendering
+                        // This handles cases where OnStart() might not be called immediately
+                        renderComp->SetModel("models/engineObjects/cameraArrow.obj");
+                        // Set plain white texture by default
+                        renderComp->SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+                    }
+                }
+                else
+                {
+                    // Ensure existing camera arrow RenderComponent is marked as editor-only
+                    existingRender->SetEditorOnly(true);
+                    // Ensure the model is loaded
+                    if (!existingRender->GetModel())
+                    {
+                        existingRender->SetModel("models/engineObjects/cameraArrow.obj");
+                    }
+                    // Set plain white texture by default if not already set
+                    if (existingRender->GetTexturePath().empty())
+                    {
+                        existingRender->SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+                    }
+                }
+            }
+        }
     }
 
     void CameraComponent::OnUpdate(float deltaTime)
@@ -75,8 +120,8 @@ namespace ENGINE
                         glm::vec3 rotation = transform->GetRotation();
                         
                         // Calculate forward direction from Euler angles (in degrees)
-                        // Standard y : yaw, x : pitch
-                        float yawRad = glm::radians(rotation.y);
+                        // Invert yaw to match model matrix rotation direction (model rotates opposite to camera calculation)
+                        float yawRad = glm::radians(-rotation.y);  // Negate yaw to match model matrix direction
                         float pitchRad = glm::radians(rotation.x);
                         
                         // Calculate forward vector from rotation
@@ -227,7 +272,8 @@ namespace ENGINE
                         glm::vec3 rotation = transform->GetRotation();
                         
                         // Calculate forward direction from Euler angles (in degrees)
-                        float yawRad = glm::radians(rotation.y);
+                        // Invert yaw to match model matrix rotation direction (model rotates opposite to camera calculation)
+                        float yawRad = glm::radians(-rotation.y);  // Negate yaw to match model matrix direction
                         float pitchRad = glm::radians(rotation.x);
                         
                         // Calculate forward vector from rotation

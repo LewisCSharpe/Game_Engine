@@ -44,6 +44,7 @@ TODOS:
 . ui component editor support, font size adjusting fixed
 . full program shutdown order correct
 
+
 . ui working within editor and game
 . scripts working
 .rotate proper
@@ -63,7 +64,7 @@ TODOS:
 ----------------. when opening scene should show list of all available scenes loaded through resource manager
 -----------------. if failed to open file output message in window to editor
 ------------------. make the window for saving scene as wider so all of directory is visible
-. adjusting gamobjecta and ui objects buttons to be below hierarchy title
+-------------------. adjusting gamobjecta and ui objects buttons to be below hierarchy title
 ---------------------.clearing any selections in editor when returning to editor from game
 ----------------------. click the selected gamobject again to deselect
 --------------------. selecting none shader resets to default shader
@@ -71,12 +72,16 @@ TODOS:
 ----------------------. exit buttton ui not positioning correctly in game running
 . generalise scene loading to first scene discovered in scenes to open when first running game in core initialise
 --------------------. scripts should be in assets folder
-. make the font resizable in the editor through increaing font size in button component, do whats required to do this the best way possible whilst also maintaining memory efficiency and safety
+----------------------. make the font resizable in the editor through increaing font size in button component, do whats required to do this ----------------------the best way possible whilst also maintaining memory efficiency and safety
 
+. project file reorganisation
+. splitting up editor system into appropriate scripts and within separate editor folder
+. multiple render textures for post processing sort out
+-----------------. ui script components include UI button scripts saved in .scene accordingly
+. on hover and off hover
+-----------------. fix debug console warning gameobject outputs
+. correct full destruction order upon closing program
 
-when i clicked on reload scripts and then clicked run game i got a read access violation in script component on destroy, can you make all of my scripts and reloading memory safe and resolve this issue
-Exception thrown: read access violation.
-std::shared_ptr<ENGINE::Script>::operator-><ENGINE::Script,0>(...)->**** was 0x7FF80C763038.
 
 EXTRAS :
 . model multiple image texture support

@@ -333,7 +333,7 @@ namespace ENGINE
         auto it = m_fonts.find(fontKey);
         if (it != m_fonts.end())
         {
-            std::cout << "ResourceManager: Returning cached font: " << fontKey << std::endl;
+            // Don't spam console - fonts are cached and reused efficiently
             return it->second;
         }
 
@@ -403,6 +403,27 @@ namespace ENGINE
     void ResourceManager::ClearFonts()
     {
         m_fonts.clear();
+    }
+
+    void ResourceManager::CleanupUnusedFonts()
+    {
+        // Remove fonts that are only referenced by ResourceManager (use_count == 1)
+        // This means no components are using them anymore
+        auto it = m_fonts.begin();
+        while (it != m_fonts.end())
+        {
+            // use_count() includes our own reference, so if it's 1, only we have it
+            if (it->second.use_count() == 1)
+            {
+                // Font will be destroyed when removed from map, which will clean up textures
+                // and font data
+                it = m_fonts.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
     }
 
     void ResourceManager::PrintResourceList() const

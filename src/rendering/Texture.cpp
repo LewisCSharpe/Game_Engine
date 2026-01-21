@@ -130,6 +130,17 @@ namespace ENGINE
         m_dirty = true;
     }
 
+    void Texture::ClearData()
+    {
+        // Clear pixel data after upload to save memory
+        // Only safe to call after texture has been uploaded to GPU (id() has been called)
+        if (m_id != 0 && !m_dirty)
+        {
+            m_data.clear();
+            m_data.shrink_to_fit();
+        }
+    }
+
     // Get OpenGL texture ID
     GLuint Texture::id()
     {

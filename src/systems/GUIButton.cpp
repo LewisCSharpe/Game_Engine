@@ -23,6 +23,8 @@ namespace ENGINE
         , m_ebo(0)
         , m_quadInitialized(false)
     {
+        static int buttonIdCounter = 0;
+        m_buttonId = ++buttonIdCounter;
     }
 
     GUIButton::~GUIButton()
@@ -96,6 +98,11 @@ namespace ENGINE
         m_onClick = callback;
     }
 
+    void GUIButton::SetOnRelease(std::function<void()> callback)
+    {
+        m_onRelease = callback;
+    }
+
     bool GUIButton::IsPointInside(const glm::vec2& point) const
     {
         return point.x >= m_position.x &&
@@ -147,6 +154,12 @@ namespace ENGINE
         
         if (m_hovered && mouseJustPressed)
         {
+            // IMPORTANT: Update m_wasMouseDown immediately after detecting the click
+            // This prevents duplicate clicks when Update() is called multiple times per frame
+            // If Update() is called again in the same frame, m_wasMouseDown will already be true,
+            // so mouseJustPressed will be false and the click won't fire again
+            m_wasMouseDown = mouseDown;
+            
             // Call the click callback if it's set
             if (static_cast<bool>(m_onClick))
             {
@@ -157,6 +170,26 @@ namespace ENGINE
                 catch (const std::exception& e)
                 {
                     std::cerr << "GUIButton[" << m_text << "]: Error in click callback: " << e.what() << std::endl;
+                }
+            }
+        }
+
+        // Detect release: mouse button was just released this frame AND mouse is over button
+        // We detect the transition from mouse button down to mouse button up while hovering
+        bool mouseJustReleased = !mouseDown && m_wasMouseDown && m_wasPressed;
+        
+        if (m_hovered && mouseJustReleased)
+        {
+            // Call the release callback if it's set
+            if (static_cast<bool>(m_onRelease))
+            {
+                try
+                {
+                    m_onRelease();
+                }
+                catch (const std::exception& e)
+                {
+                    std::cerr << "GUIButton[" << m_text << "]: Error in release callback: " << e.what() << std::endl;
                 }
             }
         }

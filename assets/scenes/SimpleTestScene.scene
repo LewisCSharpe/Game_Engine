@@ -6,7 +6,7 @@
       "components": {
         "TransformComponent": {
           "position": [0, 0, 15],
-          "rotation": [0, -90, 0],
+          "rotation": [0, 90, 0],
           "scale": [1, 1, 1]
         },
         "CameraComponent": {
@@ -94,28 +94,40 @@
   ],
   "uiObjects": [
     {
-      "name": "UIObject",
+      "name": "PauseButton",
       "components": {
         "UITransformComponent": {
-          "position": [20, 20],
-          "size": [120, 40]
+          "size": [120, 40],
+          "anchor": "BottomLeft",
+          "anchorOffset": [20, 20]
         },
         "UIButtonComponent": {
           "text": "Pause",
-          "fontSize": 0
+          "fontSize": 70,
+          "color": [0.3, 0.5, 0.3, 1],
+          "hoverColor": [0.4, 0.6, 0.4, 1],
+          "pressedColor": [0.2, 0.4, 0.2, 1],
+          "textColor": [1, 1, 1, 1],
+          "scriptType": "PauseButtonScript"
         }
       }
     },
     {
-      "name": "UIObject",
+      "name": "ExitButton",
       "components": {
         "UITransformComponent": {
-          "position": [1180, 20],
-          "size": [100, 40]
+          "size": [100, 40],
+          "anchor": "BottomRight",
+          "anchorOffset": [-118, 20]
         },
         "UIButtonComponent": {
           "text": "Exit",
-          "fontSize": 0
+          "fontSize": 70,
+          "color": [0.7, 0.3, 0.3, 1],
+          "hoverColor": [0.8, 0.4, 0.4, 1],
+          "pressedColor": [0.6, 0.2, 0.2, 1],
+          "textColor": [1, 1, 1, 1],
+          "scriptType": "ExitButtonScript"
         }
       }
     }

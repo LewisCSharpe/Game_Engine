@@ -1,6 +1,8 @@
 #include "ScriptLoader.h"
+#include "EngineAPI.h"
 #include <iostream>
 #include <filesystem>
+#include <algorithm>
 
 namespace fs = std::filesystem;
 
@@ -19,73 +21,47 @@ namespace ENGINE
 
     int ScriptLoader::LoadScriptsFromDirectory(const std::string& scriptsPath)
     {
-        std::cout << "\n=== Loading Script DLLs from: " << scriptsPath << " ===" << std::endl;
-
         if (!fs::exists(scriptsPath) || !fs::is_directory(scriptsPath))
         {
-            std::cout << "  Scripts directory not found: " << scriptsPath << std::endl;
             return 0;
         }
 
         int loadedCount = 0;
         
 #ifdef _WIN32
-        // Look for .dll files on Windows
-        std::vector<std::string> extensions = { ".dll" };
+        const std::string scriptExtension = ".dll";
 #else
-        // Look for .so files on Linux, .dylib on macOS
-        std::vector<std::string> extensions = { ".so", ".dylib" };
+        const std::string scriptExtension = ".so";  // .dylib for macOS if needed
 #endif
 
         for (const auto& entry : fs::recursive_directory_iterator(scriptsPath))
         {
-            if (entry.is_regular_file())
+            if (!entry.is_regular_file())
             {
-                std::string extension = entry.path().extension().string();
-                
-                // Check if it's a script DLL
-                bool isScriptDLL = false;
-                for (const auto& ext : extensions)
-                {
-                    if (extension == ext)
-                    {
-                        isScriptDLL = true;
-                        break;
-                    }
-                }
+                continue;
+            }
 
-                if (isScriptDLL)
-                {
-                    std::string dllPath = entry.path().string();
-                    if (LoadScriptDLL(dllPath))
-                    {
-                        loadedCount++;
-                    }
-                }
+            if (entry.path().extension().string() == scriptExtension && LoadScriptDLL(entry.path().string()))
+            {
+                loadedCount++;
             }
         }
 
-        std::cout << "  Loaded " << loadedCount << " script DLL(s)" << std::endl;
         return loadedCount;
     }
 
     bool ScriptLoader::LoadScriptDLL(const std::string& dllPath)
     {
-        // Check if already loaded
         if (IsDLLLoaded(dllPath))
         {
-            std::cout << "  DLL already loaded: " << dllPath << std::endl;
             return true;
         }
-
-        std::cout << "  Loading script DLL: " << dllPath << std::endl;
 
 #ifdef _WIN32
         DLLHandle handle = LoadLibraryA(dllPath.c_str());
         if (!handle)
         {
-            DWORD error = GetLastError();
-            std::cerr << "    Failed to load DLL: " << dllPath << " (Error: " << error << ")" << std::endl;
+            std::cerr << "Failed to load DLL: " << dllPath << " (Error: " << GetLastError() << ")" << std::endl;
             return false;
         }
 #else
@@ -93,19 +69,21 @@ namespace ENGINE
         if (!handle)
         {
             const char* error = dlerror();
-            std::cerr << "    Failed to load shared library: " << dllPath << " (Error: " << (error ? error : "unknown") << ")" << std::endl;
+            std::cerr << "Failed to load shared library: " << dllPath << " (Error: " << (error ? error : "unknown") << ")" << std::endl;
             return false;
         }
 #endif
 
-        // Get current script count to track which scripts came from this DLL
         auto& scriptRegistry = ScriptRegistry::GetInstance();
         auto scriptsBefore = scriptRegistry.GetAllScriptNames();
+        
+        // Register Engine API functions in the scripts DLL
+        RegisterEngineAPIInDLL(handle);
         
         // Register scripts from this DLL
         if (!RegisterScriptsFromDLL(handle, dllPath))
         {
-            std::cerr << "    Failed to register scripts from DLL: " << dllPath << std::endl;
+            std::cerr << "Failed to register scripts from DLL: " << dllPath << std::endl;
 #ifdef _WIN32
             FreeLibrary(handle);
 #else
@@ -132,7 +110,6 @@ namespace ENGINE
         loadedDLL.scriptNames = newScripts;
         m_loadedDLLs[dllPath] = loadedDLL;
 
-        std::cout << "    Successfully loaded and registered scripts from: " << dllPath << std::endl;
         return true;
     }
 
@@ -143,8 +120,6 @@ namespace ENGINE
         {
             return;
         }
-
-        std::cout << "  Unloading script DLL: " << dllPath << std::endl;
 
         // IMPORTANT: Unregister scripts BEFORE unloading the DLL
         // This prevents access violations when ScriptRegistry tries to destroy
@@ -166,15 +141,9 @@ namespace ENGINE
 
     void ScriptLoader::UnloadAllScriptDLLs()
     {
-        std::vector<std::string> paths;
-        for (const auto& pair : m_loadedDLLs)
+        while (!m_loadedDLLs.empty())
         {
-            paths.push_back(pair.first);
-        }
-
-        for (const auto& path : paths)
-        {
-            UnloadScriptDLL(path);
+            UnloadScriptDLL(m_loadedDLLs.begin()->first);
         }
     }
 
@@ -187,6 +156,7 @@ namespace ENGINE
     std::vector<std::string> ScriptLoader::GetLoadedDLLPaths() const
     {
         std::vector<std::string> paths;
+        paths.reserve(m_loadedDLLs.size());
         for (const auto& pair : m_loadedDLLs)
         {
             paths.push_back(pair.first);
@@ -201,44 +171,43 @@ namespace ENGINE
 
     bool ScriptLoader::RegisterScriptsFromDLL(DLLHandle handle, const std::string& dllPath)
     {
-        // DLLs must export a function with this signature:
-        // extern "C" void RegisterScripts(ENGINE::ScriptRegistry* registry)
+        typedef void (*RegisterScriptsFunc)(ScriptRegistry*);
         
 #ifdef _WIN32
-        // Get the function pointer
-        typedef void (*RegisterScriptsFunc)(ScriptRegistry*);
-        RegisterScriptsFunc registerFunc = (RegisterScriptsFunc)GetProcAddress(
-            handle, "RegisterScripts");
-        
-        if (!registerFunc)
-        {
-            std::cerr << "    DLL does not export 'RegisterScripts' function: " << dllPath << std::endl;
-            return false;
-        }
-
-        // Call the registration function
-        registerFunc(&ScriptRegistry::GetInstance());
+        RegisterScriptsFunc registerFunc = (RegisterScriptsFunc)GetProcAddress(handle, "RegisterScripts");
 #else
-        // Get the function pointer
-        typedef void (*RegisterScriptsFunc)(ScriptRegistry*);
         RegisterScriptsFunc registerFunc = (RegisterScriptsFunc)dlsym(handle, "RegisterScripts");
+#endif
         
         if (!registerFunc)
         {
-            const char* error = dlerror();
-            std::cerr << "    DLL does not export 'RegisterScripts' function: " << dllPath;
-            if (error)
-            {
-                std::cerr << " (Error: " << error << ")";
-            }
-            std::cerr << std::endl;
+            std::cerr << "DLL does not export 'RegisterScripts' function: " << dllPath << std::endl;
             return false;
         }
 
-        // Call the registration function
         registerFunc(&ScriptRegistry::GetInstance());
-#endif
-
         return true;
+    }
+
+    void ScriptLoader::RegisterEngineAPIInDLL(DLLHandle handle)
+    {
+        auto& engineFuncs = ENGINE::Engine::GetEngineAPIFunctions();
+        
+        typedef void (*RegisterEngineAPIFunc)(const ENGINE::Engine::EngineAPIFunctions*);
+        
+#ifdef _WIN32
+        RegisterEngineAPIFunc registerFunc = (RegisterEngineAPIFunc)GetProcAddress(handle, "RegisterEngineAPI");
+#else
+        RegisterEngineAPIFunc registerFunc = (RegisterEngineAPIFunc)dlsym(handle, "RegisterEngineAPI");
+#endif
+        
+        if (registerFunc)
+        {
+            registerFunc(&engineFuncs);
+        }
+        else
+        {
+            std::cerr << "WARNING: Scripts DLL does not export 'RegisterEngineAPI' function. Engine API functions will not be available to scripts!" << std::endl;
+        }
     }
 }

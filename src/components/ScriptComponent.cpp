@@ -2,6 +2,7 @@
 #include "Script.h"
 #include "ScriptRegistry.h"
 #include "GameObject.h"
+#include "UIObject.h"
 #include <iostream>
 
 namespace ENGINE
@@ -51,7 +52,14 @@ namespace ENGINE
     {
         if (m_scriptInstance)
         {
-            m_scriptInstance->OnDestroy();
+            try
+            {
+                m_scriptInstance->OnDestroy();
+            }
+            catch (...)
+            {
+                // DLL may have been unloaded, ignore errors during cleanup
+            }
             m_scriptInstance.reset();
         }
     }
@@ -61,7 +69,14 @@ namespace ENGINE
         // Destroy old instance if it exists
         if (m_scriptInstance)
         {
-            m_scriptInstance->OnDestroy();
+            try
+            {
+                m_scriptInstance->OnDestroy();
+            }
+            catch (...)
+            {
+                // DLL may have been unloaded, ignore errors during cleanup
+            }
             m_scriptInstance.reset();
         }
 
@@ -74,11 +89,21 @@ namespace ENGINE
                 m_scriptInstance = registry.CreateScript(m_scriptTypeName);
                 if (m_scriptInstance)
                 {
-                    // Set the GameObject reference
+                    // Set the appropriate reference based on parent type
                     auto parent = GetParent();
-                    if (auto gameObject = std::dynamic_pointer_cast<GameObject>(parent.lock()))
+                    auto parentPtr = parent.lock();
+                    if (parentPtr)
                     {
-                        m_scriptInstance->SetGameObject(gameObject);
+                        // Try GameObject first
+                        if (auto gameObject = std::dynamic_pointer_cast<GameObject>(parentPtr))
+                        {
+                            m_scriptInstance->SetGameObject(gameObject);
+                        }
+                        // Then try UIObject
+                        else if (auto uiObject = std::dynamic_pointer_cast<UIObject>(parentPtr))
+                        {
+                            m_scriptInstance->SetUIObject(uiObject);
+                        }
                     }
                 }
             }

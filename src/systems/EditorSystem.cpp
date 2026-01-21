@@ -5,6 +5,7 @@
 #include "TransformComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
+#include "UITextComponent.h"
 #include "RenderComponent.h"
 #include "CameraComponent.h"
 #include "ScriptComponent.h"
@@ -856,28 +857,11 @@ namespace ENGINE
                     auto core = m_core.lock();
                     if (core)
                     {
-                        core->Stop();
+                        // Request exit instead of calling Stop() immediately
+                        // This allows the current ImGui frame to complete before shutdown,
+                        // preventing access violations when ImGui tries to clean up menus
+                        core->RequestExit();
                     }
-                }
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("Engine"))
-            {
-                // Placeholder menu items
-                if (ImGui::MenuItem("Settings"))
-                {
-                    // TODO: Implement
-                }
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("Settings"))
-            {
-                // Placeholder menu items
-                if (ImGui::MenuItem("Editor Settings"))
-                {
-                    // TODO: Implement
                 }
                 ImGui::EndMenu();
             }
@@ -892,27 +876,7 @@ namespace ENGINE
                 ImGui::EndMenu();
             }
 
-            // Play/Run menu - switch to game mode
-            if (ImGui::BeginMenu("Play"))
-            {
-                if (ImGui::MenuItem("Run"))
-                {
-                    // Check if scene is dirty before running
-                    if (m_sceneIsDirty)
-                    {
-                        m_showUnsavedChangesDialog = true;
-                        m_pendingRunGameAfterSave = true;  // Set to true so game runs after save/don't save
-                    }
-                    else
-                    {
-                        m_requestRunGame = true;
-                    }
-                    std::cout << "Run button clicked - requesting game mode switch..." << std::endl;
-                }
-                ImGui::EndMenu();
-            }
-
-            // Alternative: Direct button in menu bar (right-aligned)
+            // Direct button in menu bar (right-aligned)
             ImGui::SameLine(ImGui::GetWindowWidth() - 100);  // Position near right edge
             if (ImGui::Button("Run Game"))
             {
@@ -935,9 +899,8 @@ namespace ENGINE
 
     void EditorSystem::RenderHierarchy()
     {
-        // Title bar with mode switching buttons
+        // Title
         ImGui::Text("Hierarchy");
-        ImGui::SameLine(ImGui::GetContentRegionAvail().x - 200.0f);
         
         // Mode switching buttons
         if (ImGui::Button("GameObjects", ImVec2(95.0f, 0.0f)))
@@ -945,7 +908,7 @@ namespace ENGINE
             m_hierarchyMode = HierarchyMode::GameObjects;
             m_selectedUIObject.reset();
         }
-        ImGui::SameLine();
+        ImGui::SameLine(ImGui::GetContentRegionAvail().x - 95.0f);
         if (ImGui::Button("UIObjects", ImVec2(95.0f, 0.0f)))
         {
             m_hierarchyMode = HierarchyMode::UIObjects;
@@ -1992,23 +1955,158 @@ namespace ENGINE
         // Font size
         unsigned int fontSize = button->GetFontSize();
         int fontSizeInt = static_cast<int>(fontSize);
-        if (ImGui::InputInt("Font Size", &fontSizeInt))
+        if (ImGui::DragInt("Font Size", &fontSizeInt, 1.0f, 0, 200, "%d", ImGuiSliderFlags_AlwaysClamp))
         {
             if (fontSizeInt >= 0)
             {
                 button->SetFontSize(static_cast<unsigned int>(fontSizeInt));
                 MarkSceneDirty();
+                
+                // Clean up unused fonts after font size change
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto uiSystem = core->GetUISystem();
+                    if (uiSystem)
+                    {
+                        uiSystem->CleanupUnusedFonts();
+                    }
+                }
             }
         }
 
-        // Colors - get from GUIButton
-        auto guiButton = button->GetGUIButton();
-        if (guiButton)
+        // Colors
+        ImGui::Text("Colors:");
+        
+        glm::vec4 color = button->GetColor();
+        float colorArray[4] = { color.r, color.g, color.b, color.a };
+        if (ImGui::ColorEdit4("Color", colorArray, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreview))
         {
-            // Note: GUIButton doesn't expose getters for colors, so we can't display them
-            // But we can still allow setting them
-            ImGui::Text("Colors:");
-            ImGui::Text("(Use SetColor methods in code to change colors)");
+            button->SetColor(glm::vec4(colorArray[0], colorArray[1], colorArray[2], colorArray[3]));
+            MarkSceneDirty();
+        }
+        
+        glm::vec4 hoverColor = button->GetHoverColor();
+        float hoverColorArray[4] = { hoverColor.r, hoverColor.g, hoverColor.b, hoverColor.a };
+        if (ImGui::ColorEdit4("Hover Color", hoverColorArray, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreview))
+        {
+            button->SetHoverColor(glm::vec4(hoverColorArray[0], hoverColorArray[1], hoverColorArray[2], hoverColorArray[3]));
+            MarkSceneDirty();
+        }
+        
+        glm::vec4 pressedColor = button->GetPressedColor();
+        float pressedColorArray[4] = { pressedColor.r, pressedColor.g, pressedColor.b, pressedColor.a };
+        if (ImGui::ColorEdit4("Pressed Color", pressedColorArray, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreview))
+        {
+            button->SetPressedColor(glm::vec4(pressedColorArray[0], pressedColorArray[1], pressedColorArray[2], pressedColorArray[3]));
+            MarkSceneDirty();
+        }
+
+        // Text color
+        ImGui::Separator();
+        ImGui::Text("Text Color:");
+        glm::vec4 textColor = button->GetTextColor();
+        float textColorArray[4] = { textColor.r, textColor.g, textColor.b, textColor.a };
+        if (ImGui::ColorEdit4("Text Color", textColorArray, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreview))
+        {
+            button->SetTextColor(glm::vec4(textColorArray[0], textColorArray[1], textColorArray[2], textColorArray[3]));
+            MarkSceneDirty();
+        }
+
+        // Script selection
+        ImGui::Separator();
+        ImGui::Text("Script:");
+        auto& scriptRegistry = ScriptRegistry::GetInstance();
+        std::string currentScript = button->GetScriptTypeName();
+        std::string previewText = currentScript.empty() ? "None" : currentScript;
+        
+        if (ImGui::BeginCombo("Button Script", previewText.c_str()))
+        {
+            // Always show "None" option to clear the script
+            if (ImGui::Selectable("None", currentScript.empty()))
+            {
+                button->SetScriptTypeName("");
+                MarkSceneDirty();
+            }
+            
+            // Get all available scripts from ScriptRegistry
+            auto scriptNames = scriptRegistry.GetAllScriptNames();
+            
+            // Show all available scripts
+            for (const auto& name : scriptNames)
+            {
+                bool isSelected = (name == currentScript);
+                if (ImGui::Selectable(name.c_str(), isSelected))
+                {
+                    button->SetScriptTypeName(name);
+                    MarkSceneDirty();
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            
+            // Show message if no scripts are available
+            if (scriptNames.empty())
+            {
+                ImGui::TextDisabled("No scripts available");
+            }
+            
+            ImGui::EndCombo();
+        }
+    }
+
+    void EditorSystem::RenderUITextInspector(std::shared_ptr<UITextComponent> text)
+    {
+        if (!text)
+        {
+            return;
+        }
+
+        ImGui::Text("UIText");
+
+        // Text content
+        std::string textContent = text->GetText();
+        char textBuffer[256];
+        strncpy_s(textBuffer, textContent.c_str(), sizeof(textBuffer) - 1);
+        textBuffer[sizeof(textBuffer) - 1] = '\0';
+        if (ImGui::InputText("Text", textBuffer, sizeof(textBuffer)))
+        {
+            text->SetText(std::string(textBuffer));
+            MarkSceneDirty();
+        }
+
+        // Font size
+        unsigned int fontSize = text->GetFontSize();
+        int fontSizeInt = static_cast<int>(fontSize);
+        if (ImGui::DragInt("Font Size", &fontSizeInt, 1.0f, 0, 200, "%d", ImGuiSliderFlags_AlwaysClamp))
+        {
+            if (fontSizeInt >= 0)
+            {
+                text->SetFontSize(static_cast<unsigned int>(fontSizeInt));
+                MarkSceneDirty();
+                
+                // Clean up unused fonts after font size change
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto uiSystem = core->GetUISystem();
+                    if (uiSystem)
+                    {
+                        uiSystem->CleanupUnusedFonts();
+                    }
+                }
+            }
+        }
+
+        // Color
+        glm::vec4 color = text->GetColor();
+        float colorArray[4] = { color.r, color.g, color.b, color.a };
+        if (ImGui::ColorEdit4("Color", colorArray, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreview))
+        {
+            text->SetColor(glm::vec4(colorArray[0], colorArray[1], colorArray[2], colorArray[3]));
+            MarkSceneDirty();
         }
     }
 
@@ -2047,6 +2145,24 @@ namespace ENGINE
             }
         }
 
+        // UIText Component (display and edit)
+        auto text = uiObject->GetComponent<UITextComponent>();
+        if (text)
+        {
+            if (ImGui::CollapsingHeader("UIText Component"))
+            {
+                ImGui::PushID("UITextComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromUIObject(uiObject, "UITextComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                RenderUITextInspector(text);
+            }
+        }
+
         // Add Component button
         ImGui::Separator();
         if (ImGui::Button("Add Component", ImVec2(-1, 0)))
@@ -2062,6 +2178,15 @@ namespace ENGINE
                 if (ImGui::MenuItem("UIButtonComponent"))
                 {
                     AddComponentToUIObject(uiObject, "UIButtonComponent");
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            
+            if (!text)
+            {
+                if (ImGui::MenuItem("UITextComponent"))
+                {
+                    AddComponentToUIObject(uiObject, "UITextComponent");
                     ImGui::CloseCurrentPopup();
                 }
             }
@@ -2159,6 +2284,32 @@ namespace ENGINE
         {
             uiObject->AddComponent<UIButtonComponent>();
             
+            // Set initial position to 0,0 with BottomLeft anchor for new buttons
+            auto transform = uiObject->GetComponent<UITransformComponent>();
+            if (transform)
+            {
+                auto core = m_core.lock();
+                if (core)
+                {
+                    int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
+                    int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
+                    
+                    // Get window size as fallback
+                    auto windowSystem = core->GetWindowSystem();
+                    if (windowSystem && viewportWidth <= 0)
+                    {
+                        viewportWidth = windowSystem->GetWidth();
+                        viewportHeight = windowSystem->GetHeight();
+                    }
+                    
+                    if (viewportWidth > 0 && viewportHeight > 0)
+                    {
+                        transform->SetPosition(glm::vec2(0.0f, 0.0f));
+                        transform->SetAnchor(UITransformComponent::Anchor::BottomLeft, viewportWidth, viewportHeight);
+                    }
+                }
+            }
+            
             // Ensure UIObject is added to UISystem immediately so it appears in editor view
             auto core = m_core.lock();
             if (core)
@@ -2189,6 +2340,65 @@ namespace ENGINE
                 }
             }
         }
+        else if (componentType == "UITextComponent")
+        {
+            uiObject->AddComponent<UITextComponent>();
+            
+            // Set initial position to 0,0 with BottomLeft anchor for new text components
+            auto transform = uiObject->GetComponent<UITransformComponent>();
+            if (transform)
+            {
+                auto core = m_core.lock();
+                if (core)
+                {
+                    int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
+                    int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
+                    
+                    // Get window size as fallback
+                    auto windowSystem = core->GetWindowSystem();
+                    if (windowSystem && viewportWidth <= 0)
+                    {
+                        viewportWidth = windowSystem->GetWidth();
+                        viewportHeight = windowSystem->GetHeight();
+                    }
+                    
+                    if (viewportWidth > 0 && viewportHeight > 0)
+                    {
+                        transform->SetPosition(glm::vec2(0.0f, 0.0f));
+                        transform->SetAnchor(UITransformComponent::Anchor::BottomLeft, viewportWidth, viewportHeight);
+                    }
+                }
+            }
+            
+            // Ensure UIObject is added to UISystem immediately so it appears in editor view
+            auto core = m_core.lock();
+            if (core)
+            {
+                auto uiSystem = core->GetUISystem();
+                if (uiSystem && uiSystem->IsInitialized())
+                {
+                    // Check if UIObject is already in UISystem
+                    const auto& uiObjects = uiSystem->GetUIObjects();
+                    bool alreadyAdded = false;
+                    for (const auto& existing : uiObjects)
+                    {
+                        if (existing.get() == uiObject.get())
+                        {
+                            alreadyAdded = true;
+                            break;
+                        }
+                    }
+                    
+                    // Add to UISystem if not already there
+                    if (!alreadyAdded)
+                    {
+                        uiSystem->AddUIObject(uiObject);
+                        // Ensure UIObject is started so components are initialized
+                        uiObject->Start();
+                    }
+                }
+            }
+        }
 
         MarkSceneDirty();
     }
@@ -2203,6 +2413,10 @@ namespace ENGINE
         if (componentType == "UIButtonComponent")
         {
             uiObject->RemoveComponent<UIButtonComponent>();
+        }
+        else if (componentType == "UITextComponent")
+        {
+            uiObject->RemoveComponent<UITextComponent>();
         }
 
         MarkSceneDirty();

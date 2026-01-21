@@ -1,6 +1,7 @@
 #include "SceneSerializer.h"
 #include "EditorScene.h"
 #include "EditorSystem.h"
+#include "UISystem.h"
 #include "GameObject.h"
 #include "UIObject.h"
 #include "TransformComponent.h"
@@ -10,6 +11,7 @@
 #include "ShaderUniformComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
+#include "UITextComponent.h"
 #include "ResourceManager.h"
 #include "WindowSystem.h"
 #include <fstream>
@@ -86,7 +88,8 @@ namespace ENGINE
         // Create EditorScene with the filepath
         auto scene = std::make_shared<EditorScene>(core, filepath);
         
-        // Populate it from file
+        // Populate it from file immediately
+        // EditorScene::Setup() will check if already populated to avoid double-population
         if (!PopulateSceneFromFile(scene, filepath))
         {
             return nullptr;
@@ -217,6 +220,24 @@ namespace ENGINE
             ss << WriteUIButtonComponent(button);
         }
 
+        // UITextComponent
+        auto text = uiObject->GetComponent<UITextComponent>();
+        if (text)
+        {
+            if (!firstComponent) ss << ",\n";
+            firstComponent = false;
+            ss << WriteUITextComponent(text);
+        }
+
+        // ScriptComponent
+        auto script = uiObject->GetComponent<ScriptComponent>();
+        if (script)
+        {
+            if (!firstComponent) ss << ",\n";
+            firstComponent = false;
+            ss << WriteScriptComponent(script);
+        }
+
         ss << "\n      }\n";
         ss << "    }";
         return ss.str();
@@ -300,8 +321,21 @@ namespace ENGINE
         std::stringstream ss;
         ss << "        \"UIButtonComponent\": {\n";
         ss << "          \"text\": \"" << EscapeString(button->GetText()) << "\",\n";
-        ss << "          \"fontSize\": " << button->GetFontSize() << "\n";
-        ss << "        }";
+        // Save actual font size being used (not stored value)
+        ss << "          \"fontSize\": " << button->GetFontSize() << ",\n";
+        ss << "          \"color\": " << WriteVec4(button->GetColor()) << ",\n";
+        ss << "          \"hoverColor\": " << WriteVec4(button->GetHoverColor()) << ",\n";
+        ss << "          \"pressedColor\": " << WriteVec4(button->GetPressedColor()) << ",\n";
+        ss << "          \"textColor\": " << WriteVec4(button->GetTextColor());
+        
+        // Save script type if set
+        std::string scriptType = button->GetScriptTypeName();
+        if (!scriptType.empty())
+        {
+            ss << ",\n          \"scriptType\": \"" << EscapeString(scriptType) << "\"";
+        }
+        
+        ss << "\n        }";
         return ss.str();
     }
 
@@ -627,7 +661,13 @@ namespace ENGINE
     {
         if (componentType == "TransformComponent")
         {
-            auto transform = gameObject->AddComponent<TransformComponent>();
+            // TransformComponent is added by default in CreateGameObject, so get existing one
+            auto transform = gameObject->GetComponent<TransformComponent>();
+            if (!transform)
+            {
+                // Fallback: add if somehow missing (shouldn't happen)
+                transform = gameObject->AddComponent<TransformComponent>();
+            }
             // Extract array values directly from JSON
             std::string posStr = ExtractArrayValue(componentJson, "position");
             std::string rotStr = ExtractArrayValue(componentJson, "rotation");
@@ -719,37 +759,35 @@ namespace ENGINE
     {
         if (componentType == "UITransformComponent")
         {
-            auto transform = uiObject->AddComponent<UITransformComponent>();
+            // UITransformComponent is added by default in CreateUIObject, so get existing one
+            auto transform = uiObject->GetComponent<UITransformComponent>();
+            if (!transform)
+            {
+                // Fallback: add if somehow missing (shouldn't happen)
+                transform = uiObject->AddComponent<UITransformComponent>();
+            }
             
             // Parse size (always required)
             glm::vec2 size = ParseVec2(ExtractArrayValue(componentJson, "size"));
             transform->SetSize(size);
             
-            // Parse anchor if present (for backward compatibility, default to TopLeft)
+            // Parse anchor (required - editor always sets this)
             std::string anchorStr = ExtractStringValue(componentJson, "anchor");
-            UITransformComponent::Anchor anchor = UITransformComponent::Anchor::TopLeft;
-            if (!anchorStr.empty())
-            {
-                if (anchorStr == "TopLeft") anchor = UITransformComponent::Anchor::TopLeft;
-                else if (anchorStr == "TopCenter") anchor = UITransformComponent::Anchor::TopCenter;
-                else if (anchorStr == "TopRight") anchor = UITransformComponent::Anchor::TopRight;
-                else if (anchorStr == "LeftCenter") anchor = UITransformComponent::Anchor::LeftCenter;
-                else if (anchorStr == "Center") anchor = UITransformComponent::Anchor::Center;
-                else if (anchorStr == "RightCenter") anchor = UITransformComponent::Anchor::RightCenter;
-                else if (anchorStr == "BottomLeft") anchor = UITransformComponent::Anchor::BottomLeft;
-                else if (anchorStr == "BottomCenter") anchor = UITransformComponent::Anchor::BottomCenter;
-                else if (anchorStr == "BottomRight") anchor = UITransformComponent::Anchor::BottomRight;
-            }
+            UITransformComponent::Anchor anchor = UITransformComponent::Anchor::BottomLeft;  // Default fallback
             
-            // Parse anchor offset if present
-            glm::vec2 anchorOffset(0.0f);
+            if (anchorStr == "TopLeft") anchor = UITransformComponent::Anchor::TopLeft;
+            else if (anchorStr == "TopCenter") anchor = UITransformComponent::Anchor::TopCenter;
+            else if (anchorStr == "TopRight") anchor = UITransformComponent::Anchor::TopRight;
+            else if (anchorStr == "LeftCenter") anchor = UITransformComponent::Anchor::LeftCenter;
+            else if (anchorStr == "Center") anchor = UITransformComponent::Anchor::Center;
+            else if (anchorStr == "RightCenter") anchor = UITransformComponent::Anchor::RightCenter;
+            else if (anchorStr == "BottomLeft") anchor = UITransformComponent::Anchor::BottomLeft;
+            else if (anchorStr == "BottomCenter") anchor = UITransformComponent::Anchor::BottomCenter;
+            else if (anchorStr == "BottomRight") anchor = UITransformComponent::Anchor::BottomRight;
+            
+            // Parse anchor offset (required - editor always sets this)
             std::string offsetStr = ExtractArrayValue(componentJson, "anchorOffset");
-            bool hasAnchorInfo = !offsetStr.empty();
-            
-            if (hasAnchorInfo)
-            {
-                anchorOffset = ParseVec2(offsetStr);
-            }
+            glm::vec2 anchorOffset = offsetStr.empty() ? glm::vec2(0.0f, 0.0f) : ParseVec2(offsetStr);
             
             // Get current window/viewport size for restoring anchor state
             auto core = uiObject->GetCore();
@@ -759,47 +797,38 @@ namespace ENGINE
                 int currentHeight = 720;   // Default fallback
                 
                 // Get current window/viewport size
-                auto editorSystem = core->GetEditorSystem();
-                if (editorSystem && core->IsEditorMode())
+                auto windowSystem = core->GetWindowSystem();
+                if (windowSystem)
                 {
-                    // In editor mode, use viewport size
-                    editorSystem->GetSceneViewSize(currentWidth, currentHeight);
-                    if (currentWidth <= 0 || currentHeight <= 0)
+                    currentWidth = windowSystem->GetWidth();
+                    currentHeight = windowSystem->GetHeight();
+                }
+                
+                // In editor mode, prefer viewport size if available
+                if (core->IsEditorMode())
+                {
+                    auto editorSystem = core->GetEditorSystem();
+                    if (editorSystem)
                     {
-                        auto windowSystem = core->GetWindowSystem();
-                        if (windowSystem)
+                        int viewportWidth, viewportHeight;
+                        editorSystem->GetSceneViewSize(viewportWidth, viewportHeight);
+                        if (viewportWidth > 0 && viewportHeight > 0)
                         {
-                            currentWidth = windowSystem->GetWidth();
-                            currentHeight = windowSystem->GetHeight();
+                            currentWidth = viewportWidth;
+                            currentHeight = viewportHeight;
                         }
                     }
                 }
-                else
+                
+                // Ensure we have valid dimensions
+                if (currentWidth <= 0 || currentHeight <= 0)
                 {
-                    // In game mode, use window size
-                    auto windowSystem = core->GetWindowSystem();
-                    if (windowSystem)
-                    {
-                        currentWidth = windowSystem->GetWidth();
-                        currentHeight = windowSystem->GetHeight();
-                    }
+                    currentWidth = 1280;
+                    currentHeight = 720;
                 }
                 
-                if (hasAnchorInfo)
-                {
-                    // Restore anchor state with saved offset
-                    // The offset is stored as pixels relative to the window size when it was saved
-                    // RestoreAnchorState will set the position, then UpdatePositionFromAnchor will handle scaling
-                    transform->RestoreAnchorState(anchor, anchorOffset, currentWidth, currentHeight);
-                }
-                else
-                {
-                    // Backward compatibility: no anchor info, use saved position
-                    glm::vec2 pos = ParseVec2(ExtractArrayValue(componentJson, "position"));
-                    transform->SetPosition(pos);
-                    // Set anchor and calculate offset
-                    transform->SetAnchor(anchor, currentWidth, currentHeight);
-                }
+                // Restore anchor state with saved offset
+                transform->RestoreAnchorState(anchor, anchorOffset, currentWidth, currentHeight);
             }
         }
         else if (componentType == "UIButtonComponent")
@@ -808,42 +837,108 @@ namespace ENGINE
             std::string text = ExtractStringValue(componentJson, "text");
             int fontSize = ExtractIntValue(componentJson, "fontSize", 0);
             button->SetText(text);
-            if (fontSize > 0) button->SetFontSize(fontSize);
             
-            // Set up button callbacks
-            auto core = uiObject->GetCore();
-            if (core)
+            // If fontSize is 0 or not specified, get default from UISystem
+            if (fontSize <= 0)
             {
-                if (text == "Pause" || text == "Paused")
+                auto core = uiObject->GetCore();
+                if (core)
                 {
-                    button->SetOnClick([core]() {
-                        if (core)
-                        {
-                            std::cout << "Pause button pressed" << std::endl;
-                            core->SetPaused(!core->IsPaused());
-                        }
-                    });
-                    // Set button colors
-                    button->SetColor(glm::vec4(0.3f, 0.5f, 0.3f, 1.0f));
-                    button->SetHoverColor(glm::vec4(0.4f, 0.6f, 0.4f, 1.0f));
-                    button->SetPressedColor(glm::vec4(0.2f, 0.4f, 0.2f, 1.0f));
+                    auto uiSystem = core->GetUISystem();
+                    if (uiSystem)
+                    {
+                        fontSize = static_cast<int>(uiSystem->GetFontSize());
+                    }
+                    else
+                    {
+                        fontSize = 32;  // Fallback default
+                    }
                 }
-                else if (text == "Exit")
+                else
                 {
-                    button->SetOnClick([core]() {
-                        if (core)
-                        {
-                            std::cout << "Exit button pressed - returning to editor" << std::endl;
-                            core->RequestReturnToEditor();
-                        }
-                    });
-                    // Set button colors
-                    button->SetColor(glm::vec4(0.7f, 0.3f, 0.3f, 1.0f));
-                    button->SetHoverColor(glm::vec4(0.8f, 0.4f, 0.4f, 1.0f));
-                    button->SetPressedColor(glm::vec4(0.6f, 0.2f, 0.2f, 1.0f));
+                    fontSize = 32;  // Fallback default
                 }
             }
+            button->SetFontSize(static_cast<unsigned int>(fontSize));
+            
+            // Parse colors (editor always saves these)
+            std::string colorStr = ExtractArrayValue(componentJson, "color");
+            glm::vec4 color = colorStr.empty() ? glm::vec4(0.3f, 0.3f, 0.7f, 1.0f) : ParseVec4(colorStr);
+            button->SetColor(color);
+            
+            std::string hoverColorStr = ExtractArrayValue(componentJson, "hoverColor");
+            glm::vec4 hoverColor = hoverColorStr.empty() ? glm::vec4(0.4f, 0.4f, 0.8f, 1.0f) : ParseVec4(hoverColorStr);
+            button->SetHoverColor(hoverColor);
+            
+            std::string pressedColorStr = ExtractArrayValue(componentJson, "pressedColor");
+            glm::vec4 pressedColor = pressedColorStr.empty() ? glm::vec4(0.2f, 0.2f, 0.6f, 1.0f) : ParseVec4(pressedColorStr);
+            button->SetPressedColor(pressedColor);
+            
+            // Parse text color (editor always saves this)
+            std::string textColorStr = ExtractArrayValue(componentJson, "textColor");
+            glm::vec4 textColor = textColorStr.empty() ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : ParseVec4(textColorStr);
+            button->SetTextColor(textColor);
+            
+            // Parse script type if present
+            std::string scriptType = ExtractStringValue(componentJson, "scriptType");
+            if (!scriptType.empty())
+            {
+                button->SetScriptTypeName(scriptType);
+            }
         }
+        else if (componentType == "UITextComponent")
+        {
+            auto text = uiObject->AddComponent<UITextComponent>();
+            std::string textContent = ExtractStringValue(componentJson, "text");
+            int fontSize = ExtractIntValue(componentJson, "fontSize", 0);
+            text->SetText(textContent);
+            
+            // If fontSize is 0 or not specified, get default from UISystem
+            if (fontSize <= 0)
+            {
+                auto core = uiObject->GetCore();
+                if (core)
+                {
+                    auto uiSystem = core->GetUISystem();
+                    if (uiSystem)
+                    {
+                        fontSize = static_cast<int>(uiSystem->GetFontSize());
+                    }
+                    else
+                    {
+                        fontSize = 32;  // Fallback default
+                    }
+                }
+                else
+                {
+                    fontSize = 32;  // Fallback default
+                }
+            }
+            text->SetFontSize(static_cast<unsigned int>(fontSize));
+            
+            // Parse color (editor always saves this)
+            std::string colorStr = ExtractArrayValue(componentJson, "color");
+            glm::vec4 color = colorStr.empty() ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : ParseVec4(colorStr);
+            text->SetColor(color);
+        }
+        else if (componentType == "ScriptComponent")
+        {
+            auto script = uiObject->AddComponent<ScriptComponent>();
+            std::string scriptType = ExtractStringValue(componentJson, "scriptType");
+            script->SetScriptTypeName(scriptType);
+        }
+    }
+
+    std::string SceneSerializer::WriteUITextComponent(std::shared_ptr<UITextComponent> text)
+    {
+        std::stringstream ss;
+        ss << "        \"UITextComponent\": {\n";
+        ss << "          \"text\": \"" << EscapeString(text->GetText()) << "\",\n";
+        // Save actual font size being used (not stored value)
+        ss << "          \"fontSize\": " << text->GetFontSize() << ",\n";
+        ss << "          \"color\": " << WriteVec4(text->GetColor()) << "\n";
+        ss << "        }";
+        return ss.str();
     }
 
     glm::vec3 SceneSerializer::ParseVec3(const std::string& json)

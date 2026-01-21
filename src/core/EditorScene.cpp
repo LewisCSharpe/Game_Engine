@@ -34,23 +34,36 @@ namespace ENGINE
             return;
         }
 
+        // Check if scene is already populated (to avoid double-population)
+        // This can happen if DeserializeScene() already populated it
+        bool alreadyPopulated = !GetGameObjects().empty() || !GetUIObjects().empty();
+        
         // Populate this scene directly from file
         // We need to get a shared_ptr to this scene - we can get it from Core's active scene
         auto core = GetCore();
         if (core && core->GetActiveScene().get() == this)
         {
-            // We are the active scene, so we can use GetActiveScene() to get shared_ptr
-            if (!SceneSerializer::PopulateSceneFromFile(core->GetActiveScene(), m_sceneFilePath))
+            // Only populate if not already populated
+            if (!alreadyPopulated)
             {
-                std::cerr << "EditorScene::Setup: Failed to load scene from file!" << std::endl;
-                MarkSetupComplete();
-                return;
+                // We are the active scene, so we can use GetActiveScene() to get shared_ptr
+                if (!SceneSerializer::PopulateSceneFromFile(core->GetActiveScene(), m_sceneFilePath))
+                {
+                    std::cerr << "EditorScene::Setup: Failed to load scene from file!" << std::endl;
+                    MarkSetupComplete();
+                    return;
+                }
+                
+                // Note: GameObjects are added to m_gameObjectsToAdd and will be processed
+                // by ProcessPendingGameObjects() which is called after Setup() in Core::Initialize()
+                // UIObjects need to be registered with UISystem after scene setup
+                std::cout << "EditorScene: Scene populated from file. GameObjects will be processed after Setup()." << std::endl;
+            }
+            else
+            {
+                std::cout << "EditorScene: Scene already populated, skipping population." << std::endl;
             }
             
-            // Note: GameObjects are added to m_gameObjectsToAdd and will be processed
-            // by ProcessPendingGameObjects() which is called after Setup() in Core::Initialize()
-            // UIObjects need to be registered with UISystem after scene setup
-            std::cout << "EditorScene: Scene populated from file. GameObjects will be processed after Setup()." << std::endl;
             std::cout << "EditorScene: Loaded " << GetUIObjects().size() << " UIObjects" << std::endl;
             
             // Register UIObjects with UISystem
@@ -125,52 +138,8 @@ namespace ENGINE
 
     void EditorScene::UpdateUI(float deltaTime)
     {
-        // Update pause button text based on pause state
-        // This is called even when the game is paused
-        auto pauseButtonObject = FindUIObjectByButtonText("Pause");
-        if (!pauseButtonObject)
-        {
-            pauseButtonObject = FindUIObjectByButtonText("Paused");
-        }
-        
-        if (pauseButtonObject)
-        {
-            auto buttonComponent = pauseButtonObject->GetComponent<UIButtonComponent>();
-            auto core = GetCore();
-            if (buttonComponent && core)
-            {
-                if (core->IsPaused())
-                {
-                    buttonComponent->SetText("Paused");
-                }
-                else
-                {
-                    buttonComponent->SetText("Pause");
-                }
-            }
-        }
-    }
-
-    UIObjectPtr EditorScene::FindUIObjectByButtonText(const std::string& text)
-    {
-        const auto& uiObjects = GetUIObjects();
-        for (auto& uiObject : uiObjects)
-        {
-            if (!uiObject || !uiObject->IsAlive())
-            {
-                continue;
-            }
-            
-            auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
-            if (buttonComponent)
-            {
-                std::string buttonText = buttonComponent->GetText();
-                if (buttonText == text || (text == "Pause" && (buttonText == "Pause" || buttonText == "Paused")))
-                {
-                    return uiObject;
-                }
-            }
-        }
-        return nullptr;
+        // UI updates are now handled by scripts attached to UI components
+        // Call base class implementation if needed
+        Scene::UpdateUI(deltaTime);
     }
 }
