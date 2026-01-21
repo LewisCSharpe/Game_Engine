@@ -2,6 +2,7 @@
 // This demonstrates how to create a user script that will be compiled as a DLL
 
 #include "ExampleUserScript.h"
+#include "UserScriptInterface.h"
 #include "GameObject.h"
 #include "TransformComponent.h"
 #include <glm/glm.hpp>
@@ -38,7 +39,7 @@ namespace ENGINE
         position.z -= m_speed * deltaTime;
         transform->SetPosition(position);
     }
-
-    // Note: Registration is handled in RegisterScripts.cpp
-    // This script is registered via RegisterExampleUserScript() function
 }
+
+// Auto-register this script (must be at global scope, outside namespace)
+REGISTER_USER_SCRIPT(ENGINE::ExampleUserScript, "ExampleUserScript", ExampleUserScript)

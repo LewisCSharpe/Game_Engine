@@ -1,0 +1,109 @@
+# Standalone CMakeLists.txt for User Scripts
+# This file is used when building scripts in the built engine folder
+# Located in: out/build/x64-Debug/bin/assets/scripts/ (copied as CMakeLists.txt)
+#
+# Usage:
+#   1. This file is automatically copied as CMakeLists.txt to scripts/ folder when building the engine
+#   2. Open Visual Studio -> File -> Open -> CMake...
+#   3. Navigate to bin/assets/scripts/ and select CMakeLists.txt
+#   4. Build -> Build All (Ctrl+Shift+B)
+#   5. Build outputs (.dll, .ilk, .pdb) will be in ScriptBuilding/ subfolder
+
+cmake_minimum_required(VERSION 3.15)
+project(UserScripts)
+
+# Set C++ standard
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Hardcoded paths - assumes standard build output structure:
+# [ProjectRoot]/out/build/x64-Debug/bin/assets/scripts/
+# Engine source is at: [ProjectRoot]/src
+# We go up 7 levels: scripts -> assets -> bin -> x64-Debug -> build -> out -> (root) -> src
+get_filename_component(CURRENT_DIR "${CMAKE_CURRENT_SOURCE_DIR}" ABSOLUTE)
+message(STATUS "Current directory: ${CURRENT_DIR}")
+
+# Path from scripts folder (7 levels up)
+set(TEST_PATH "${CURRENT_DIR}/../../../../../../src")
+get_filename_component(TEST_PATH "${TEST_PATH}" ABSOLUTE)
+if(EXISTS "${TEST_PATH}/scripts/Script.h")
+    set(ENGINE_SOURCE_DIR "${TEST_PATH}")
+    message(STATUS "Found engine source (7 levels up): ${ENGINE_SOURCE_DIR}")
+else()
+    message(FATAL_ERROR 
+        "Engine source not found!\n"
+        "Tried: ${CURRENT_DIR}/../../../../../../src\n"
+        "Current directory: ${CURRENT_DIR}\n"
+        "If your build structure is different, edit ENGINE_SOURCE_DIR in this file."
+    )
+endif()
+
+get_filename_component(PROJECT_ROOT "${ENGINE_SOURCE_DIR}/.." ABSOLUTE)
+get_filename_component(EXTERNAL_INCLUDE_DIR "${PROJECT_ROOT}/external/include" ABSOLUTE)
+
+# Verify paths exist
+if(NOT EXISTS "${ENGINE_SOURCE_DIR}/scripts/Script.h")
+    message(FATAL_ERROR 
+        "Engine source not found!\n"
+        "Expected: ${ENGINE_SOURCE_DIR}/scripts/Script.h\n"
+        "Current directory: ${CURRENT_DIR}\n"
+        "If your build structure is different, edit ENGINE_SOURCE_DIR in this file."
+    )
+endif()
+
+# Find all .cpp files in the current directory (assets/scripts/)
+# RegisterScripts.cpp is in ScriptBuilding subfolder
+file(GLOB USER_SCRIPT_SOURCES "*.cpp")
+file(GLOB REGISTER_SCRIPT_SOURCE "ScriptBuilding/RegisterScripts.cpp")
+
+# Remove RegisterScripts.cpp from current sources if it exists
+list(REMOVE_ITEM USER_SCRIPT_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/RegisterScripts.cpp")
+
+# Combine sources (RegisterScripts.cpp from ScriptBuilding + all scripts from current dir)
+list(APPEND USER_SCRIPT_SOURCES ${REGISTER_SCRIPT_SOURCE})
+
+if(NOT USER_SCRIPT_SOURCES)
+    message(WARNING "No .cpp files found")
+endif()
+
+# Create a shared library (DLL on Windows, .so on Linux, .dylib on macOS)
+add_library(${PROJECT_NAME} SHARED ${USER_SCRIPT_SOURCES})
+
+# Include directories - user scripts need access to engine headers
+# Scripts are in current directory (assets/scripts/)
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ${ENGINE_SOURCE_DIR}
+    ${ENGINE_SOURCE_DIR}/scripts
+    ${ENGINE_SOURCE_DIR}/ecs
+    ${ENGINE_SOURCE_DIR}/components
+    ${ENGINE_SOURCE_DIR}/rendering
+    ${ENGINE_SOURCE_DIR}/resources
+    ${ENGINE_SOURCE_DIR}/systems
+    ${ENGINE_SOURCE_DIR}/core
+    ${EXTERNAL_INCLUDE_DIR}
+    # Include current directory for script headers (assets/scripts/)
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+# Set output directory to ScriptBuilding subfolder for cleaner separation
+# The engine uses recursive directory iteration, so it will find DLLs in ScriptBuilding subfolder
+set(OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ScriptBuilding")
+# Create ScriptBuilding directory if it doesn't exist
+file(MAKE_DIRECTORY "${OUTPUT_DIR}")
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${OUTPUT_DIR}"
+    LIBRARY_OUTPUT_DIRECTORY "${OUTPUT_DIR}"
+)
+
+# On Windows, ensure DLL exports are properly defined
+if(WIN32)
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        WINDOWS_EXPORT_ALL_SYMBOLS ON
+    )
+endif()
+
+message(STATUS "User scripts build configuration:")
+message(STATUS "  Output: ${OUTPUT_DIR}")
+message(STATUS "  Engine source: ${ENGINE_SOURCE_DIR}")

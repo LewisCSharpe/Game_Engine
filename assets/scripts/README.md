@@ -1,19 +1,19 @@
 # User Scripts Directory
 
-This directory contains user scripts that are compiled as DLLs (Windows) or shared libraries (Linux/macOS) and loaded dynamically by the engine at runtime.
+This directory contains user scripts that are compiled as DLLs and loaded dynamically by the engine at runtime.
 
 ## How It Works
 
-1. **Compilation**: User scripts are compiled separately from the engine as DLLs/shared libraries
+1. **Compilation**: User scripts are compiled separately from the engine as DLLs
 2. **Loading**: The engine automatically discovers and loads all DLLs in this directory at startup
-3. **Registration**: Each DLL exports a `RegisterScripts` function that registers script types with the engine
-4. **Usage**: Scripts can be attached to GameObjects via ScriptComponent, just like built-in scripts
+3. **Registration**: Scripts auto-register themselves using the `REGISTER_USER_SCRIPT` macro
+4. **Usage**: Scripts can be attached to GameObjects via ScriptComponent
 
 ## Creating a New Script
 
 ### Step 1: Create Script Files
 
-Create a header (`.h`) and implementation (`.cpp`) file for your script:
+Create a header (`.h`) and implementation (`.cpp`) file in this directory:
 
 **MyScript.h:**
 ```cpp
@@ -34,6 +34,7 @@ namespace ENGINE
 **MyScript.cpp:**
 ```cpp
 #include "MyScript.h"
+#include "UserScriptInterface.h"
 #include "GameObject.h"
 #include "TransformComponent.h"
 
@@ -41,45 +42,37 @@ namespace ENGINE
 {
     void MyScript::OnStart() { }
     void MyScript::OnUpdate(float deltaTime) { }
-
-    // REQUIRED: Export this function for DLL loading
-    extern "C" void RegisterScripts(ScriptRegistry* registry)
-    {
-        registry->RegisterScript("MyScript", []() {
-            return std::make_shared<MyScript>();
-        });
-    }
 }
+
+// Auto-register this script (must be at global scope, outside namespace)
+REGISTER_USER_SCRIPT(ENGINE::MyScript, "MyScript", MyScript)
 ```
 
-### Step 2: Set Up CMake
+### Step 2: Build
 
-1. Copy `CMakeLists.txt.template` to `CMakeLists.txt` in this directory
-2. Update the template to include your script files
-3. Build the user scripts DLL
+**During Development (with engine):**
+- Build the engine normally - scripts compile automatically
 
-### Step 3: Build
-
-From your build directory:
-```bash
-cmake --build . --target UserScripts
-```
-
-The DLL will be placed in `assets/scripts/` and automatically loaded by the engine.
-
-## Example Scripts
-
-- **RotateScript**: A working example that rotates GameObjects around the Y axis. This was converted from a built-in script to demonstrate the dynamic loading system.
-- **ExampleUserScript**: A simple example that moves GameObjects forward along the Z axis.
-
-Both scripts demonstrate the complete pattern for creating user scripts.
+**In Built Engine (standalone):**
+1. Build the engine (sets up build files automatically)
+2. Open Visual Studio → File → Open → CMake...
+3. Navigate to: `out/build/x64-Debug/bin/assets/scripts/ScriptBuilding/`
+4. Select `CMakeLists.txt`
+5. Build → Build All (`Ctrl+Shift+B`)
 
 ## Important Notes
 
 - **Include Path**: Use `#include "UserScriptInterface.h"` to access engine types
 - **Namespace**: Scripts must be in the `ENGINE` namespace
-- **Export Function**: Every DLL must export `extern "C" void RegisterScripts(ScriptRegistry*)`
-- **Hot Reloading**: During development, you can rebuild the DLL and reload it without restarting the engine (future feature)
+- **Auto-Registration**: Use `REGISTER_USER_SCRIPT(ENGINE::MyScript, "MyScript", MyScript)` at global scope (outside namespace)
+- **No Manual Registration**: You don't need to edit any registration files - just add the macro!
+- **Auto-Discovery**: All `.cpp` files in this directory are automatically included - just add files and rebuild
+
+## File Organization
+
+- **Script files** (`.cpp`, `.h`) go directly in `assets/scripts/`
+- **Build files** (CMakeLists.txt, RegisterScripts.cpp) are in `assets/scripts/ScriptBuilding/`
+- **DLL output** goes to `assets/scripts/` (same directory as script files)
 
 ## Available Engine Components
 

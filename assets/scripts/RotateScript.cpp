@@ -2,6 +2,7 @@
 // This script is compiled as a DLL and loaded dynamically by the engine
 
 #include "RotateScript.h"
+#include "UserScriptInterface.h"
 #include "GameObject.h"
 #include "TransformComponent.h"
 #include <glm/glm.hpp>
@@ -45,7 +46,7 @@ namespace ENGINE
         
         transform->SetRotation(currentRotation);
     }
-
-    // Note: Registration is handled in RegisterScripts.cpp
-    // This script is registered via RegisterRotateScript() function
 }
+
+// Auto-register this script (must be at global scope, outside namespace)
+REGISTER_USER_SCRIPT(ENGINE::RotateScript, "RotateScript", RotateScript)

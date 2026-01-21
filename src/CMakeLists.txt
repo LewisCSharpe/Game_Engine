@@ -83,6 +83,28 @@ add_custom_command(TARGET Game_Engine POST_BUILD
     COMMENT "Copying assets to output directory"
 )
 
+# Copy standalone CMakeLists.txt and RegisterScripts.cpp to output for standalone script building
+# This allows users to build scripts in the final built engine
+# Only copy to scripts folder - ScriptBuilding folder in output only contains build artifacts (DLL, etc.)
+add_custom_command(TARGET Game_Engine POST_BUILD
+    # Create ScriptBuilding folder for build outputs (DLL, .ilk, .pdb)
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        $<TARGET_FILE_DIR:Game_Engine>/assets/scripts/ScriptBuilding
+    # Copy RegisterScripts.cpp to ScriptBuilding (needed for building)
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_SOURCE_DIR}/assets/scripts/ScriptBuilding/RegisterScripts.cpp
+        $<TARGET_FILE_DIR:Game_Engine>/assets/scripts/ScriptBuilding/RegisterScripts.cpp
+    # Copy standalone CMakeLists.txt to scripts folder (this is what users open in Visual Studio)
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        $<TARGET_FILE_DIR:Game_Engine>/assets/scripts
+    COMMAND ${CMAKE_COMMAND} -E remove -f
+        $<TARGET_FILE_DIR:Game_Engine>/assets/scripts/CMakeLists.txt
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_SOURCE_DIR}/assets/scripts/ScriptBuilding/CMakeLists.Standalone.txt
+        $<TARGET_FILE_DIR:Game_Engine>/assets/scripts/CMakeLists.txt
+    COMMENT "Setting up standalone script build (CMakeLists.txt in scripts/, RegisterScripts.cpp in ScriptBuilding/)"
+)
+
 # Make Game_Engine depend on UserScripts if it exists
 # This ensures the DLL is built before the engine tries to copy assets
 if(TARGET UserScripts)
