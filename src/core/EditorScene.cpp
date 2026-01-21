@@ -118,29 +118,9 @@ namespace ENGINE
     {
         // Call base scene update
         Scene::Update(deltaTime);
-
-        // Update exit button position (bottom-right) based on current window size
-        // This ensures the button stays in the correct position when window is resized
-        auto exitButtonObject = FindUIObjectByButtonText("Exit");
-        if (exitButtonObject)
-        {
-            auto transform = exitButtonObject->GetComponent<UITransformComponent>();
-            auto core = GetCore();
-            if (transform && core)
-            {
-                auto windowSystem = core->GetWindowSystem();
-                if (windowSystem)
-                {
-                    float padding = 20.0f;
-                    int screenWidth = windowSystem->GetWidth();
-                    glm::vec2 buttonSize = transform->GetSize();
-                    transform->SetPosition(glm::vec2(
-                        screenWidth - buttonSize.x - padding,
-                        padding
-                    ));
-                }
-            }
-        }
+        
+        // UI anchor system now handles positioning automatically
+        // No need for hardcoded button positioning here
     }
 
     void EditorScene::UpdateUI(float deltaTime)

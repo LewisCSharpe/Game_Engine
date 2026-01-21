@@ -3,15 +3,18 @@
 
 namespace ENGINE
 {
-    static int s_gameObjectCounter = 0;
-
-    GameObject::GameObject(CoreWeakPtr core) : m_core(core)
+    GameObject::GameObject(CoreWeakPtr core, const std::string& name) : m_core(core)
     {
-        // Generate default unique name
-        s_gameObjectCounter++;
-        std::stringstream ss;
-        ss << "GameObject_" << s_gameObjectCounter;
-        m_name = ss.str();
+        // Use provided name, or generate default if empty
+        if (name.empty())
+        {
+            // This should not happen if called from Scene::CreateGameObject, but provide fallback
+            m_name = "GameObject";
+        }
+        else
+        {
+            m_name = name;
+        }
     }
 
     GameObject::~GameObject()

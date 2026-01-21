@@ -1,5 +1,6 @@
 #include "SceneSerializer.h"
 #include "EditorScene.h"
+#include "EditorSystem.h"
 #include "GameObject.h"
 #include "UIObject.h"
 #include "TransformComponent.h"
@@ -192,7 +193,8 @@ namespace ENGINE
     {
         std::stringstream ss;
         ss << "    {\n";
-        ss << "      \"name\": \"UIObject\",\n";  // UIObjects don't have names yet
+        // Save the actual UIObject name instead of hardcoding "UIObject"
+        ss << "      \"name\": \"" << EscapeString(uiObject->GetName()) << "\",\n";
         ss << "      \"components\": {\n";
 
         bool firstComponent = true;
@@ -274,9 +276,21 @@ namespace ENGINE
     std::string SceneSerializer::WriteUITransformComponent(std::shared_ptr<UITransformComponent> transform)
     {
         std::stringstream ss;
+        // Position is calculated from anchor + offset, so we don't need to save it
+        // Save size and anchor information only
         ss << "        \"UITransformComponent\": {\n";
-        ss << "          \"position\": " << WriteVec2(transform->GetPosition()) << ",\n";
-        ss << "          \"size\": " << WriteVec2(transform->GetSize()) << "\n";
+        ss << "          \"size\": " << WriteVec2(transform->GetSize()) << ",\n";
+        
+        // Write anchor information (required for positioning)
+        auto anchor = transform->GetAnchor();
+        const char* anchorNames[] = {
+            "TopLeft", "TopCenter", "TopRight",
+            "LeftCenter", "Center", "RightCenter",
+            "BottomLeft", "BottomCenter", "BottomRight"
+        };
+        ss << "          \"anchor\": \"" << anchorNames[static_cast<int>(anchor)] << "\",\n";
+        // Save normalized offset for consistency across different window sizes
+        ss << "          \"anchorOffset\": " << WriteVec2(transform->GetNormalizedAnchorOffset()) << "\n";
         ss << "        }";
         return ss.str();
     }
@@ -505,8 +519,9 @@ namespace ENGINE
         // Extract name from JSON
         std::string name = ExtractStringValue(jsonObj, "name");
         
-        // If name is empty or generic, try to generate a unique name from button text
-        if (name.empty() || name == "UIObject")
+        // Only generate name from button text if name is truly empty (not if it's "UIObject" which might be a valid name)
+        // This prevents "ButtonButton" issue when button text is "Button"
+        if (name.empty())
         {
             // Try to extract button text to create a unique name
             size_t buttonStart = jsonObj.find("\"UIButtonComponent\":");
@@ -519,11 +534,11 @@ namespace ENGINE
                 }
                 // If no button text found, keep the auto-generated name from constructor
             }
-            // If name is still empty or "UIObject", keep the auto-generated name
+            // If name is still empty, keep the auto-generated name
         }
         
-        // Set the name (either from JSON or generated from button text)
-        if (!name.empty() && name != "UIObject")
+        // Set the name (either from JSON or generated from button text, or keep auto-generated)
+        if (!name.empty())
         {
             uiObject->SetName(name);
         }
@@ -688,7 +703,7 @@ namespace ENGINE
             std::string shaderName = ExtractStringValue(componentJson, "shaderName");
             uniforms->SetShaderName(shaderName);
             
-            // Set up dynamic uniform for Lava shader (like in SimpleTestScene)
+            // Set up dynamic uniform for Lava shader
             if (shaderName == "Lava")
             {
                 auto core = gameObject->GetCore();
@@ -705,10 +720,87 @@ namespace ENGINE
         if (componentType == "UITransformComponent")
         {
             auto transform = uiObject->AddComponent<UITransformComponent>();
-            glm::vec2 pos = ParseVec2(ExtractArrayValue(componentJson, "position"));
+            
+            // Parse size (always required)
             glm::vec2 size = ParseVec2(ExtractArrayValue(componentJson, "size"));
-            transform->SetPosition(pos);
             transform->SetSize(size);
+            
+            // Parse anchor if present (for backward compatibility, default to TopLeft)
+            std::string anchorStr = ExtractStringValue(componentJson, "anchor");
+            UITransformComponent::Anchor anchor = UITransformComponent::Anchor::TopLeft;
+            if (!anchorStr.empty())
+            {
+                if (anchorStr == "TopLeft") anchor = UITransformComponent::Anchor::TopLeft;
+                else if (anchorStr == "TopCenter") anchor = UITransformComponent::Anchor::TopCenter;
+                else if (anchorStr == "TopRight") anchor = UITransformComponent::Anchor::TopRight;
+                else if (anchorStr == "LeftCenter") anchor = UITransformComponent::Anchor::LeftCenter;
+                else if (anchorStr == "Center") anchor = UITransformComponent::Anchor::Center;
+                else if (anchorStr == "RightCenter") anchor = UITransformComponent::Anchor::RightCenter;
+                else if (anchorStr == "BottomLeft") anchor = UITransformComponent::Anchor::BottomLeft;
+                else if (anchorStr == "BottomCenter") anchor = UITransformComponent::Anchor::BottomCenter;
+                else if (anchorStr == "BottomRight") anchor = UITransformComponent::Anchor::BottomRight;
+            }
+            
+            // Parse anchor offset if present
+            glm::vec2 anchorOffset(0.0f);
+            std::string offsetStr = ExtractArrayValue(componentJson, "anchorOffset");
+            bool hasAnchorInfo = !offsetStr.empty();
+            
+            if (hasAnchorInfo)
+            {
+                anchorOffset = ParseVec2(offsetStr);
+            }
+            
+            // Get current window/viewport size for restoring anchor state
+            auto core = uiObject->GetCore();
+            if (core)
+            {
+                int currentWidth = 1280;  // Default fallback
+                int currentHeight = 720;   // Default fallback
+                
+                // Get current window/viewport size
+                auto editorSystem = core->GetEditorSystem();
+                if (editorSystem && core->IsEditorMode())
+                {
+                    // In editor mode, use viewport size
+                    editorSystem->GetSceneViewSize(currentWidth, currentHeight);
+                    if (currentWidth <= 0 || currentHeight <= 0)
+                    {
+                        auto windowSystem = core->GetWindowSystem();
+                        if (windowSystem)
+                        {
+                            currentWidth = windowSystem->GetWidth();
+                            currentHeight = windowSystem->GetHeight();
+                        }
+                    }
+                }
+                else
+                {
+                    // In game mode, use window size
+                    auto windowSystem = core->GetWindowSystem();
+                    if (windowSystem)
+                    {
+                        currentWidth = windowSystem->GetWidth();
+                        currentHeight = windowSystem->GetHeight();
+                    }
+                }
+                
+                if (hasAnchorInfo)
+                {
+                    // Restore anchor state with saved offset
+                    // The offset is stored as pixels relative to the window size when it was saved
+                    // RestoreAnchorState will set the position, then UpdatePositionFromAnchor will handle scaling
+                    transform->RestoreAnchorState(anchor, anchorOffset, currentWidth, currentHeight);
+                }
+                else
+                {
+                    // Backward compatibility: no anchor info, use saved position
+                    glm::vec2 pos = ParseVec2(ExtractArrayValue(componentJson, "position"));
+                    transform->SetPosition(pos);
+                    // Set anchor and calculate offset
+                    transform->SetAnchor(anchor, currentWidth, currentHeight);
+                }
+            }
         }
         else if (componentType == "UIButtonComponent")
         {
@@ -718,7 +810,7 @@ namespace ENGINE
             button->SetText(text);
             if (fontSize > 0) button->SetFontSize(fontSize);
             
-            // Set up button callbacks (like in SimpleTestScene)
+            // Set up button callbacks
             auto core = uiObject->GetCore();
             if (core)
             {

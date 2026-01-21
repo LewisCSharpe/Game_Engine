@@ -8,12 +8,18 @@
 #include "RenderComponent.h"
 #include "CameraComponent.h"
 #include "ScriptComponent.h"
+#include "PhysicsComponent.h"
+#include "PlayerControllerComponent.h"
+#include "InputComponent.h"
+#include "ShaderUniformComponent.h"
 #include "RenderTexture.h"
 #include "PostProcessingSystem.h"
 #include "UISystem.h"
 #include "SceneSerializer.h"
 #include "EditorScene.h"
 #include "SceneManager.h"
+#include "ResourceManager.h"
+#include "ScriptRegistry.h"
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <imgui_impl_opengl3.h>
@@ -424,25 +430,82 @@ namespace ENGINE
         }
         if (ImGui::BeginPopupModal("Open Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
+            ImGui::SetWindowSize(ImVec2(600, 200), ImGuiCond_FirstUseEver);
+            
+            // Scene selection dropdown
+            auto& resourceManager = ResourceManager::GetInstance();
+            auto scenePaths = resourceManager.GetAllScenePaths();
+            
+            static int selectedSceneIndex = -1;
+            std::string currentSelection = selectedSceneIndex >= 0 && selectedSceneIndex < static_cast<int>(scenePaths.size()) 
+                ? scenePaths[selectedSceneIndex] 
+                : "";
+            
+            if (ImGui::BeginCombo("Select Scene", currentSelection.empty() ? "None" : currentSelection.c_str()))
+            {
+                for (int i = 0; i < static_cast<int>(scenePaths.size()); i++)
+                {
+                    bool isSelected = (selectedSceneIndex == i);
+                    if (ImGui::Selectable(scenePaths[i].c_str(), isSelected))
+                    {
+                        selectedSceneIndex = i;
+                        strncpy_s(m_fileDialogBuffer, scenePaths[i].c_str(), sizeof(m_fileDialogBuffer) - 1);
+                        m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                    }
+                    if (isSelected)
+                    {
+                        ImGui::SetItemDefaultFocus();
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            
+            ImGui::Separator();
+            ImGui::Text("Or enter path manually:");
             ImGui::InputText("Scene File Path", m_fileDialogBuffer, sizeof(m_fileDialogBuffer));
-            if (ImGui::Button("Open"))
+            
+            if (ImGui::Button("Open", ImVec2(120, 0)))
             {
                 auto core = m_core.lock();
                 if (core)
                 {
-                    auto scene = SceneSerializer::DeserializeScene(m_fileDialogBuffer, core->GetWeakCore());
+                    std::string filePath = m_fileDialogBuffer;
+                    // Auto-append .scene extension if not present
+                    if (filePath.find(".scene") == std::string::npos)
+                    {
+                        filePath += ".scene";
+                    }
+                    
+                    auto scene = SceneSerializer::DeserializeScene(filePath, core->GetWeakCore());
                     if (scene)
                     {
                         core->SetActiveScene(scene);
-                        m_currentSceneFilePath = m_fileDialogBuffer;
-                        std::cout << "Scene opened: " << m_fileDialogBuffer << std::endl;
+                        m_currentSceneFilePath = filePath;
+                        // Update EditorScene file path if it's an EditorScene
+                        auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
+                        if (editorScene)
+                        {
+                            editorScene->SetSceneFilePath(filePath);
+                        }
+                        m_sceneIsDirty = false;
+                        // Clear selections when loading new scene
+                        m_selectedGameObject.reset();
+                        m_selectedUIObject.reset();
+                        std::cout << "Scene opened: " << filePath << std::endl;
+                        ImGui::CloseCurrentPopup();
                     }
-                    ImGui::CloseCurrentPopup();
+                    else
+                    {
+                        m_errorMessage = "Failed to open scene: " + filePath;
+                        m_showErrorDialog = true;
+                        std::cerr << m_errorMessage << std::endl;
+                    }
                 }
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button("Cancel", ImVec2(120, 0)))
             {
+                selectedSceneIndex = -1;
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -455,8 +518,9 @@ namespace ENGINE
         }
         if (ImGui::BeginPopupModal("Save Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
+            ImGui::SetWindowSize(ImVec2(600, 150), ImGuiCond_FirstUseEver);
             ImGui::InputText("Scene File Path", m_fileDialogBuffer, sizeof(m_fileDialogBuffer));
-            if (ImGui::Button("Save"))
+            if (ImGui::Button("Save", ImVec2(120, 0)))
             {
                 auto core = m_core.lock();
                 if (core)
@@ -464,17 +528,43 @@ namespace ENGINE
                     auto scene = core->GetActiveScene();
                     if (scene)
                     {
-                        if (SceneSerializer::SerializeScene(scene, m_fileDialogBuffer))
+                        std::string filePath = m_fileDialogBuffer;
+                        // Auto-append .scene extension if not present
+                        if (filePath.find(".scene") == std::string::npos)
                         {
-                            m_currentSceneFilePath = m_fileDialogBuffer;
-                            std::cout << "Scene saved: " << m_fileDialogBuffer << std::endl;
+                            filePath += ".scene";
+                        }
+                        
+                        if (SceneSerializer::SerializeScene(scene, filePath))
+                        {
+                            m_currentSceneFilePath = filePath;
+                            // Update EditorScene file path if it's an EditorScene
+                            auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
+                            if (editorScene)
+                            {
+                                editorScene->SetSceneFilePath(filePath);
+                            }
+                            m_sceneIsDirty = false;
+                            // Check if we should run game after save
+                            if (m_pendingRunGameAfterSave)
+                            {
+                                m_requestRunGame = true;
+                                m_pendingRunGameAfterSave = false;
+                            }
+                            std::cout << "Scene saved: " << filePath << std::endl;
+                            ImGui::CloseCurrentPopup();
+                        }
+                        else
+                        {
+                            m_errorMessage = "Failed to save scene: " + filePath;
+                            m_showErrorDialog = true;
+                            std::cerr << m_errorMessage << std::endl;
                         }
                     }
                 }
-                ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button("Cancel", ImVec2(120, 0)))
             {
                 ImGui::CloseCurrentPopup();
             }
@@ -488,8 +578,9 @@ namespace ENGINE
         }
         if (ImGui::BeginPopupModal("Save Scene As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
+            ImGui::SetWindowSize(ImVec2(600, 150), ImGuiCond_FirstUseEver);
             ImGui::InputText("Scene File Path", m_fileDialogBuffer, sizeof(m_fileDialogBuffer));
-            if (ImGui::Button("Save"))
+            if (ImGui::Button("Save", ImVec2(120, 0)))
             {
                 auto core = m_core.lock();
                 if (core)
@@ -497,18 +588,121 @@ namespace ENGINE
                     auto scene = core->GetActiveScene();
                     if (scene)
                     {
-                        if (SceneSerializer::SerializeScene(scene, m_fileDialogBuffer))
+                        std::string filePath = m_fileDialogBuffer;
+                        // Auto-append .scene extension if not present
+                        if (filePath.find(".scene") == std::string::npos)
                         {
-                            m_currentSceneFilePath = m_fileDialogBuffer;
-                            std::cout << "Scene saved as: " << m_fileDialogBuffer << std::endl;
+                            filePath += ".scene";
+                        }
+                        
+                        if (SceneSerializer::SerializeScene(scene, filePath))
+                        {
+                            m_currentSceneFilePath = filePath;
+                            // Update EditorScene file path if it's an EditorScene
+                            auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
+                            if (editorScene)
+                            {
+                                editorScene->SetSceneFilePath(filePath);
+                            }
+                            m_sceneIsDirty = false;
+                            if (m_pendingRunGameAfterSave)
+                            {
+                                m_requestRunGame = true;
+                                m_pendingRunGameAfterSave = false;
+                            }
+                            std::cout << "Scene saved as: " << filePath << std::endl;
+                            ImGui::CloseCurrentPopup();
+                        }
+                        else
+                        {
+                            m_errorMessage = "Failed to save scene: " + filePath;
+                            m_showErrorDialog = true;
+                            std::cerr << m_errorMessage << std::endl;
+                        }
+                    }
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel", ImVec2(120, 0)))
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        // Handle error dialog
+        if (m_showErrorDialog)
+        {
+            ImGui::OpenPopup("Error");
+            m_showErrorDialog = false;
+        }
+        if (ImGui::BeginPopupModal("Error", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text("Error:");
+            ImGui::TextWrapped("%s", m_errorMessage.c_str());
+            ImGui::Separator();
+            if (ImGui::Button("OK", ImVec2(120, 0)))
+            {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        // Handle unsaved changes dialog
+        if (m_showUnsavedChangesDialog)
+        {
+            ImGui::OpenPopup("Unsaved Changes");
+            m_showUnsavedChangesDialog = false;
+        }
+        if (ImGui::BeginPopupModal("Unsaved Changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text("You have unsaved changes in the scene.");
+            ImGui::Text("Do you want to save before continuing?");
+            ImGui::Separator();
+
+            if (ImGui::Button("Save", ImVec2(120, 0)))
+            {
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto scene = core->GetActiveScene();
+                    if (scene)
+                    {
+                        if (m_currentSceneFilePath.empty())
+                        {
+                            // Need to save as
+                            m_showSaveSceneAsDialog = true;
+                            m_pendingRunGameAfterSave = true;
+                        }
+                        else
+                        {
+                            // Save to current file
+                            if (SceneSerializer::SerializeScene(scene, m_currentSceneFilePath))
+                            {
+                                m_sceneIsDirty = false;
+                                if (m_pendingRunGameAfterSave)
+                                {
+                                    m_requestRunGame = true;
+                                    m_pendingRunGameAfterSave = false;
+                                }
+                            }
                         }
                     }
                 }
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button("Don't Save", ImVec2(120, 0)))
             {
+                m_sceneIsDirty = false;
+                m_requestRunGame = true;
+                m_pendingRunGameAfterSave = false;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel", ImVec2(120, 0)))
+            {
+                m_pendingRunGameAfterSave = false;
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -529,22 +723,52 @@ namespace ENGINE
             {
                 if (ImGui::MenuItem("New Scene"))
                 {
-                    auto core = m_core.lock();
-                    if (core)
+                    // Check for unsaved changes
+                    if (m_sceneIsDirty)
                     {
-                        // Create empty EditorScene
-                        auto newScene = std::make_shared<EditorScene>(core->GetWeakCore(), "");
-                        core->SetActiveScene(newScene);
-                        newScene->Setup();  // Setup will be empty for new scene
-                        m_currentSceneFilePath = "";
-                        std::cout << "New Scene created" << std::endl;
+                        m_showUnsavedChangesDialog = true;
+                        // Store action to perform after save dialog
+                        // For now, we'll handle it in the dialog
+                    }
+                    else
+                    {
+                        auto core = m_core.lock();
+                        if (core)
+                        {
+                            // Create empty EditorScene
+                            auto newScene = std::make_shared<EditorScene>(core->GetWeakCore(), "");
+                            core->SetActiveScene(newScene);
+                            newScene->Setup();  // Setup will be empty for new scene
+                            m_currentSceneFilePath = "";
+                            m_sceneIsDirty = false;
+                            std::cout << "New Scene created" << std::endl;
+                        }
                     }
                 }
                 if (ImGui::MenuItem("Open Scene"))
                 {
-                    m_showOpenSceneDialog = true;
-                    strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
-                    m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                    // Check for unsaved changes
+                    if (m_sceneIsDirty)
+                    {
+                        m_showUnsavedChangesDialog = true;
+                        // Store that we want to open scene after dialog
+                        // For now, we'll handle it in the dialog
+                    }
+                    else
+                    {
+                        m_showOpenSceneDialog = true;
+                        // Pre-fill with current scene path if available
+                        if (!m_currentSceneFilePath.empty())
+                        {
+                            strncpy_s(m_fileDialogBuffer, m_currentSceneFilePath.c_str(), sizeof(m_fileDialogBuffer) - 1);
+                            m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                        }
+                        else
+                        {
+                            strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
+                            m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                        }
+                    }
                 }
                 if (ImGui::MenuItem("Save Scene"))
                 {
@@ -554,9 +778,20 @@ namespace ENGINE
                         auto scene = core->GetActiveScene();
                         if (scene)
                         {
+                            // Try to get file path from EditorScene if current path is empty
                             if (m_currentSceneFilePath.empty())
                             {
-                                m_showSaveSceneDialog = true;
+                                auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
+                                if (editorScene && !editorScene->GetSceneFilePath().empty())
+                                {
+                                    m_currentSceneFilePath = editorScene->GetSceneFilePath();
+                                }
+                            }
+                            
+                            if (m_currentSceneFilePath.empty())
+                            {
+                                // Still empty, show Save As dialog
+                                m_showSaveSceneAsDialog = true;
                                 strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
                                 m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
                             }
@@ -565,6 +800,7 @@ namespace ENGINE
                                 // Save to current filepath
                                 if (SceneSerializer::SerializeScene(scene, m_currentSceneFilePath))
                                 {
+                                    m_sceneIsDirty = false;
                                     std::cout << "Scene saved: " << m_currentSceneFilePath << std::endl;
                                 }
                             }
@@ -574,8 +810,45 @@ namespace ENGINE
                 if (ImGui::MenuItem("Save Scene As"))
                 {
                     m_showSaveSceneAsDialog = true;
-                    strncpy_s(m_fileDialogBuffer, m_currentSceneFilePath.empty() ? "assets/scenes/" : m_currentSceneFilePath.c_str(), sizeof(m_fileDialogBuffer) - 1);
-                    m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                    // Pre-fill with current scene path if available, otherwise use default
+                    if (!m_currentSceneFilePath.empty())
+                    {
+                        strncpy_s(m_fileDialogBuffer, m_currentSceneFilePath.c_str(), sizeof(m_fileDialogBuffer) - 1);
+                        m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                    }
+                    else
+                    {
+                        // Try to get from EditorScene
+                        auto core = m_core.lock();
+                        if (core)
+                        {
+                            auto scene = core->GetActiveScene();
+                            if (scene)
+                            {
+                                auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
+                                if (editorScene && !editorScene->GetSceneFilePath().empty())
+                                {
+                                    strncpy_s(m_fileDialogBuffer, editorScene->GetSceneFilePath().c_str(), sizeof(m_fileDialogBuffer) - 1);
+                                    m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                                }
+                                else
+                                {
+                                    strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
+                                    m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                                }
+                            }
+                            else
+                            {
+                                strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
+                                m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                            }
+                        }
+                        else
+                        {
+                            strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
+                            m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
+                        }
+                    }
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Exit"))
@@ -624,7 +897,16 @@ namespace ENGINE
             {
                 if (ImGui::MenuItem("Run"))
                 {
-                    m_requestRunGame = true;
+                    // Check if scene is dirty before running
+                    if (m_sceneIsDirty)
+                    {
+                        m_showUnsavedChangesDialog = true;
+                        m_pendingRunGameAfterSave = true;  // Set to true so game runs after save/don't save
+                    }
+                    else
+                    {
+                        m_requestRunGame = true;
+                    }
                     std::cout << "Run button clicked - requesting game mode switch..." << std::endl;
                 }
                 ImGui::EndMenu();
@@ -634,7 +916,16 @@ namespace ENGINE
             ImGui::SameLine(ImGui::GetWindowWidth() - 100);  // Position near right edge
             if (ImGui::Button("Run Game"))
             {
-                m_requestRunGame = true;
+                // Check if scene is dirty before running
+                if (m_sceneIsDirty)
+                {
+                    m_showUnsavedChangesDialog = true;
+                    m_pendingRunGameAfterSave = true;  // Set to true so game runs after save/don't save
+                }
+                else
+                {
+                    m_requestRunGame = true;
+                }
                 std::cout << "Run Game button clicked - requesting game mode switch..." << std::endl;
             }
 
@@ -680,17 +971,34 @@ namespace ENGINE
                             continue;
                         }
 
-                        // Use GameObject name
+                        // Use unique ID for selection (use object pointer to ensure uniqueness)
+                        ImGui::PushID(static_cast<void*>(gameObject.get()));
+                        
+                        // Use GameObject name (ensure it's never empty for ImGui)
                         std::string label = gameObject->GetName();
+                        if (label.empty())
+                        {
+                            label = "GameObject";
+                        }
 
                         // Check if this GameObject is selected
                         bool isSelected = (m_selectedGameObject.get() == gameObject.get());
                         
                         if (ImGui::Selectable(label.c_str(), isSelected))
                         {
-                            m_selectedGameObject = gameObject;
-                            m_selectedUIObject.reset();
+                            // If clicking the already selected GameObject, deselect it
+                            if (isSelected)
+                            {
+                                m_selectedGameObject.reset();
+                            }
+                            else
+                            {
+                                m_selectedGameObject = gameObject;
+                                m_selectedUIObject.reset();
+                            }
                         }
+                        
+                        ImGui::PopID();
                     }
 
                     // Add "Create GameObject" button at bottom
@@ -707,6 +1015,7 @@ namespace ENGINE
                                 // Name will be auto-generated in GameObject constructor
                                 m_selectedGameObject = newGameObject;
                                 m_selectedUIObject.reset();
+                                MarkSceneDirty();
                             }
                         }
                     }
@@ -722,17 +1031,34 @@ namespace ENGINE
                             continue;
                         }
 
-                        // Use UIObject name
+                        // Use unique ID for selection (use object pointer to ensure uniqueness)
+                        ImGui::PushID(static_cast<void*>(uiObject.get()));
+                        
+                        // Use UIObject name (ensure it's never empty for ImGui)
                         std::string label = uiObject->GetName();
+                        if (label.empty())
+                        {
+                            label = "UIObject";
+                        }
 
                         // Check if this UIObject is selected
                         bool isSelected = (m_selectedUIObject.get() == uiObject.get());
                         
                         if (ImGui::Selectable(label.c_str(), isSelected))
                         {
-                            m_selectedUIObject = uiObject;
-                            m_selectedGameObject.reset();
+                            // If clicking the already selected UIObject, deselect it
+                            if (isSelected)
+                            {
+                                m_selectedUIObject.reset();
+                            }
+                            else
+                            {
+                                m_selectedUIObject = uiObject;
+                                m_selectedGameObject.reset();
+                            }
                         }
+                        
+                        ImGui::PopID();
                     }
                     
                     // Add "Create UIObject" button at bottom
@@ -747,8 +1073,19 @@ namespace ENGINE
                             {
                                 auto newUIObject = scene->CreateUIObject();
                                 // Name will be auto-generated in UIObject constructor
+                                
+                                // Ensure UIObject is added to UISystem immediately so it appears in editor view
+                                auto uiSystem = core->GetUISystem();
+                                if (uiSystem && uiSystem->IsInitialized())
+                                {
+                                    uiSystem->AddUIObject(newUIObject);
+                                    // Ensure UIObject is started so components are initialized
+                                    newUIObject->Start();
+                                }
+                                
                                 m_selectedUIObject = newUIObject;
                                 m_selectedGameObject.reset();
+                                MarkSceneDirty();
                             }
                         }
                     }
@@ -792,8 +1129,12 @@ namespace ENGINE
             // Resize render texture to match scene view size for better quality
             renderSystem->ResizeRenderTexture(viewportWidth, viewportHeight);
             
-            // Note: UIObject positions are scaled during rendering, so no need to update stored positions here
-            // Post-processed texture resizing is handled in Core::Draw() when post-processing is applied
+            // Update UI anchors when viewport size changes (UI is rendered in viewport)
+            auto activeScene = core->GetActiveScene();
+            if (activeScene)
+            {
+                activeScene->UpdateUIAnchors(viewportWidth, viewportHeight);
+            }
         }
 
         // Determine which texture to display (post-processed or raw)
@@ -883,81 +1224,17 @@ namespace ENGINE
                     }
                 }
                 
-                // Update UIObject positions for view window before rendering
-                // This ensures positions update appropriately when view window resizes
-                auto scene = core->GetActiveScene();
-                if (scene)
-                {
-                    const auto& uiObjects = scene->GetUIObjects();
-                    for (auto& uiObject : uiObjects)
-                    {
-                        if (!uiObject || !uiObject->IsAlive())
-                        {
-                            continue;
-                        }
-                        
-                        auto transform = uiObject->GetComponent<UITransformComponent>();
-                        auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
-                        if (transform && buttonComponent)
-                        {
-                            const std::string& text = buttonComponent->GetText();
-                            // Update exit button position based on view window size
-                            if (text == "Exit")
-                            {
-                                float padding = 20.0f;
-                                glm::vec2 buttonSize = transform->GetSize();
-                                // Calculate position in view window space (not scaled from game window)
-                                transform->SetPosition(glm::vec2(
-                                    viewportWidth - buttonSize.x - padding,
-                                    padding
-                                ));
-                            }
-                        }
-                    }
-                }
+                // UI anchor system handles positioning automatically
+                // No need to manually adjust positions here
                 
                 // Set up rendering state for UI
                 uiSystem->BeginRender();
                 
-                // Render UIObjects - positions are already in view window space, so no scaling needed
+                // Render UIObjects - anchor system handles positioning
                 uiSystem->Render(viewportWidth, viewportHeight);
                 
                 // End rendering state
                 uiSystem->EndRender();
-                
-                // Restore original positions after rendering
-                if (scene)
-                {
-                    const auto& uiObjects = scene->GetUIObjects();
-                    for (auto& uiObject : uiObjects)
-                    {
-                        if (!uiObject || !uiObject->IsAlive())
-                        {
-                            continue;
-                        }
-                        
-                        auto transform = uiObject->GetComponent<UITransformComponent>();
-                        auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
-                        if (transform && buttonComponent)
-                        {
-                            const std::string& text = buttonComponent->GetText();
-                            if (text == "Exit")
-                            {
-                                // Restore position based on game window size
-                                if (windowSystem)
-                                {
-                                    float padding = 20.0f;
-                                    int gameWindowWidth = windowSystem->GetWidth();
-                                    glm::vec2 buttonSize = transform->GetSize();
-                                    transform->SetPosition(glm::vec2(
-                                        gameWindowWidth - buttonSize.x - padding,
-                                        padding
-                                    ));
-                                }
-                            }
-                        }
-                    }
-                }
                 
                 // Unbind render texture
                 m_uiRenderTexture->Unbind();
@@ -1078,6 +1355,7 @@ namespace ENGINE
         if (ImGui::DragFloat3("Position", pos, 0.1f))
         {
             transform->SetPosition(glm::vec3(pos[0], pos[1], pos[2]));
+            MarkSceneDirty();
         }
 
         // Rotation
@@ -1086,11 +1364,233 @@ namespace ENGINE
         if (ImGui::DragFloat3("Rotation", rot, 1.0f))
         {
             transform->SetRotation(glm::vec3(rot[0], rot[1], rot[2]));
+            MarkSceneDirty();
         }
 
         // Scale (read-only for now, but can be added)
         glm::vec3 scale = transform->GetScale();
         ImGui::Text("Scale: %.2f, %.2f, %.2f", scale.x, scale.y, scale.z);
+    }
+
+    void EditorSystem::RenderCameraInspector(std::shared_ptr<CameraComponent> camera)
+    {
+        if (!camera)
+        {
+            return;
+        }
+
+        // Control Mode
+        int controlMode = static_cast<int>(camera->GetControlMode());
+        const char* modeNames[] = { "Rotation", "Look At" };
+        if (ImGui::Combo("Control Mode", &controlMode, modeNames, 2))
+        {
+            camera->SetControlMode(static_cast<CameraComponent::ControlMode>(controlMode));
+            MarkSceneDirty();
+        }
+
+        // Look At Position (only visible in LOOK_AT mode)
+        if (camera->GetControlMode() == CameraComponent::LOOK_AT)
+        {
+            glm::vec3 lookAt = camera->GetLookAt();
+            float lookAtPos[3] = { lookAt.x, lookAt.y, lookAt.z };
+            if (ImGui::DragFloat3("Look At Position", lookAtPos, 0.1f))
+            {
+                camera->SetLookAt(glm::vec3(lookAtPos[0], lookAtPos[1], lookAtPos[2]));
+                MarkSceneDirty();
+            }
+        }
+
+        // FOV
+        float fov = camera->GetFOV();
+        if (ImGui::DragFloat("FOV", &fov, 1.0f, 30.0f, 120.0f))
+        {
+            camera->SetFOV(fov);
+            MarkSceneDirty();
+        }
+
+        // Near Plane
+        float nearPlane = camera->GetNearPlane();
+        if (ImGui::DragFloat("Near Plane", &nearPlane, 0.01f, 0.01f, 10.0f))
+        {
+            camera->SetNearFar(nearPlane, camera->GetFarPlane());
+            MarkSceneDirty();
+        }
+
+        // Far Plane
+        float farPlane = camera->GetFarPlane();
+        if (ImGui::DragFloat("Far Plane", &farPlane, 1.0f, 10.0f, 1000.0f))
+        {
+            camera->SetNearFar(camera->GetNearPlane(), farPlane);
+            MarkSceneDirty();
+        }
+    }
+
+    void EditorSystem::RenderRenderInspector(std::shared_ptr<RenderComponent> render)
+    {
+        if (!render)
+        {
+            return;
+        }
+
+        auto& resourceManager = ResourceManager::GetInstance();
+
+        // Model dropdown
+        std::string currentModel = render->GetModelPath();
+        if (ImGui::BeginCombo("Model", currentModel.empty() ? "None" : currentModel.c_str()))
+        {
+            if (ImGui::Selectable("None", currentModel.empty()))
+            {
+                render->SetModel("");
+                MarkSceneDirty();
+            }
+            auto modelPaths = resourceManager.GetAllModelPaths();
+            for (const auto& path : modelPaths)
+            {
+                bool isSelected = (path == currentModel);
+                if (ImGui::Selectable(path.c_str(), isSelected))
+                {
+                    render->SetModel(path);
+                    MarkSceneDirty();
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+
+        // Texture dropdown
+        std::string currentTexture = render->GetTexturePath();
+        if (ImGui::BeginCombo("Texture", currentTexture.empty() ? "None" : currentTexture.c_str()))
+        {
+            if (ImGui::Selectable("None", currentTexture.empty()))
+            {
+                render->SetTexture("");
+                MarkSceneDirty();
+            }
+            auto texturePaths = resourceManager.GetAllTexturePaths();
+            for (const auto& path : texturePaths)
+            {
+                bool isSelected = (path == currentTexture);
+                if (ImGui::Selectable(path.c_str(), isSelected))
+                {
+                    render->SetTexture(path);
+                    MarkSceneDirty();
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+
+        // Shader dropdown
+        std::string currentShader = render->GetShaderName();
+        if (ImGui::BeginCombo("Shader", currentShader.empty() ? "None" : currentShader.c_str()))
+        {
+            if (ImGui::Selectable("None", currentShader.empty()))
+            {
+                // Set to "default" shader when "None" is selected
+                render->SetShaderName("Default");
+                auto shader = resourceManager.GetShader("Default");
+                if (shader)
+                {
+                    render->SetShader(shader);
+                }
+                MarkSceneDirty();
+            }
+            auto shaderNames = resourceManager.GetAllShaderNames();
+            for (const auto& name : shaderNames)
+            {
+                bool isSelected = (name == currentShader);
+                if (ImGui::Selectable(name.c_str(), isSelected))
+                {
+                    render->SetShaderName(name);
+                    auto shader = resourceManager.GetShader(name);
+                    if (shader)
+                    {
+                        render->SetShader(shader);
+                    }
+                    MarkSceneDirty();
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+    }
+
+    void EditorSystem::RenderScriptInspector(std::shared_ptr<ScriptComponent> script)
+    {
+        if (!script)
+        {
+            return;
+        }
+
+        // Use ScriptRegistry directly as it's the source of truth for available scripts
+        auto& scriptRegistry = ScriptRegistry::GetInstance();
+
+        // Script dropdown with search/filter capability
+        std::string currentScript = script->GetScriptTypeName();
+        std::string previewText = currentScript.empty() ? "None" : currentScript;
+        
+        if (ImGui::BeginCombo("Script", previewText.c_str()))
+        {
+            // Always show "None" option to clear the script
+            if (ImGui::Selectable("None", currentScript.empty()))
+            {
+                script->SetScriptTypeName("");
+                MarkSceneDirty();
+            }
+            
+            // Get all available scripts from ScriptRegistry
+            auto scriptNames = scriptRegistry.GetAllScriptNames();
+            
+            // Show all available scripts
+            for (const auto& name : scriptNames)
+            {
+                bool isSelected = (name == currentScript);
+                if (ImGui::Selectable(name.c_str(), isSelected))
+                {
+                    script->SetScriptTypeName(name);
+                    MarkSceneDirty();
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            
+            // Show message if no scripts are available
+            if (scriptNames.empty())
+            {
+                ImGui::TextDisabled("No scripts available");
+            }
+            
+            ImGui::EndCombo();
+        }
+        
+        // Show current script status
+        if (!currentScript.empty())
+        {
+            bool hasScript = scriptRegistry.HasScript(currentScript);
+            if (!hasScript)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.0f, 0.0f, 1.0f));
+                ImGui::TextWrapped("Warning: Script '%s' not found in registry!", currentScript.c_str());
+                ImGui::PopStyleColor();
+            }
+            else
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 1.0f, 0.0f, 1.0f));
+                ImGui::Text("Script is registered and ready");
+                ImGui::PopStyleColor();
+            }
+        }
     }
 
     void EditorSystem::RenderInspector()
@@ -1106,12 +1606,49 @@ namespace ENGINE
                 nameBuffer[sizeof(nameBuffer) - 1] = '\0';
                 if (ImGui::InputText("##GameObjectName", nameBuffer, sizeof(nameBuffer)))
                 {
-                    m_selectedGameObject->SetName(std::string(nameBuffer));
+                    std::string newName = std::string(nameBuffer);
+                    // Prevent empty names - use default if empty
+                    if (newName.empty())
+                    {
+                        newName = "GameObject";
+                    }
+                    
+                    // Check for duplicate names and make unique if needed
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        auto scene = core->GetActiveScene();
+                        if (scene)
+                        {
+                            newName = MakeUniqueGameObjectName(scene, m_selectedGameObject, newName);
+                        }
+                    }
+                    
+                    m_selectedGameObject->SetName(newName);
+                    MarkSceneDirty();
                 }
                 ImGui::Separator();
 
                 // Render component list
                 RenderComponentList(m_selectedGameObject);
+                
+                // Delete GameObject button at bottom
+                ImGui::Separator();
+                ImGui::Spacing();
+                if (ImGui::Button("Delete GameObject", ImVec2(-1, 0)))
+                {
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        auto scene = core->GetActiveScene();
+                        if (scene)
+                        {
+                            scene->RemoveGameObject(m_selectedGameObject);
+                            m_selectedGameObject.reset();
+                            MarkSceneDirty();
+                        }
+                    }
+                }
             }
             else
             {
@@ -1122,8 +1659,56 @@ namespace ENGINE
         {
             if (m_selectedUIObject)
             {
+                // Name editing at top
+                ImGui::Text("Name:");
+                char nameBuffer[256];
+                strncpy_s(nameBuffer, m_selectedUIObject->GetName().c_str(), sizeof(nameBuffer) - 1);
+                nameBuffer[sizeof(nameBuffer) - 1] = '\0';
+                if (ImGui::InputText("##UIObjectName", nameBuffer, sizeof(nameBuffer)))
+                {
+                    std::string newName = std::string(nameBuffer);
+                    // Prevent empty names - use default if empty
+                    if (newName.empty())
+                    {
+                        newName = "UIObject";
+                    }
+                    
+                    // Check for duplicate names and make unique if needed
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        auto scene = core->GetActiveScene();
+                        if (scene)
+                        {
+                            newName = MakeUniqueUIObjectName(scene, m_selectedUIObject, newName);
+                        }
+                    }
+                    
+                    m_selectedUIObject->SetName(newName);
+                    MarkSceneDirty();
+                }
+                ImGui::Separator();
+                
                 // Render UI component list
                 RenderUIComponentList(m_selectedUIObject);
+                
+                // Delete UIObject button at bottom
+                ImGui::Separator();
+                ImGui::Spacing();
+                if (ImGui::Button("Delete UIObject", ImVec2(-1, 0)))
+                {
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        auto scene = core->GetActiveScene();
+                        if (scene)
+                        {
+                            scene->RemoveUIObject(m_selectedUIObject);
+                            m_selectedUIObject.reset();
+                            MarkSceneDirty();
+                        }
+                    }
+                }
             }
             else
             {
@@ -1143,7 +1728,7 @@ namespace ENGINE
         // Since GameObject doesn't expose component iteration directly,
         // we'll check for known component types
 
-        // Transform Component (fully implemented)
+        // Transform Component (fully implemented, always present, can't remove)
         auto transform = gameObject->GetComponent<TransformComponent>();
         if (transform)
         {
@@ -1153,25 +1738,39 @@ namespace ENGINE
             }
         }
 
-        // Render Component (display only)
+        // Render Component
         auto render = gameObject->GetComponent<RenderComponent>();
         if (render)
         {
             if (ImGui::CollapsingHeader("Render Component"))
             {
-                ImGui::Text("Render Component");
-                // Display-only for now
+                ImGui::PushID("RenderComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "RenderComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                RenderRenderInspector(render);
             }
         }
 
-        // Camera Component (display only)
+        // Camera Component
         auto camera = gameObject->GetComponent<CameraComponent>();
         if (camera)
         {
             if (ImGui::CollapsingHeader("Camera Component"))
             {
-                ImGui::Text("Camera Component");
-                // Display-only for now
+                ImGui::PushID("CameraComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "CameraComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                RenderCameraInspector(camera);
             }
         }
 
@@ -1181,20 +1780,124 @@ namespace ENGINE
         {
             if (ImGui::CollapsingHeader("Script Component"))
             {
-                ImGui::Text("Script Type:");
-                char scriptTypeBuffer[256];
-                strncpy_s(scriptTypeBuffer, script->GetScriptTypeName().c_str(), sizeof(scriptTypeBuffer) - 1);
-                scriptTypeBuffer[sizeof(scriptTypeBuffer) - 1] = '\0';
-                if (ImGui::InputText("##ScriptType", scriptTypeBuffer, sizeof(scriptTypeBuffer)))
+                ImGui::PushID("ScriptComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
                 {
-                    script->SetScriptTypeName(std::string(scriptTypeBuffer));
+                    RemoveComponentFromGameObject(gameObject, "ScriptComponent");
+                    ImGui::PopID();
+                    return;
                 }
+                ImGui::PopID();
+                RenderScriptInspector(script);
             }
         }
 
-        // Note: For other component types, we would need to iterate through
-        // the GameObject's internal component map, which isn't exposed.
-        // For now, we check known types explicitly.
+        // Physics Component
+        auto physics = gameObject->GetComponent<PhysicsComponent>();
+        if (physics)
+        {
+            if (ImGui::CollapsingHeader("Physics Component"))
+            {
+                ImGui::PushID("PhysicsComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "PhysicsComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                ImGui::Text("Physics Component");
+            }
+        }
+
+        // PlayerController Component
+        auto playerController = gameObject->GetComponent<PlayerControllerComponent>();
+        if (playerController)
+        {
+            if (ImGui::CollapsingHeader("PlayerController Component"))
+            {
+                ImGui::PushID("PlayerControllerComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "PlayerControllerComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                ImGui::Text("PlayerController Component");
+            }
+        }
+
+        // Input Component
+        auto input = gameObject->GetComponent<InputComponent>();
+        if (input)
+        {
+            if (ImGui::CollapsingHeader("Input Component"))
+            {
+                ImGui::PushID("InputComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "InputComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                ImGui::Text("Input Component");
+            }
+        }
+
+        // ShaderUniform Component
+        auto uniforms = gameObject->GetComponent<ShaderUniformComponent>();
+        if (uniforms)
+        {
+            if (ImGui::CollapsingHeader("ShaderUniform Component"))
+            {
+                ImGui::PushID("ShaderUniformComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "ShaderUniformComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                ImGui::Text("ShaderUniform Component");
+            }
+        }
+
+        // Add Component button
+        ImGui::Separator();
+        if (ImGui::Button("Add Component", ImVec2(-1, 0)))
+        {
+            ImGui::OpenPopup("AddComponentPopup");
+        }
+
+        if (ImGui::BeginPopup("AddComponentPopup"))
+        {
+            // List of available component types
+            std::vector<std::pair<std::string, bool>> componentTypes = {
+                {"RenderComponent", render != nullptr},
+                {"CameraComponent", camera != nullptr},
+                {"ScriptComponent", script != nullptr},
+                {"PhysicsComponent", physics != nullptr},
+                {"PlayerControllerComponent", playerController != nullptr},
+                {"InputComponent", input != nullptr},
+                {"ShaderUniformComponent", uniforms != nullptr}
+            };
+
+            for (const auto& [typeName, hasComponent] : componentTypes)
+            {
+                if (!hasComponent)
+                {
+                    if (ImGui::MenuItem(typeName.c_str()))
+                    {
+                        AddComponentToGameObject(gameObject, typeName);
+                        ImGui::CloseCurrentPopup();
+                    }
+                }
+            }
+
+            ImGui::EndPopup();
+        }
     }
 
     std::string EditorSystem::GetComponentTypeName(ComponentPtr component) const
@@ -1221,12 +1924,39 @@ namespace ENGINE
 
         ImGui::Text("UITransform");
 
+        // Anchor selection
+        const char* anchorNames[] = {
+            "Top Left", "Top Center", "Top Right",
+            "Left Center", "Center", "Right Center",
+            "Bottom Left", "Bottom Center", "Bottom Right"
+        };
+        int currentAnchor = static_cast<int>(transform->GetAnchor());
+        if (ImGui::Combo("Anchor", &currentAnchor, anchorNames, 9))
+        {
+            // Use scene view size (viewport) instead of full window size
+            // since UI is rendered in the viewport, not the full window
+            int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
+            int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
+            
+            transform->SetAnchor(
+                static_cast<UITransformComponent::Anchor>(currentAnchor),
+                viewportWidth,
+                viewportHeight
+            );
+            MarkSceneDirty();
+        }
+
         // Position
         glm::vec2 position = transform->GetPosition();
         float pos[2] = { position.x, position.y };
         if (ImGui::DragFloat2("Position", pos, 1.0f))
         {
             transform->SetPosition(glm::vec2(pos[0], pos[1]));
+            // Recalculate anchor with current viewport size to update offset correctly
+            int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
+            int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
+            transform->RecalculateAnchorOffset(viewportWidth, viewportHeight);
+            MarkSceneDirty();
         }
 
         // Size
@@ -1235,6 +1965,7 @@ namespace ENGINE
         if (ImGui::DragFloat2("Size", sizeArr, 1.0f))
         {
             transform->SetSize(glm::vec2(sizeArr[0], sizeArr[1]));
+            MarkSceneDirty();
         }
     }
 
@@ -1255,6 +1986,7 @@ namespace ENGINE
         if (ImGui::InputText("Text", textBuffer, sizeof(textBuffer)))
         {
             button->SetText(std::string(textBuffer));
+            MarkSceneDirty();
         }
 
         // Font size
@@ -1265,6 +1997,7 @@ namespace ENGINE
             if (fontSizeInt >= 0)
             {
                 button->SetFontSize(static_cast<unsigned int>(fontSizeInt));
+                MarkSceneDirty();
             }
         }
 
@@ -1286,7 +2019,7 @@ namespace ENGINE
             return;
         }
 
-        // UITransform Component (fully implemented)
+        // UITransform Component (fully implemented, always present, can't remove)
         auto transform = uiObject->GetComponent<UITransformComponent>();
         if (transform)
         {
@@ -1302,12 +2035,289 @@ namespace ENGINE
         {
             if (ImGui::CollapsingHeader("UIButton Component"))
             {
+                ImGui::PushID("UIButtonComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromUIObject(uiObject, "UIButtonComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
                 RenderUIButtonInspector(button);
             }
         }
 
-        // Note: For other component types, we would need to iterate through
-        // the UIObject's internal component map, which isn't exposed.
-        // For now, we check known types explicitly.
+        // Add Component button
+        ImGui::Separator();
+        if (ImGui::Button("Add Component", ImVec2(-1, 0)))
+        {
+            ImGui::OpenPopup("AddUIComponentPopup");
+        }
+
+        if (ImGui::BeginPopup("AddUIComponentPopup"))
+        {
+            // List of available UI component types
+            if (!button)
+            {
+                if (ImGui::MenuItem("UIButtonComponent"))
+                {
+                    AddComponentToUIObject(uiObject, "UIButtonComponent");
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+
+            ImGui::EndPopup();
+        }
+    }
+
+    void EditorSystem::AddComponentToGameObject(GameObjectPtr gameObject, const std::string& componentType)
+    {
+        if (!gameObject)
+        {
+            return;
+        }
+
+        if (componentType == "RenderComponent")
+        {
+            gameObject->AddComponent<RenderComponent>();
+        }
+        else if (componentType == "CameraComponent")
+        {
+            gameObject->AddComponent<CameraComponent>();
+        }
+        else if (componentType == "ScriptComponent")
+        {
+            gameObject->AddComponent<ScriptComponent>();
+        }
+        else if (componentType == "PhysicsComponent")
+        {
+            gameObject->AddComponent<PhysicsComponent>();
+        }
+        else if (componentType == "PlayerControllerComponent")
+        {
+            gameObject->AddComponent<PlayerControllerComponent>();
+        }
+        else if (componentType == "InputComponent")
+        {
+            gameObject->AddComponent<InputComponent>();
+        }
+        else if (componentType == "ShaderUniformComponent")
+        {
+            gameObject->AddComponent<ShaderUniformComponent>();
+        }
+
+        MarkSceneDirty();
+    }
+
+    void EditorSystem::RemoveComponentFromGameObject(GameObjectPtr gameObject, const std::string& componentType)
+    {
+        if (!gameObject)
+        {
+            return;
+        }
+
+        if (componentType == "RenderComponent")
+        {
+            gameObject->RemoveComponent<RenderComponent>();
+        }
+        else if (componentType == "CameraComponent")
+        {
+            gameObject->RemoveComponent<CameraComponent>();
+        }
+        else if (componentType == "ScriptComponent")
+        {
+            gameObject->RemoveComponent<ScriptComponent>();
+        }
+        else if (componentType == "PhysicsComponent")
+        {
+            gameObject->RemoveComponent<PhysicsComponent>();
+        }
+        else if (componentType == "PlayerControllerComponent")
+        {
+            gameObject->RemoveComponent<PlayerControllerComponent>();
+        }
+        else if (componentType == "InputComponent")
+        {
+            gameObject->RemoveComponent<InputComponent>();
+        }
+        else if (componentType == "ShaderUniformComponent")
+        {
+            gameObject->RemoveComponent<ShaderUniformComponent>();
+        }
+
+        MarkSceneDirty();
+    }
+
+    void EditorSystem::AddComponentToUIObject(UIObjectPtr uiObject, const std::string& componentType)
+    {
+        if (!uiObject)
+        {
+            return;
+        }
+
+        if (componentType == "UIButtonComponent")
+        {
+            uiObject->AddComponent<UIButtonComponent>();
+            
+            // Ensure UIObject is added to UISystem immediately so it appears in editor view
+            auto core = m_core.lock();
+            if (core)
+            {
+                auto uiSystem = core->GetUISystem();
+                if (uiSystem && uiSystem->IsInitialized())
+                {
+                    // Check if UIObject is already in UISystem
+                    const auto& uiObjects = uiSystem->GetUIObjects();
+                    bool alreadyAdded = false;
+                    for (const auto& existing : uiObjects)
+                    {
+                        if (existing.get() == uiObject.get())
+                        {
+                            alreadyAdded = true;
+                            break;
+                        }
+                    }
+                    
+                    // Add to UISystem if not already there
+                    if (!alreadyAdded)
+                    {
+                        uiSystem->AddUIObject(uiObject);
+                        // Ensure UIObject is started so components are initialized
+                        // Start() is safe to call multiple times (checks m_started internally)
+                        uiObject->Start();
+                    }
+                }
+            }
+        }
+
+        MarkSceneDirty();
+    }
+
+    void EditorSystem::RemoveComponentFromUIObject(UIObjectPtr uiObject, const std::string& componentType)
+    {
+        if (!uiObject)
+        {
+            return;
+        }
+
+        if (componentType == "UIButtonComponent")
+        {
+            uiObject->RemoveComponent<UIButtonComponent>();
+        }
+
+        MarkSceneDirty();
+    }
+
+    void EditorSystem::MarkSceneDirty()
+    {
+        m_sceneIsDirty = true;
+    }
+    
+    std::string EditorSystem::MakeUniqueGameObjectName(ScenePtr scene, GameObjectPtr excludeObject, const std::string& baseName) const
+    {
+        if (!scene)
+        {
+            return baseName;
+        }
+        
+        const auto& gameObjects = scene->GetGameObjects();
+        std::string candidateName = baseName;
+        int suffix = 0;
+        
+        // Check if base name is already unique (excluding the object being renamed)
+        bool isUnique = true;
+        for (const auto& gameObject : gameObjects)
+        {
+            if (gameObject && gameObject->IsAlive() && 
+                gameObject.get() != excludeObject.get() && 
+                gameObject->GetName() == candidateName)
+            {
+                isUnique = false;
+                break;
+            }
+        }
+        
+        if (isUnique)
+        {
+            return candidateName;
+        }
+        
+        // Find first available name by appending suffix
+        while (true)
+        {
+            suffix++;
+            candidateName = baseName + "_" + std::to_string(suffix);
+            
+            bool nameExists = false;
+            for (const auto& gameObject : gameObjects)
+            {
+                if (gameObject && gameObject->IsAlive() && 
+                    gameObject.get() != excludeObject.get() && 
+                    gameObject->GetName() == candidateName)
+                {
+                    nameExists = true;
+                    break;
+                }
+            }
+            
+            if (!nameExists)
+            {
+                return candidateName;
+            }
+        }
+    }
+    
+    std::string EditorSystem::MakeUniqueUIObjectName(ScenePtr scene, UIObjectPtr excludeObject, const std::string& baseName) const
+    {
+        if (!scene)
+        {
+            return baseName;
+        }
+        
+        const auto& uiObjects = scene->GetUIObjects();
+        std::string candidateName = baseName;
+        int suffix = 0;
+        
+        // Check if base name is already unique (excluding the object being renamed)
+        bool isUnique = true;
+        for (const auto& uiObject : uiObjects)
+        {
+            if (uiObject && uiObject->IsAlive() && 
+                uiObject.get() != excludeObject.get() && 
+                uiObject->GetName() == candidateName)
+            {
+                isUnique = false;
+                break;
+            }
+        }
+        
+        if (isUnique)
+        {
+            return candidateName;
+        }
+        
+        // Find first available name by appending suffix
+        while (true)
+        {
+            suffix++;
+            candidateName = baseName + "_" + std::to_string(suffix);
+            
+            bool nameExists = false;
+            for (const auto& uiObject : uiObjects)
+            {
+                if (uiObject && uiObject->IsAlive() && 
+                    uiObject.get() != excludeObject.get() && 
+                    uiObject->GetName() == candidateName)
+                {
+                    nameExists = true;
+                    break;
+                }
+            }
+            
+            if (!nameExists)
+            {
+                return candidateName;
+            }
+        }
     }
 }

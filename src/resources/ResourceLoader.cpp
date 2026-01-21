@@ -41,18 +41,23 @@ namespace ENGINE
         std::string texturesPath = (baseFsPath / "textures").string();
         std::string shadersPath = (baseFsPath / "shaders").string();
         std::string fontsPath = (baseFsPath / "fonts").string();
+        std::string scenesPath = (baseFsPath / "scenes").string();
+        std::string scriptsPath = (baseFsPath / "scripts").string();
 
         // Load each resource type
         LoadModels(modelsPath);
         LoadTextures(texturesPath);
         LoadShaders(shadersPath);
         LoadFonts(fontsPath);
+        LoadScenes(scenesPath);
+        LoadScripts(scriptsPath);
 
         std::cout << "=== Resource Discovery Complete ===" << std::endl;
         std::cout << "Discovered " << m_modelCount << " models" << std::endl;
         std::cout << "Discovered " << m_textureCount << " textures" << std::endl;
         std::cout << "Discovered " << m_shaderCount << " shaders" << std::endl;
         std::cout << "Discovered " << m_fontCount << " fonts" << std::endl;
+        std::cout << "Discovered " << resourceManager.GetSceneCount() << " scene files" << std::endl;
     }
 
     std::vector<std::string> ResourceLoader::FindFiles(const fs::path& directory,
@@ -290,6 +295,75 @@ namespace ENGINE
                     << " - " << e.what() << std::endl;
             }
         }
+    }
+
+    void ResourceLoader::LoadScenes(const std::string& scenesPath)
+    {
+        std::cout << "\nDiscovering scene files in: " << scenesPath << std::endl;
+
+        std::vector<std::string> sceneExtensions = { ".scene" };
+        auto sceneFiles = FindFiles(scenesPath, sceneExtensions);
+
+        auto& resourceManager = ResourceManager::GetInstance();
+
+        for (const auto& sceneFile : sceneFiles)
+        {
+            // Store relative path from assets root
+            fs::path sceneFilePath(sceneFile);
+            fs::path assetRoot = resourceManager.GetAssetPath("");
+            
+            std::string relativePath;
+            try
+            {
+                relativePath = fs::relative(sceneFilePath, assetRoot).string();
+                // Normalize path separators
+                std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
+            }
+            catch (...)
+            {
+                // If relative path fails, use the full path
+                relativePath = sceneFile;
+            }
+            
+            resourceManager.m_scenePaths.push_back(relativePath);
+            std::cout << "  " << sceneFilePath.filename().string() << " -> " << relativePath << std::endl;
+        }
+        
+        // Sort scene paths
+        std::sort(resourceManager.m_scenePaths.begin(), resourceManager.m_scenePaths.end());
+    }
+
+    void ResourceLoader::LoadScripts(const std::string& scriptsPath)
+    {
+        std::cout << "\nDiscovering scripts in: " << scriptsPath << std::endl;
+
+        // User scripts are now compiled as DLLs and loaded dynamically
+        // This method is kept for compatibility but actual loading happens in Core::Initialize()
+        // via ScriptLoader::LoadScriptsFromDirectory()
+        
+        if (!fs::exists(scriptsPath) || !fs::is_directory(scriptsPath))
+        {
+            std::cout << "  Scripts directory not found: " << scriptsPath << std::endl;
+            return;
+        }
+
+        // Find script DLL files
+#ifdef _WIN32
+        std::vector<std::string> scriptExtensions = { ".dll" };
+#else
+        std::vector<std::string> scriptExtensions = { ".so", ".dylib" };
+#endif
+        auto scriptFiles = FindFiles(scriptsPath, scriptExtensions);
+        
+        std::cout << "  Found " << scriptFiles.size() << " script DLL file(s)" << std::endl;
+        for (const auto& scriptFile : scriptFiles)
+        {
+            std::string filename = fs::path(scriptFile).filename().string();
+            std::cout << "    " << filename << std::endl;
+        }
+        
+        // Note: Actual DLL loading happens in Core::Initialize() via ScriptLoader
+        // This discovery is just for informational purposes
     }
 
     void ResourceLoader::ClearStats()

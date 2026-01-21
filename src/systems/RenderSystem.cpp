@@ -180,9 +180,15 @@ namespace ENGINE
         auto texture = renderComp->GetTexture();
         std::string shaderName = renderComp->GetShaderName();
 
+        // Only output error if a model path was set but failed to load
+        // Don't output error if no model has been selected yet
         if (!model)
         {
-            std::cerr << "Model could not be loaded into draw" << std::endl;
+            std::string modelPath = renderComp->GetModelPath();
+            if (!modelPath.empty())
+            {
+                std::cerr << "Model could not be loaded into draw: " << modelPath << std::endl;
+            }
             return;
         }
 

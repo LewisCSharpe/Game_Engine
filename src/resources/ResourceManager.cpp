@@ -3,6 +3,7 @@
 #include "Texture.h"
 #include "Shader.h"
 #include "Font.h"
+#include "Script.h"
 #include <iostream>
 #include <functional>
 #include <algorithm>
@@ -61,11 +62,11 @@ namespace ENGINE
             return fsPath.string();
         }
 
-        // Strip "assets\" prefix if present (paths may come with this prefix)
+        // Strip "assets\" or "assets/" prefix if present (paths may come with this prefix)
         std::string pathStr = path;
         std::string relativePath = pathStr;
-        if (pathStr.find("assets\\") == 0) {
-            relativePath = pathStr.substr(7); // Remove "assets\"
+        if (pathStr.find("assets\\") == 0 || pathStr.find("assets/") == 0) {
+            relativePath = pathStr.substr(7); // Remove "assets\" or "assets/"
         }
         // If path is exactly "assets", return asset root directly
         else if (pathStr == "assets") {
@@ -450,7 +451,52 @@ namespace ENGINE
             std::cout << "  " << pair.first << std::endl;
         }
 
+        std::cout << "\nScripts (" << m_scripts.size() << "):" << std::endl;
+        auto scriptNames = GetAllScriptNames();
+        for (const auto& name : scriptNames)
+        {
+            std::cout << "  " << name << std::endl;
+        }
+
         std::cout << "==========================================" << std::endl;
+    }
+
+    void ResourceManager::RegisterScript(const std::string& name, std::shared_ptr<Script> script)
+    {
+        m_scripts[name] = script;
+        std::cout << "ResourceManager: Registered script '" << name << "'" << std::endl;
+    }
+
+    std::shared_ptr<Script> ResourceManager::GetScript(const std::string& name)
+    {
+        auto it = m_scripts.find(name);
+        if (it != m_scripts.end())
+        {
+            return it->second;
+        }
+        return nullptr;
+    }
+
+    bool ResourceManager::HasScript(const std::string& name) const
+    {
+        return m_scripts.find(name) != m_scripts.end();
+    }
+
+    std::vector<std::string> ResourceManager::GetAllScriptNames() const
+    {
+        std::vector<std::string> names;
+        names.reserve(m_scripts.size());
+        for (const auto& pair : m_scripts)
+        {
+            names.push_back(pair.first);
+        }
+        std::sort(names.begin(), names.end());
+        return names;
+    }
+
+    std::vector<std::string> ResourceManager::GetAllScenePaths() const
+    {
+        return m_scenePaths;
     }
 
     std::string ResourceManager::NormalizeStoragePath(const std::string& path) const
@@ -493,6 +539,8 @@ namespace ENGINE
         ClearShaders();
         ClearFonts();
         ClearFontData();
+        m_scripts.clear();
+        m_scenePaths.clear();
         std::cout << "ResourceManager: Cleared all resources" << std::endl;
     }
 }

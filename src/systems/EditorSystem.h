@@ -7,6 +7,9 @@
 #include "TransformComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
+#include "CameraComponent.h"
+#include "RenderComponent.h"
+#include "ScriptComponent.h"
 #include "Scene.h"
 #include "RenderTexture.h"
 #include <imgui.h>
@@ -53,6 +56,10 @@ namespace ENGINE
         UIObjectPtr GetSelectedUIObject() const { return m_selectedUIObject; }
         void SetSelectedUIObject(UIObjectPtr uiObject) { m_selectedUIObject = uiObject; }
 
+        // Scene file path access
+        std::string GetCurrentSceneFilePath() const { return m_currentSceneFilePath; }
+        void SetCurrentSceneFilePath(const std::string& filepath) { m_currentSceneFilePath = filepath; }
+
         // Editor camera access
         std::shared_ptr<EditorCamera> GetEditorCamera() { return m_editorCamera; }
 
@@ -72,12 +79,28 @@ namespace ENGINE
         void RenderInspector();
 
         void RenderTransformInspector(std::shared_ptr<TransformComponent> transform);
+        void RenderCameraInspector(std::shared_ptr<CameraComponent> camera);
+        void RenderRenderInspector(std::shared_ptr<RenderComponent> render);
+        void RenderScriptInspector(std::shared_ptr<ScriptComponent> script);
         void RenderUITransformInspector(std::shared_ptr<UITransformComponent> transform);
         void RenderUIButtonInspector(std::shared_ptr<UIButtonComponent> button);
         void RenderComponentList(GameObjectPtr gameObject);
         void RenderUIComponentList(UIObjectPtr uiObject);
 
         std::string GetComponentTypeName(ComponentPtr component) const;
+        
+        // Component management
+        void AddComponentToGameObject(GameObjectPtr gameObject, const std::string& componentType);
+        void RemoveComponentFromGameObject(GameObjectPtr gameObject, const std::string& componentType);
+        void AddComponentToUIObject(UIObjectPtr uiObject, const std::string& componentType);
+        void RemoveComponentFromUIObject(UIObjectPtr uiObject, const std::string& componentType);
+        
+        // Mark scene as dirty
+        void MarkSceneDirty();
+        
+        // Helper functions for unique name generation
+        std::string MakeUniqueGameObjectName(ScenePtr scene, GameObjectPtr excludeObject, const std::string& baseName) const;
+        std::string MakeUniqueUIObjectName(ScenePtr scene, UIObjectPtr excludeObject, const std::string& baseName) const;
 
         CoreWeakPtr m_core;
         std::shared_ptr<EditorCamera> m_editorCamera;
@@ -125,5 +148,16 @@ namespace ENGINE
         bool m_showSaveSceneDialog = false;
         bool m_showSaveSceneAsDialog = false;
         char m_fileDialogBuffer[512];
+        
+        // Scene dirty flag tracking
+        bool m_sceneIsDirty = false;
+        
+        // Unsaved changes dialog
+        bool m_showUnsavedChangesDialog = false;
+        bool m_pendingRunGameAfterSave = false;
+        
+        // Error message display
+        std::string m_errorMessage;
+        bool m_showErrorDialog = false;
     };
 }

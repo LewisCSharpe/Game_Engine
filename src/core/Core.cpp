@@ -3,8 +3,8 @@
 #include "UIObject.h"
 #include "Scene.h"
 #include "SceneManager.h"
-#include "SimpleTestScene.h"
 #include "EditorScene.h"
+#include "SceneSerializer.h"
 #include "ResourceLoader.h"
 #include "ResourceManager.h"
 #include "WindowSystem.h"
@@ -14,11 +14,14 @@
 #include "InputManager.h"
 #include "EditorSystem.h"
 #include "RenderTexture.h"
+#include "ScriptRegistry.h"
+#include "ScriptLoader.h"
 #include <imgui_impl_sdl2.h>
 #include <GL/glew.h>
 
 #include <algorithm>
 #include <SDL2/SDL.h>
+#include <iostream>
 
 namespace ENGINE
 {
@@ -119,27 +122,47 @@ namespace ENGINE
             }
         }
 
+        // Built-in scripts (if any) would be auto-registered via REGISTER_SCRIPT macro
+        // Currently all scripts are loaded dynamically from DLLs
+        std::cout << "\n=== Built-in Scripts ===" << std::endl;
+        auto& scriptRegistry = ScriptRegistry::GetInstance();
+        auto scriptNames = scriptRegistry.GetAllScriptNames();
+        std::cout << "Registered " << scriptNames.size() << " built-in script(s)" << std::endl;
+
+        // Load user scripts from DLLs in assets/scripts directory
+        // These are compiled separately and can be hot-reloaded during development
+        std::cout << "\n=== Loading User Script DLLs ===" << std::endl;
+        auto& scriptLoader = ScriptLoader::GetInstance();
+        // Resolve the scripts path using ResourceManager to handle path resolution correctly
+        // resourceManager is already in scope from line 95
+        std::string scriptsRelativePath = m_resourcePath + "/scripts";
+        std::string userScriptsPath = resourceManager.ResolvePath(scriptsRelativePath);
+        std::cout << "  Resolved scripts path: " << userScriptsPath << std::endl;
+        int loadedCount = scriptLoader.LoadScriptsFromDirectory(userScriptsPath);
+        
+        // Show all registered scripts (including dynamically loaded ones)
+        scriptNames = scriptRegistry.GetAllScriptNames();
+        std::cout << "\nTotal registered scripts: " << scriptNames.size() << std::endl;
+        for (const auto& name : scriptNames)
+        {
+            std::cout << "  - " << name << std::endl;
+        }
+
         // Register and load initial scene through SceneManager
         std::cout << "\n=== Registering and Loading Initial Scene ===" << std::endl;
-        if (m_sceneManager)
+        // Use EditorScene for both editor and game modes - scenes are loaded from .scene JSON files
+        std::string defaultScenePath = "assets/scenes/SimpleTestScene.scene";
+        auto editorScene = std::make_shared<EditorScene>(weak_from_this(), defaultScenePath);
+        // Set as active scene directly (before Setup so it can add GameObjects)
+        SetActiveScene(editorScene);
+        editorScene->Setup();
+        // Start the scene
+        editorScene->Start();
+        ProcessPendingGameObjects();
+        // Set current scene file path in editor system (if in editor mode)
+        if (m_editorSystem)
         {
-            if (m_editorMode)
-            {
-                // In editor mode, load EditorScene from file
-                auto editorScene = std::make_shared<EditorScene>(weak_from_this(), "assets/scenes/SimpleTestScene.scene");
-                // Set as active scene directly (before Setup so it can add GameObjects)
-                SetActiveScene(editorScene);
-                editorScene->Setup();
-                // Start the scene
-                editorScene->Start();
-                ProcessPendingGameObjects();
-            }
-            else
-            {
-                // In game mode, use SimpleTestScene
-                m_sceneManager->RegisterScene<SimpleTestScene>("SimpleTestScene");
-                m_sceneManager->LoadScene("SimpleTestScene");
-            }
+            m_editorSystem->SetCurrentSceneFilePath(defaultScenePath);
         }
 
         m_initialized = true;
@@ -372,8 +395,11 @@ namespace ENGINE
         if (m_activeScene && m_activeScene->IsActive())
         {
             m_activeScene->UpdateUI(m_deltaTime);
-            // Also call Update() for UIObject positioning (like exit button)
+            // Also call Update() for UIObject positioning
             m_activeScene->Update(m_deltaTime);
+            
+            // Note: UI anchors are updated automatically when window resizes (in ProcessEvents)
+            // No need to update every frame here
         }
     }
 
@@ -386,17 +412,19 @@ namespace ENGINE
         // Update active scene if available
         if (m_activeScene && m_activeScene->IsActive())
         {
+            // Always call Update() for UIObject positioning
+            // This ensures buttons are positioned correctly even when paused
+            m_activeScene->Update(m_deltaTime);
+            
             // Skip game logic updates when paused, but always update UI
-            if (!m_paused)
+            if (m_paused)
             {
-                m_activeScene->Update(m_deltaTime);
-            }
-            else
-            {
-                // When paused, only update UI-related scene methods
-                // This allows pause menus and UI interactions to work while paused
+                // When paused, also call UpdateUI for UI-related updates
                 m_activeScene->UpdateUI(m_deltaTime);
             }
+            
+            // Note: UI anchors are updated automatically when window resizes (in ProcessEvents)
+            // No need to update every frame here
         }
         
         // Update GameObjects in Core's main loop
@@ -528,6 +556,23 @@ namespace ENGINE
         // CRITICAL: Reset game state first to ensure fresh start
         ResetGameState();
         
+        // Get the scene file path from editor system
+        std::string sceneFilePath;
+        if (m_editorSystem)
+        {
+            sceneFilePath = m_editorSystem->GetCurrentSceneFilePath();
+        }
+        
+        // If no file path, try to get it from EditorScene
+        if (sceneFilePath.empty() && m_activeScene)
+        {
+            auto editorScene = std::dynamic_pointer_cast<EditorScene>(m_activeScene);
+            if (editorScene)
+            {
+                sceneFilePath = editorScene->GetSceneFilePath();
+            }
+        }
+        
         // Clear all GameObjects from Core when switching to game mode
         // This ensures complete separation from editor state
         for (auto& gameObject : m_gameObjects)
@@ -580,23 +625,50 @@ namespace ENGINE
         // Setup OpenGL context for game window
         SetupOpenGLContext(m_gameWindowSystem);
         
-        // CRITICAL: Fully reload the active scene from scratch
-        // This ensures completely fresh start with no connection to editor state
-        // Ensure GameObjects are cleared before Reload() (safety check)
-        if (!m_gameObjects.empty() || !m_gameObjectsToAdd.empty())
+        // If we have a scene file path, load the scene from file (ensures we run with saved state)
+        // Otherwise, reload the current scene
+        if (!sceneFilePath.empty())
         {
-            std::cout << "Warning: GameObjects not fully cleared before Reload() in SwitchToGameMode()" << std::endl;
-            for (auto& gameObject : m_gameObjects)
+            std::cout << "Loading scene from file for game mode: " << sceneFilePath << std::endl;
+            auto gameScene = SceneSerializer::DeserializeScene(sceneFilePath, GetWeakCore());
+            if (gameScene)
             {
-                gameObject->OnDestroy();
+                m_activeScene = gameScene;
+                // Setup and start the scene
+                if (!m_activeScene->IsSetup())
+                {
+                    m_activeScene->Setup();
+                }
+                if (m_started)
+                {
+                    m_activeScene->Start();
+                    ProcessPendingGameObjects();
+                    LoadUIObjectsFromScene();
+                    ProcessPendingUIObjects();
+                    
+                    // Update UI positions for game window size (scales from editor reference size)
+                    // This only updates positions, not the stored anchor reference size
+                    if (m_gameWindowSystem)
+                    {
+                        m_activeScene->UpdateUIAnchors(m_gameWindowSystem->GetWidth(), m_gameWindowSystem->GetHeight());
+                    }
+                }
+                std::cout << "Game mode: Scene loaded from file, GameObjects count: " << m_gameObjects.size() << std::endl;
             }
-            m_gameObjects.clear();
-            m_gameObjectsToAdd.clear();
+            else
+            {
+                std::cerr << "Core::SwitchToGameMode: Failed to load scene from file: " << sceneFilePath << std::endl;
+                // Fallback: try to reload current scene
+                if (m_activeScene)
+                {
+                    m_activeScene->Reload();
+                }
+            }
         }
-        
-        // Reload() will cleanup and re-setup the scene, recreating all GameObjects and UIObjects
-        if (m_activeScene)
+        else if (m_activeScene)
         {
+            // No file path, reload current scene
+            std::cout << "No scene file path, reloading current scene" << std::endl;
             m_activeScene->Reload();
             // Start the scene if engine is already started
             if (m_started)
@@ -607,6 +679,12 @@ namespace ENGINE
                 // Note: UIObjects will be loaded after UISystem is initialized below
             }
             std::cout << "Game mode: Scene reloaded, GameObjects count: " << m_gameObjects.size() << std::endl;
+            
+            // Update UI positions for game window size (scales from editor reference size)
+            if (m_gameWindowSystem)
+            {
+                m_activeScene->UpdateUIAnchors(m_gameWindowSystem->GetWidth(), m_gameWindowSystem->GetHeight());
+            }
         }
         else
         {
@@ -677,6 +755,13 @@ namespace ENGINE
         // This must happen after UISystem is initialized so UIObjects can be added
         LoadUIObjectsFromScene();
         ProcessPendingUIObjects();
+        
+        // Update UI positions for game window size (scales from editor reference size)
+        // This only updates positions, preserving the original editor anchor reference size
+        if (m_activeScene && m_gameWindowSystem)
+        {
+            m_activeScene->UpdateUIAnchors(m_gameWindowSystem->GetWidth(), m_gameWindowSystem->GetHeight());
+        }
         
         // Update camera aspect ratio for game window
         if (sceneCamera)
@@ -919,6 +1004,29 @@ namespace ENGINE
                 LoadUIObjectsFromScene();
                 // Process pending UIObjects
                 ProcessPendingUIObjects();
+                
+                // Restore UI positions to editor viewport size after reload
+                // This restores positions from the original anchor reference size (editor viewport)
+                // The scene was loaded with reference size, so we just need to update positions
+                if (m_editorSystem)
+                {
+                    int viewportWidth, viewportHeight;
+                    m_editorSystem->GetSceneViewSize(viewportWidth, viewportHeight);
+                    if (viewportWidth > 0 && viewportHeight > 0)
+                    {
+                        m_activeScene->UpdateUIAnchors(viewportWidth, viewportHeight);
+                    }
+                    else if (m_windowSystem)
+                    {
+                        // Fallback to window size if viewport size not available yet
+                        m_activeScene->UpdateUIAnchors(m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+                    }
+                }
+                else if (m_windowSystem)
+                {
+                    // Fallback if editor system not available
+                    m_activeScene->UpdateUIAnchors(m_windowSystem->GetWidth(), m_windowSystem->GetHeight());
+                }
             }
             std::cout << "Editor mode: Scene reloaded, GameObjects count: " << m_gameObjects.size() << ", UIObjects count: " << m_uiObjects.size() << std::endl;
         }
@@ -929,6 +1037,13 @@ namespace ENGINE
         
         // Show editor window and ensure it's visible and focused
         m_windowSystem->SetVisible(true);
+        
+        // Clear editor selections when returning from game mode
+        if (m_editorSystem)
+        {
+            m_editorSystem->SetSelectedGameObject(nullptr);
+            m_editorSystem->SetSelectedUIObject(nullptr);
+        }
         
         // Switch back to editor mode
         m_editorMode = true;
@@ -1057,6 +1172,31 @@ namespace ENGINE
             }
             // In editor mode, EditorSystem will handle resizing render textures to scene view size
             // We don't resize here to avoid unnecessary recreations
+            
+            // Update UI anchors for all scenes when window resizes
+            if (m_activeScene)
+            {
+                if (m_editorMode && m_editorSystem)
+                {
+                    // In editor mode, use viewport size (where UI is actually rendered)
+                    int viewportWidth, viewportHeight;
+                    m_editorSystem->GetSceneViewSize(viewportWidth, viewportHeight);
+                    if (viewportWidth > 0 && viewportHeight > 0)
+                    {
+                        m_activeScene->UpdateUIAnchors(viewportWidth, viewportHeight);
+                    }
+                    else
+                    {
+                        // Fallback to window size if viewport size not available yet
+                        m_activeScene->UpdateUIAnchors(currentWidth, currentHeight);
+                    }
+                }
+                else
+                {
+                    // In game mode, use the actual window size
+                    m_activeScene->UpdateUIAnchors(currentWidth, currentHeight);
+                }
+            }
             
             prevWidth = currentWidth;
             prevHeight = currentHeight;
@@ -1334,8 +1474,35 @@ namespace ENGINE
 
     GameObjectPtr Core::CreateGameObject()
     {
+        // Generate unique name based on existing GameObjects
+        std::string uniqueName = "GameObject";
+        int count = 0;
+        std::string candidateName = uniqueName + "_0";
+        
+        // Find the first available name
+        while (true)
+        {
+            bool nameExists = false;
+            for (const auto& existing : m_gameObjects)
+            {
+                if (existing && existing->IsAlive() && existing->GetName() == candidateName)
+                {
+                    nameExists = true;
+                    break;
+                }
+            }
+            
+            if (!nameExists)
+            {
+                break;
+            }
+            
+            count++;
+            candidateName = uniqueName + "_" + std::to_string(count);
+        }
+        
         // Create GameObject and add it to Core
-        auto gameObject = std::make_shared<GameObject>(weak_from_this());
+        auto gameObject = std::make_shared<GameObject>(weak_from_this(), candidateName);
         AddGameObject(gameObject);
         return gameObject;
     }
@@ -1373,8 +1540,35 @@ namespace ENGINE
 
     UIObjectPtr Core::CreateUIObject()
     {
+        // Generate unique name based on existing UIObjects
+        std::string uniqueName = "UIObject";
+        int count = 0;
+        std::string candidateName = uniqueName + "_0";
+        
+        // Find the first available name
+        while (true)
+        {
+            bool nameExists = false;
+            for (const auto& existing : m_uiObjects)
+            {
+                if (existing && existing->IsAlive() && existing->GetName() == candidateName)
+                {
+                    nameExists = true;
+                    break;
+                }
+            }
+            
+            if (!nameExists)
+            {
+                break;
+            }
+            
+            count++;
+            candidateName = uniqueName + "_" + std::to_string(count);
+        }
+        
         // Create UIObject and add it to Core
-        auto uiObject = std::make_shared<UIObject>(weak_from_this());
+        auto uiObject = std::make_shared<UIObject>(weak_from_this(), candidateName);
         AddUIObject(uiObject);
         return uiObject;
     }

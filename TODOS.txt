@@ -13,6 +13,7 @@ TODOS:
 -------------	. ui
 . commenting (doxygen??)
 ----------------------. cmake building
+. clean, remove autos where appropriate, bracketing, simplify, commenting uniform simple 
 
 
 . scene menu bar option for chaning scene, saving, deleting
@@ -52,11 +53,33 @@ TODOS:
 . clean scene serializer
 .creating newobjects
 
-NOTES:
+-----------. no default tranform on new gameobject
+--------------. creating new gameobject properly
+. separate out rendertexture and object shaders so postprocessing shaders cannot be used on objects
+-------------. save scene upon opening program shoudl know the open scene directory and save to that, only save as shoudl require ---------------entering a directory and filename
+----------------. .scene file type should be auto added to entered file name in save as
+. dont show full path name for resources in editor??
+---------------. deleting gamobjects and ui objects
+----------------. when opening scene should show list of all available scenes loaded through resource manager
+-----------------. if failed to open file output message in window to editor
+------------------. make the window for saving scene as wider so all of directory is visible
+. adjusting gamobjecta and ui objects buttons to be below hierarchy title
+---------------------.clearing any selections in editor when returning to editor from game
+----------------------. click the selected gamobject again to deselect
+--------------------. selecting none shader resets to default shader
+---------------------. resource manager should handles scripts like other assets discovering them within the assets folder and then ---------------------registering with script registry and with core to be generalised and support new other script files instead of being hard -----------------------coded to register rotatescript within core like it currently is
+----------------------. exit buttton ui not positioning correctly in game running
+. generalise scene loading to first scene discovered in scenes to open when first running game in core initialise
+--------------------. scripts should be in assets folder
+. make the font resizable in the editor through increaing font size in button component, do whats required to do this the best way possible whilst also maintaining memory efficiency and safety
 
 
+when i clicked on reload scripts and then clicked run game i got a read access violation in script component on destroy, can you make all of my scripts and reloading memory safe and resolve this issue
+Exception thrown: read access violation.
+std::shared_ptr<ENGINE::Script>::operator-><ENGINE::Script,0>(...)->**** was 0x7FF80C763038.
 
-
-the ui buttons do not appaer as the same size in the editor as they do in the game, the UI should not be resizied depending on the window size (same way how the ui functions in the game window), their position also does not apprpriately respond to resizing of editor window, they should both stay in their respective corners, can you also run though and Cleanup any uncessary checks and ensure the code is fully generalised for any new ui elements added to scene like the check to see if buttons alleady exist should be necessary in the SimpleTestScene::CreateUIButtons() as the ui buttons should only be created once upon loading a scene and buton unloading the scene/ switching to editor or game all ui objects should be removed like how gameobjects are before the scene is loaded again. also the scene should not have to store UIObjectPtr for the buttons, it should work like gameobjects and access them and add them thrugh the core and UIsystem managing them
+EXTRAS :
+. model multiple image texture support
+. additional model file support such as fbx
 
 

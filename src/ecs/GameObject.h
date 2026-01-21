@@ -16,7 +16,7 @@ namespace ENGINE
     class GameObject : public Entity, public std::enable_shared_from_this<GameObject>
     {
     public:
-        GameObject(CoreWeakPtr core);
+        GameObject(CoreWeakPtr core, const std::string& name = "");
         virtual ~GameObject();
 
         // Lifecycle methods
@@ -44,7 +44,7 @@ namespace ENGINE
 
         // Name management
         const std::string& GetName() const { return m_name; }
-        void SetName(const std::string& name) { m_name = name; }
+        void SetName(const std::string& name) { m_name = name.empty() ? "GameObject" : name; }
 
         // Core access
         std::shared_ptr<Core> GetCore() const { return m_core.lock(); }

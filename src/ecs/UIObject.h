@@ -16,7 +16,7 @@ namespace ENGINE
     class UIObject : public Entity, public std::enable_shared_from_this<UIObject>
     {
     public:
-        UIObject(CoreWeakPtr core);
+        UIObject(CoreWeakPtr core, const std::string& name = "");
         virtual ~UIObject();
 
         // Lifecycle methods
@@ -48,7 +48,7 @@ namespace ENGINE
 
         // Name access
         const std::string& GetName() const { return m_name; }
-        void SetName(const std::string& name) { m_name = name; }
+        void SetName(const std::string& name) { m_name = name.empty() ? "UIObject" : name; }
 
     private:
         std::unordered_map<ComponentTypeId, ComponentPtr> m_components;

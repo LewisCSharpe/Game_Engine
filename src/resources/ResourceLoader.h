@@ -28,6 +28,8 @@ namespace ENGINE
         void LoadTextures(const std::string& texturesPath);
         void LoadShaders(const std::string& shadersPath);
         void LoadFonts(const std::string& fontsPath);
+        void LoadScenes(const std::string& scenesPath);
+        void LoadScripts(const std::string& scriptsPath);
 
         // Stats
         int GetLoadedModelCount() const { return m_modelCount; }

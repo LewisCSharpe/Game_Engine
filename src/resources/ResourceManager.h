@@ -15,6 +15,7 @@ namespace ENGINE
     class Texture;
     class Shader;
     class Font;
+    class Script;
 
     // Font data structure for caching font file data
     struct FontData
@@ -127,6 +128,19 @@ namespace ENGINE
         int GetFontDataCount() const { return m_fontDataCache.size(); }
         int GetFontCount() const { return m_fonts.size(); }
 
+        // Script management
+        // NOTE: Scripts are registered via ScriptRegistry, but ResourceManager provides
+        // a unified interface for querying all resources including scripts
+        void RegisterScript(const std::string& name, std::shared_ptr<Script> script);
+        std::shared_ptr<Script> GetScript(const std::string& name);
+        bool HasScript(const std::string& name) const;
+        std::vector<std::string> GetAllScriptNames() const;
+        int GetScriptCount() const { return m_scripts.size(); }
+        
+        // Scene file management
+        std::vector<std::string> GetAllScenePaths() const;
+        int GetSceneCount() const { return m_scenePaths.size(); }
+
         // Resource queries
         void PrintResourceList() const;
 
@@ -155,11 +169,16 @@ namespace ENGINE
         std::unordered_map<std::string, FontData> m_fontDataCache;  // Cached font file data
         std::unordered_map<std::string, std::shared_ptr<Font>> m_fonts;  // Font objects with textures (generated on-demand)
         std::unordered_map<size_t, std::shared_ptr<Texture>> m_colorTextures;
+        std::unordered_map<std::string, std::shared_ptr<Script>> m_scripts;  // Registered scripts
+        std::vector<std::string> m_scenePaths;  // Discovered scene file paths
 
         // Color to name mapping for better debugging
         std::unordered_map<size_t, std::string> m_colorTextureNames;
 
         // Asset root path
         std::filesystem::path m_assetRoot;
+        
+        // Allow ResourceLoader to access scene paths
+        friend class ResourceLoader;
     };
 }

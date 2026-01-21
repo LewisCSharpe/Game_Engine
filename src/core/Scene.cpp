@@ -1,4 +1,8 @@
 #include "Scene.h"
+#include "WindowSystem.h"
+#include "TransformComponent.h"
+#include "UITransformComponent.h"
+#include "UIButtonComponent.h"
 
 namespace ENGINE
 {
@@ -58,9 +62,44 @@ namespace ENGINE
 
     GameObjectPtr Scene::CreateGameObject()
     {
-        auto gameObject = std::make_shared<GameObject>(m_core);
+        // Generate unique name based on existing GameObjects in scene
+        std::string uniqueName = GenerateUniqueGameObjectName();
+        
+        auto gameObject = std::make_shared<GameObject>(m_core, uniqueName);
+        // Add default TransformComponent at position 0,0,0
+        gameObject->AddComponent<TransformComponent>();
         AddGameObject(gameObject);
         return gameObject;
+    }
+    
+    std::string Scene::GenerateUniqueGameObjectName() const
+    {
+        const auto& gameObjects = GetGameObjects();
+        int count = 0;
+        std::string baseName = "GameObject";
+        std::string candidateName = baseName + "_0";
+        
+        // Find the first available name
+        while (true)
+        {
+            bool nameExists = false;
+            for (const auto& gameObject : gameObjects)
+            {
+                if (gameObject && gameObject->IsAlive() && gameObject->GetName() == candidateName)
+                {
+                    nameExists = true;
+                    break;
+                }
+            }
+            
+            if (!nameExists)
+            {
+                return candidateName;
+            }
+            
+            count++;
+            candidateName = baseName + "_" + std::to_string(count);
+        }
     }
 
     void Scene::AddGameObject(GameObjectPtr gameObject)
@@ -139,9 +178,63 @@ namespace ENGINE
 
     UIObjectPtr Scene::CreateUIObject()
     {
-        auto uiObject = std::make_shared<UIObject>(m_core);
+        // Generate unique name based on existing UIObjects in scene
+        std::string uniqueName = GenerateUniqueUIObjectName();
+        
+        auto uiObject = std::make_shared<UIObject>(m_core, uniqueName);
+        // Add default UITransformComponent
+        auto transform = uiObject->AddComponent<UITransformComponent>();
+        
+        // Ensure position starts at 0,0
+        transform->SetPosition(glm::vec2(0.0f, 0.0f));
+        
+        // Set default anchor to TopLeft with current window size
+        auto core = m_core.lock();
+        if (core)
+        {
+            auto windowSystem = core->GetWindowSystem();
+            if (windowSystem)
+            {
+                transform->SetAnchor(
+                    UITransformComponent::Anchor::TopLeft,
+                    windowSystem->GetWidth(),
+                    windowSystem->GetHeight()
+                );
+            }
+        }
+        
         AddUIObject(uiObject);
         return uiObject;
+    }
+    
+    std::string Scene::GenerateUniqueUIObjectName() const
+    {
+        const auto& uiObjects = GetUIObjects();
+        int count = 0;
+        std::string baseName = "UIObject";
+        std::string candidateName = baseName + "_0";
+        
+        // Find the first available name
+        while (true)
+        {
+            bool nameExists = false;
+            for (const auto& uiObject : uiObjects)
+            {
+                if (uiObject && uiObject->IsAlive() && uiObject->GetName() == candidateName)
+                {
+                    nameExists = true;
+                    break;
+                }
+            }
+            
+            if (!nameExists)
+            {
+                return candidateName;
+            }
+            
+            count++;
+            candidateName = baseName + "_" + std::to_string(count);
+        }
     }
 
     void Scene::AddUIObject(UIObjectPtr uiObject)
@@ -174,5 +267,56 @@ namespace ENGINE
     const std::vector<UIObjectPtr>& Scene::GetUIObjects() const
     {
         return m_uiObjects;
+    }
+
+    void Scene::UpdateUIAnchors(int windowWidth, int windowHeight)
+    {
+        // Update all UIObject positions based on their anchors when window resizes
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (!uiObject || !uiObject->IsAlive())
+            {
+                continue;
+            }
+            
+            auto transform = uiObject->GetComponent<UITransformComponent>();
+            if (transform)
+            {
+                transform->UpdatePositionFromAnchor(windowWidth, windowHeight);
+                
+                // Sync position to button component if it exists
+                auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+                if (buttonComponent)
+                {
+                    buttonComponent->SyncTransformToButton();
+                }
+            }
+        }
+    }
+
+    void Scene::RecalculateUIAnchors(int windowWidth, int windowHeight)
+    {
+        // Recalculate anchor offsets from current positions (useful when switching window contexts)
+        // This maintains relative positions when switching between editor and game windows
+        for (auto& uiObject : m_uiObjects)
+        {
+            if (!uiObject || !uiObject->IsAlive())
+            {
+                continue;
+            }
+            
+            auto transform = uiObject->GetComponent<UITransformComponent>();
+            if (transform)
+            {
+                transform->RecalculateAnchorOffset(windowWidth, windowHeight);
+                
+                // Sync position to button component if it exists
+                auto buttonComponent = uiObject->GetComponent<UIButtonComponent>();
+                if (buttonComponent)
+                {
+                    buttonComponent->SyncTransformToButton();
+                }
+            }
+        }
     }
 }

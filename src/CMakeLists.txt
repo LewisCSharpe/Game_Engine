@@ -4,6 +4,11 @@ file(GLOB_RECURSE SOURCE_FILES "*.cpp")
 # Exclude ImGui source files from automatic glob (we'll add them separately)
 list(FILTER SOURCE_FILES EXCLUDE REGEX ".*imgui.*")
 
+# Note: User scripts in assets/scripts/ are compiled separately as DLLs
+# They are not included here because GLOB_RECURSE only searches within src/
+# If any user scripts are accidentally placed in src/scripts/, they would be excluded here
+# Core script system files (Script.cpp, ScriptRegistry.cpp, ScriptLoader.cpp, etc.) are included
+
 # Add ImGui source files explicitly
 file(GLOB IMGUI_SOURCE_FILES 
     "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui.cpp"
@@ -34,6 +39,7 @@ target_include_directories(Game_Engine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/systems
     ${CMAKE_CURRENT_SOURCE_DIR}/rendering
     ${CMAKE_CURRENT_SOURCE_DIR}/resources
+    ${CMAKE_CURRENT_SOURCE_DIR}/scripts
     ${CMAKE_CURRENT_SOURCE_DIR}/utils
 )
 
@@ -69,9 +75,16 @@ add_custom_command(TARGET Game_Engine POST_BUILD
 )
 
 # Copy assets
+# Note: This will copy the UserScripts.dll if it exists in assets/scripts/
 add_custom_command(TARGET Game_Engine POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/assets
         $<TARGET_FILE_DIR:Game_Engine>/assets
     COMMENT "Copying assets to output directory"
 )
+
+# Make Game_Engine depend on UserScripts if it exists
+# This ensures the DLL is built before the engine tries to copy assets
+if(TARGET UserScripts)
+    add_dependencies(Game_Engine UserScripts)
+endif()

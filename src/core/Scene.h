@@ -37,12 +37,19 @@ namespace ENGINE
         void AddGameObject(GameObjectPtr gameObject);
         void RemoveGameObject(GameObjectPtr gameObject);
         void RemoveDeadGameObjects();
+        std::string GenerateUniqueGameObjectName() const;
 
         // UIObject management
         UIObjectPtr CreateUIObject();
         void AddUIObject(UIObjectPtr uiObject);
         void RemoveUIObject(UIObjectPtr uiObject);
         void RemoveDeadUIObjects();
+        std::string GenerateUniqueUIObjectName() const;
+        
+        // UI anchor system - update UI positions when window resizes
+        void UpdateUIAnchors(int windowWidth, int windowHeight);
+        // Recalculate anchor offsets from current positions (useful when switching window contexts)
+        void RecalculateUIAnchors(int windowWidth, int windowHeight);
 
         // Queries
         const std::vector<GameObjectPtr>& GetGameObjects() const;

@@ -1,5 +1,4 @@
 #include "SceneManager.h"
-#include "SimpleTestScene.h"
 #include <iostream>
 
 namespace ENGINE

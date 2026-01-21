@@ -3,13 +3,18 @@
 
 namespace ENGINE
 {
-    UIObject::UIObject(CoreWeakPtr core) : m_core(core)
+    UIObject::UIObject(CoreWeakPtr core, const std::string& name) : m_core(core)
     {
-        static int s_uiObjectCounter = 0; // Static counter for unique IDs
-        s_uiObjectCounter++;
-        std::stringstream ss;
-        ss << "UIObject_" << s_uiObjectCounter;
-        m_name = ss.str();
+        // Use provided name, or generate default if empty
+        if (name.empty())
+        {
+            // This should not happen if called from Scene::CreateUIObject, but provide fallback
+            m_name = "UIObject";
+        }
+        else
+        {
+            m_name = name;
+        }
     }
 
     UIObject::~UIObject()
