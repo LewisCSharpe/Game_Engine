@@ -34,17 +34,21 @@ namespace ENGINE
             return;
         }
 
-        // Rotate around Y axis
-        glm::vec3 currentRotation = transform->GetRotation();
-        currentRotation.y += m_rotationSpeed * deltaTime;
+        // Rotate around local Y axis (yaw) using the new local rotation API
+        float currentYaw = transform->GetYaw();
+        currentYaw += m_rotationSpeed * deltaTime;
         
         // Keep rotation in 0-360 range
-        if (currentRotation.y >= 360.0f)
+        if (currentYaw >= 360.0f)
         {
-            currentRotation.y -= 360.0f;
+            currentYaw -= 360.0f;
+        }
+        else if (currentYaw < 0.0f)
+        {
+            currentYaw += 360.0f;
         }
         
-        transform->SetRotation(currentRotation);
+        transform->SetYaw(currentYaw);
     }
 }
 

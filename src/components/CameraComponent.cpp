@@ -117,25 +117,24 @@ namespace ENGINE
                     auto transform = gameObject->GetComponent<TransformComponent>();
                     if (transform)
                     {
-                        glm::vec3 rotation = transform->GetRotation();
-                        
-                        // Calculate forward direction from Euler angles (in degrees)
-                        // Invert yaw to match model matrix rotation direction (model rotates opposite to camera calculation)
-                        float yawRad = glm::radians(-rotation.y);  // Negate yaw to match model matrix direction
-                        float pitchRad = glm::radians(rotation.x);
-                        
-                        // Calculate forward vector from rotation
-                        glm::vec3 forward;
-                        forward.x = cos(yawRad) * cos(pitchRad);
-                        forward.y = sin(pitchRad);
-                        forward.z = sin(yawRad) * cos(pitchRad);
-                        forward = glm::normalize(forward);
+                        // Get direction vectors directly from transform's rotation matrix
+                        // This ensures consistency with the actual rotation being applied
+                        glm::vec3 forward = transform->GetForward();
+                        glm::vec3 up = transform->GetUp();
                         
                         // Calculate target point in front of camera
                         glm::vec3 target = position + forward;
                         
-                        // Use world up vector (can be modified via SetUpVector)
-                        return glm::lookAt(position, target, m_upVector);
+                        // Use the transform's up vector (which accounts for roll)
+                        // Fallback to world up if needed
+                        if (glm::length(up) > 0.001f)
+                        {
+                            return glm::lookAt(position, target, up);
+                        }
+                        else
+                        {
+                            return glm::lookAt(position, target, m_upVector);
+                        }
                     }
                 }
             }
@@ -209,18 +208,20 @@ namespace ENGINE
                     auto transform = gameObject->GetComponent<TransformComponent>();
                     if (transform)
                     {
-                        glm::vec3 rotation = transform->GetRotation();
-                        
-                        // Apply rotation changes (scaled by sensitivity)
-                        rotation.y += yaw * m_lookSensitivity;  // Yaw rotates around Y axis
-                        rotation.x += pitch * m_lookSensitivity;  // Pitch rotates around X axis
+                        // Apply rotation changes using local space rotation API (scaled by sensitivity)
+                        transform->RotateYaw(yaw * m_lookSensitivity);   // Yaw rotates around local Y axis
+                        transform->RotatePitch(pitch * m_lookSensitivity); // Pitch rotates around local X axis
                         
                         // Constrain pitch to prevent gimbal lock
-                        if (rotation.x > 89.0f) rotation.x = 89.0f;
-                        if (rotation.x < -89.0f) rotation.x = -89.0f;
-                        
-                        // Update TransformComponent rotation
-                        transform->SetRotation(rotation);
+                        float currentPitch = transform->GetPitch();
+                        if (currentPitch > 89.0f)
+                        {
+                            transform->SetPitch(89.0f);
+                        }
+                        else if (currentPitch < -89.0f)
+                        {
+                            transform->SetPitch(-89.0f);
+                        }
                         
                         // Update vectors to reflect the new rotation
                         UpdateVectors();
@@ -259,7 +260,7 @@ namespace ENGINE
         
         if (m_controlMode == ROTATION)
         {
-            // Rotation-based mode: Calculate forward from TransformComponent rotation
+            // Rotation-based mode: Get direction vectors directly from TransformComponent
             auto parent = GetParent().lock();
             if (parent)
             {
@@ -269,24 +270,14 @@ namespace ENGINE
                     auto transform = gameObject->GetComponent<TransformComponent>();
                     if (transform)
                     {
+                        // Get direction vectors directly from transform's rotation matrix
+                        // This ensures we use the exact same rotation that's applied to the transform
+                        m_forward = transform->GetForward();
+                        m_right = transform->GetRight();
+                        m_up = transform->GetUp();
+                        
+                        // Update internal yaw/pitch for compatibility (derived from rotation)
                         glm::vec3 rotation = transform->GetRotation();
-                        
-                        // Calculate forward direction from Euler angles (in degrees)
-                        // Invert yaw to match model matrix rotation direction (model rotates opposite to camera calculation)
-                        float yawRad = glm::radians(-rotation.y);  // Negate yaw to match model matrix direction
-                        float pitchRad = glm::radians(rotation.x);
-                        
-                        // Calculate forward vector from rotation
-                        m_forward.x = cos(yawRad) * cos(pitchRad);
-                        m_forward.y = sin(pitchRad);
-                        m_forward.z = sin(yawRad) * cos(pitchRad);
-                        m_forward = glm::normalize(m_forward);
-                        
-                        // Re-calculate right and up vectors
-                        m_right = glm::normalize(glm::cross(m_forward, m_upVector));
-                        m_up = glm::normalize(glm::cross(m_right, m_forward));
-                        
-                        // Update internal yaw/pitch for compatibility
                         m_pitch = rotation.x;
                         m_yaw = rotation.y;
                     }

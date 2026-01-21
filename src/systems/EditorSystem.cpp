@@ -1330,9 +1330,26 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Scale (read-only for now, but can be added)
+        // Scale - editable with validation
         glm::vec3 scale = transform->GetScale();
-        ImGui::Text("Scale: %.2f, %.2f, %.2f", scale.x, scale.y, scale.z);
+        float scaleArr[3] = { scale.x, scale.y, scale.z };
+        
+        // Clamp scale values to prevent zero or negative values
+        const float minScale = 0.001f;  // Minimum scale to prevent rendering issues
+        const float maxScale = 1000.0f; // Maximum scale to prevent extreme values
+        
+        // Use DragFloat3 with min/max constraints
+        if (ImGui::DragFloat3("Scale", scaleArr, 0.01f, minScale, maxScale, "%.3f"))
+        {
+            // Validate and clamp each component
+            glm::vec3 newScale;
+            newScale.x = glm::clamp(scaleArr[0], minScale, maxScale);
+            newScale.y = glm::clamp(scaleArr[1], minScale, maxScale);
+            newScale.z = glm::clamp(scaleArr[2], minScale, maxScale);
+            
+            transform->SetScale(newScale);
+            MarkSceneDirty();
+        }
     }
 
     void EditorSystem::RenderCameraInspector(std::shared_ptr<CameraComponent> camera)

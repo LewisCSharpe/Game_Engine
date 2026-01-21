@@ -53,12 +53,12 @@ namespace ENGINE
             glm::vec3 force = moveDirection * m_moveSpeed * physics->GetMass();
             physics->AddForce(force);
 
-            // Rotate to face movement direction
+            // Rotate to face movement direction using local space rotation
             if (glm::length(moveDirection) > 0.1f)
             {
                 float targetYaw = glm::degrees(atan2(moveDirection.x, moveDirection.z));
-                glm::vec3 currentRotation = transform->GetRotation();
-                transform->SetRotation(glm::vec3(currentRotation.x, targetYaw, currentRotation.z));
+                // Preserve pitch and roll, only update yaw
+                transform->SetYaw(targetYaw);
             }
         }
 
