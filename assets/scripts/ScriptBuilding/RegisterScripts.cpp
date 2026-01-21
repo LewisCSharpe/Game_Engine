@@ -1,12 +1,7 @@
 // Central registration file for all user scripts in DLLs
-// This file exports the RegisterScripts function that the engine calls
-// All scripts are automatically discovered via the REGISTER_USER_SCRIPT macro
-//
-// This file is compiled into the user scripts DLL, not the engine.
-// It's located in assets/scripts/ScriptBuilding/ for build organization
+// Exports RegisterScripts function that the engine calls
+// Scripts auto-register via REGISTER_USER_SCRIPT macro
 
-// Include UserScriptInterface.h from engine source
-// In standalone builds, this will be resolved via include paths in CMakeLists.txt
 #include "UserScriptInterface.h"
 #include <iostream>
 

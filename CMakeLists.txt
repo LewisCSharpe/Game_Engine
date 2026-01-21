@@ -23,14 +23,10 @@ set(EXTERNAL_PATH ${CMAKE_SOURCE_DIR}/external)
 # Add source subdirectory
 add_subdirectory(src)
 
-# Optionally build user scripts as DLLs
-# User scripts in assets/scripts/ are compiled from ScriptBuilding folder
+# Build user scripts as DLLs
 option(BUILD_USER_SCRIPTS "Build user scripts as DLLs" ON)
 if(BUILD_USER_SCRIPTS)
-    # Check if user scripts CMakeLists.txt exists in ScriptBuilding folder
     if(EXISTS "${CMAKE_SOURCE_DIR}/assets/scripts/ScriptBuilding/CMakeLists.txt")
         add_subdirectory(assets/scripts/ScriptBuilding)
-    else()
-        message(STATUS "User scripts CMakeLists.txt not found in ScriptBuilding folder.")
     endif()
 endif()

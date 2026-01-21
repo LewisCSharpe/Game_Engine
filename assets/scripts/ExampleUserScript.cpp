@@ -36,7 +36,7 @@ namespace ENGINE
 
         // Move forward along the Z axis
         glm::vec3 position = transform->GetPosition();
-        position.z -= m_speed * deltaTime;
+        position.z += m_speed * deltaTime;
         transform->SetPosition(position);
     }
 }
