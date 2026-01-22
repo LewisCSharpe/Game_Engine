@@ -106,7 +106,13 @@ namespace ENGINE
         // Shader queries
         bool HasShader(const std::string& name) const;
         std::vector<std::string> GetAllShaderNames() const;
-        int GetShaderCount() const { return m_shaders.size(); }
+        int GetShaderCount() const { return m_shaders.size() + m_postProcessingShaders.size(); }
+        
+        // Post-processing shader management
+        void RegisterPostProcessingShader(const std::string& name, std::shared_ptr<Shader> shader);
+        bool IsPostProcessingShader(const std::string& name) const;
+        std::vector<std::string> GetPostProcessingShaderNames() const;
+        std::vector<std::string> GetRegularShaderNames() const;
 
         // Font data management (caches font file data, not Font objects)
         // NOTE: Font data is shared across contexts - cached once, used everywhere
@@ -167,7 +173,8 @@ namespace ENGINE
         // Resource storage - SINGLE SOURCE OF TRUTH
         std::unordered_map<std::string, std::shared_ptr<Model>> m_models;
         std::unordered_map<std::string, std::shared_ptr<Texture>> m_textures;
-        std::unordered_map<std::string, std::shared_ptr<Shader>> m_shaders;
+        std::unordered_map<std::string, std::shared_ptr<Shader>> m_shaders;  // Regular shaders
+        std::unordered_map<std::string, std::shared_ptr<Shader>> m_postProcessingShaders;  // Post-processing shaders
         std::unordered_map<std::string, FontData> m_fontDataCache;  // Cached font file data
         std::unordered_map<std::string, std::shared_ptr<Font>> m_fonts;  // Font objects with textures (generated on-demand)
         std::unordered_map<size_t, std::shared_ptr<Texture>> m_colorTextures;

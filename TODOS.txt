@@ -88,11 +88,17 @@ TODOS:
 . new objects using full path definition for assets, should only be from the assets folder, only display the file directory from assets folder in editor, do not show full path 
 .fix opening scene file
 . scene transition from within runing game
+. scene option to revert to preevious saved version
 . adding new component to bottom of list in inspector view to make more sense
+
+. postprocessing system should be reworked so that the postprocessing ping pong textures should only be used if the bloom postprocessing shader is being used as to not uncessarily. same goes for other postprocessing only the rendertextures that are needed should be created
+. custom postprocessing shader support
+.default in core to load first scene in list not hardcoded to simpletestscene
+. remove anything kept for backward compatibility that is not being used, remove any unused legacy code
 
 EXTRAS :
 . model multiple image texture support
 . additional model file support such as fbx
 . angular / rotational physics
-
+. more fonts
 

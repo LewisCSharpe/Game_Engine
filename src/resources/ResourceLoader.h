@@ -27,6 +27,7 @@ namespace ENGINE
         void LoadModels(const std::string& modelsPath);
         void LoadTextures(const std::string& texturesPath);
         void LoadShaders(const std::string& shadersPath);
+        void LoadPostProcessingShaders(const std::string& postProcessingShadersPath);
         void LoadFonts(const std::string& fontsPath);
         void LoadScenes(const std::string& scenesPath);
         void LoadScripts(const std::string& scriptsPath);
@@ -47,7 +48,9 @@ namespace ENGINE
         // Helper methods
         std::vector<std::string> FindFiles(const std::filesystem::path& directory,
             const std::vector<std::string>& extensions);
-        bool TryLoadShaderPair(const std::string& vsPath);
+        std::vector<std::string> FindFilesNonRecursive(const std::filesystem::path& directory,
+            const std::vector<std::string>& extensions);
+        bool TryLoadShaderPair(const std::string& vsPath, bool isPostProcessing = false);
 
         // Stats only - not storing resources
         int m_modelCount = 0;

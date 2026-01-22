@@ -5,6 +5,8 @@
 #include "Shader.h"
 #include "Texture.h"
 #include <memory>
+#include <unordered_map>
+#include <string>
 #include <GL/glew.h>
 
 namespace ENGINE
@@ -45,14 +47,33 @@ namespace ENGINE
         void Cleanup();
 
         /**
-         * @brief Set bloom threshold (brightness threshold for bloom extraction)
+         * @brief Set post-processing shader by name
          */
-        void SetBloomThreshold(float threshold) { m_bloomThreshold = threshold; }
+        void SetPostProcessingShader(const std::string& shaderName);
 
         /**
-         * @brief Set gamma correction value
+         * @brief Get currently selected post-processing shader name
          */
-        void SetGamma(float gamma) { m_gamma = gamma; }
+        std::string GetPostProcessingShaderName() const { return m_selectedShaderName; }
+
+        /**
+         * @brief Set shader parameter
+         */
+        void SetParameter(const std::string& name, float value) { m_shaderParameters[name] = value; }
+
+        /**
+         * @brief Get shader parameter
+         */
+        float GetParameter(const std::string& name) const
+        {
+            auto it = m_shaderParameters.find(name);
+            return (it != m_shaderParameters.end()) ? it->second : 0.0f;
+        }
+
+        /**
+         * @brief Get all shader parameters
+         */
+        const std::unordered_map<std::string, float>& GetAllParameters() const { return m_shaderParameters; }
 
         /**
          * @brief Enable or disable post-processing
@@ -63,16 +84,6 @@ namespace ENGINE
          * @brief Check if post-processing is enabled
          */
         bool IsEnabled() const { return m_enabled; }
-
-        /**
-         * @brief Set bloom effect intensity (0.0 = no bloom, 1.0 = full bloom)
-         */
-        void SetBloomIntensity(float intensity) { m_bloomIntensity = intensity; }
-
-        /**
-         * @brief Get bloom intensity
-         */
-        float GetBloomIntensity() const { return m_bloomIntensity; }
 
         /**
          * @brief Check if post-processing system is initialized
@@ -108,15 +119,15 @@ namespace ENGINE
         std::shared_ptr<RenderTexture> m_bloomPingPongTextures[2];
 
         // Shaders
-        std::shared_ptr<Shader> m_postProcessingShader;  // PostProcessing shader
-        std::shared_ptr<Shader> m_bloomShader;           // Bloom combine shader
-        std::shared_ptr<Shader> m_blurShader;            // Blur shader
+        std::shared_ptr<Shader> m_selectedShader;        // Currently selected post-processing shader
+        std::shared_ptr<Shader> m_blurShader;           // Blur shader (used for bloom effects)
+        std::string m_selectedShaderName;                 // Name of selected shader
+
+        // Shader parameters
+        std::unordered_map<std::string, float> m_shaderParameters;
 
         int m_width;
         int m_height;
-        float m_bloomThreshold;
-        float m_gamma;
-        float m_bloomIntensity;
         bool m_enabled;
         bool m_initialized;
     };

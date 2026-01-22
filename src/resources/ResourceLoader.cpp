@@ -48,6 +48,8 @@ namespace ENGINE
         LoadModels(modelsPath);
         LoadTextures(texturesPath);
         LoadShaders(shadersPath);
+        std::string postProcessingShadersPath = (baseFsPath / "shaders" / "postprocessing").string();
+        LoadPostProcessingShaders(postProcessingShadersPath);
         LoadFonts(fontsPath);
         LoadScenes(scenesPath);
         LoadScripts(scriptsPath);
@@ -72,6 +74,42 @@ namespace ENGINE
         }
 
         for (const auto& entry : fs::recursive_directory_iterator(directory))
+        {
+            if (fs::is_regular_file(entry))
+            {
+                // Get the path
+                std::string filePath = entry.path().string();
+
+                std::string extension = fs::path(filePath).extension().string();
+
+                // Convert to lowercase for case-insensitive comparison
+                std::transform(extension.begin(), extension.end(), extension.begin(),
+                    [](unsigned char c) { return std::tolower(c); });
+
+                // Check if extension matches
+                if (std::find(extensions.begin(), extensions.end(), extension) != extensions.end())
+                {
+                    files.push_back(filePath);
+                }
+            }
+        }
+
+        return files;
+    }
+
+    std::vector<std::string> ResourceLoader::FindFilesNonRecursive(const fs::path& directory,
+        const std::vector<std::string>& extensions)
+    {
+        std::vector<std::string> files;
+
+        if (!fs::exists(directory) || !fs::is_directory(directory))
+        {
+            std::cerr << "Directory not found: " << directory << std::endl;
+            return files;
+        }
+
+        // Non-recursive: only iterate direct children
+        for (const auto& entry : fs::directory_iterator(directory))
         {
             if (fs::is_regular_file(entry))
             {
@@ -151,7 +189,7 @@ namespace ENGINE
         }
     }
 
-    bool ResourceLoader::TryLoadShaderPair(const std::string& vsPath)
+    bool ResourceLoader::TryLoadShaderPair(const std::string& vsPath, bool isPostProcessing)
     {
         fs::path vsFilePath(vsPath);
         std::string vsStem = vsFilePath.stem().string();
@@ -179,7 +217,14 @@ namespace ENGINE
                 {
                     auto& resourceManager = ResourceManager::GetInstance();
                     auto shader = std::make_shared<Shader>(vsPath, fsCandidate);
-                    resourceManager.RegisterShader(vsStem, shader);
+                    if (isPostProcessing)
+                    {
+                        resourceManager.RegisterPostProcessingShader(vsStem, shader);
+                    }
+                    else
+                    {
+                        resourceManager.RegisterShader(vsStem, shader);
+                    }
                     return true;
                 }
                 catch (const std::exception& e)
@@ -196,15 +241,15 @@ namespace ENGINE
 
     void ResourceLoader::LoadShaders(const std::string& shadersPath)
     {
-        std::cout << "\nDiscovering shaders in: " << shadersPath << std::endl;
+        std::cout << "\nDiscovering regular shaders in: " << shadersPath << std::endl;
 
-        // Find all vertex shaders
+        // Find all vertex shaders (non-recursive to exclude postprocessing subdirectory)
         std::vector<std::string> vsExtensions = { ".vs", ".vert" };
-        auto vsFiles = FindFiles(shadersPath, vsExtensions);
+        auto vsFiles = FindFilesNonRecursive(shadersPath, vsExtensions);
 
         for (const auto& vsFile : vsFiles)
         {
-            if (TryLoadShaderPair(vsFile))
+            if (TryLoadShaderPair(vsFile, false))
             {
                 m_shaderCount++;
                 std::cout << "  " << fs::path(vsFile).stem().string() << std::endl;
@@ -213,7 +258,7 @@ namespace ENGINE
 
         // Also look for fragment shaders without matching vertex shaders
         std::vector<std::string> fsExtensions = { ".fs", ".frag" };
-        auto fsFiles = FindFiles(shadersPath, fsExtensions);
+        auto fsFiles = FindFilesNonRecursive(shadersPath, fsExtensions);
 
         for (const auto& fsFile : fsFiles)
         {
@@ -229,7 +274,7 @@ namespace ENGINE
 
             // Check if we already loaded this shader
             auto& resourceManager = ResourceManager::GetInstance();
-            if (!resourceManager.GetShader(fsStem))
+            if (!resourceManager.GetShader(fsStem) && !resourceManager.IsPostProcessingShader(fsStem))
             {
                 // Try to find matching vertex shader
                 fs::path parentPath = fsFilePath.parent_path();
@@ -243,7 +288,71 @@ namespace ENGINE
                     vsCandidate = (parentPath / (fsStem + ".vert")).string();
                 }
 
-                if (fs::exists(vsCandidate) && TryLoadShaderPair(vsCandidate))
+                if (fs::exists(vsCandidate) && TryLoadShaderPair(vsCandidate, false))
+                {
+                    m_shaderCount++;
+                    std::cout << "  " << fsStem << " (from fragment shader)" << std::endl;
+                }
+            }
+        }
+    }
+
+    void ResourceLoader::LoadPostProcessingShaders(const std::string& postProcessingShadersPath)
+    {
+        std::cout << "\nDiscovering post-processing shaders in: " << postProcessingShadersPath << std::endl;
+
+        if (!fs::exists(postProcessingShadersPath) || !fs::is_directory(postProcessingShadersPath))
+        {
+            std::cout << "  Post-processing shaders directory not found: " << postProcessingShadersPath << std::endl;
+            return;
+        }
+
+        // Find all vertex shaders (recursive in case there are subdirectories)
+        std::vector<std::string> vsExtensions = { ".vs", ".vert" };
+        auto vsFiles = FindFiles(postProcessingShadersPath, vsExtensions);
+
+        for (const auto& vsFile : vsFiles)
+        {
+            if (TryLoadShaderPair(vsFile, true))
+            {
+                m_shaderCount++;
+                std::cout << "  " << fs::path(vsFile).stem().string() << std::endl;
+            }
+        }
+
+        // Also look for fragment shaders without matching vertex shaders
+        std::vector<std::string> fsExtensions = { ".fs", ".frag" };
+        auto fsFiles = FindFiles(postProcessingShadersPath, fsExtensions);
+
+        for (const auto& fsFile : fsFiles)
+        {
+            fs::path fsFilePath(fsFile);
+            std::string fsStem = fsFilePath.stem().string();
+
+            // Remove -FS suffix if present
+            size_t fsSuffixPos = fsStem.find("-FS");
+            if (fsSuffixPos != std::string::npos)
+            {
+                fsStem = fsStem.substr(0, fsSuffixPos);
+            }
+
+            // Check if we already loaded this shader
+            auto& resourceManager = ResourceManager::GetInstance();
+            if (!resourceManager.IsPostProcessingShader(fsStem))
+            {
+                // Try to find matching vertex shader
+                fs::path parentPath = fsFilePath.parent_path();
+                std::string vsCandidate = (parentPath / (fsStem + "-VS.vs")).string();
+                if (!fs::exists(vsCandidate))
+                {
+                    vsCandidate = (parentPath / (fsStem + ".vs")).string();
+                }
+                if (!fs::exists(vsCandidate))
+                {
+                    vsCandidate = (parentPath / (fsStem + ".vert")).string();
+                }
+
+                if (fs::exists(vsCandidate) && TryLoadShaderPair(vsCandidate, true))
                 {
                     m_shaderCount++;
                     std::cout << "  " << fsStem << " (from fragment shader)" << std::endl;

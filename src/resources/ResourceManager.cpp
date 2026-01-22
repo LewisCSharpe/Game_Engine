@@ -246,10 +246,18 @@ namespace ENGINE
 
     std::shared_ptr<Shader> ResourceManager::GetShader(const std::string& name)
     {
+        // Check regular shaders first
         auto it = m_shaders.find(name);
         if (it != m_shaders.end())
         {
             return it->second;
+        }
+
+        // Check post-processing shaders
+        auto postIt = m_postProcessingShaders.find(name);
+        if (postIt != m_postProcessingShaders.end())
+        {
+            return postIt->second;
         }
 
         std::cerr << "ResourceManager: Shader not found: " << name << std::endl;
@@ -278,14 +286,49 @@ namespace ENGINE
         std::cout << "ResourceManager: Registered shader: " << name << std::endl;
     }
 
+    void ResourceManager::RegisterPostProcessingShader(const std::string& name, std::shared_ptr<Shader> shader)
+    {
+        m_postProcessingShaders[name] = shader;
+        std::cout << "ResourceManager: Registered post-processing shader: " << name << std::endl;
+    }
+
+    bool ResourceManager::IsPostProcessingShader(const std::string& name) const
+    {
+        return m_postProcessingShaders.find(name) != m_postProcessingShaders.end();
+    }
+
+    std::vector<std::string> ResourceManager::GetPostProcessingShaderNames() const
+    {
+        std::vector<std::string> names;
+        for (const auto& pair : m_postProcessingShaders)
+        {
+            names.push_back(pair.first);
+        }
+        std::sort(names.begin(), names.end());
+        return names;
+    }
+
+    std::vector<std::string> ResourceManager::GetRegularShaderNames() const
+    {
+        std::vector<std::string> names;
+        for (const auto& pair : m_shaders)
+        {
+            names.push_back(pair.first);
+        }
+        std::sort(names.begin(), names.end());
+        return names;
+    }
+
     void ResourceManager::UnloadShader(const std::string& name)
     {
         m_shaders.erase(name);
+        m_postProcessingShaders.erase(name);
     }
 
     void ResourceManager::ClearShaders()
     {
         m_shaders.clear();
+        m_postProcessingShaders.clear();
     }
 
     std::string ResourceManager::GenerateFontKey(const std::string& path, unsigned int fontSize) const
@@ -453,11 +496,16 @@ namespace ENGINE
             }
         }
 
-        std::cout << "\nShaders (" << m_shaders.size() << "):" << std::endl;
-        auto shaderNames = GetAllShaderNames();
-        for (const auto& name : shaderNames)
+        std::cout << "\nShaders (" << m_shaders.size() << " regular, " << m_postProcessingShaders.size() << " post-processing):" << std::endl;
+        auto regularShaderNames = GetRegularShaderNames();
+        for (const auto& name : regularShaderNames)
         {
-            std::cout << "  " << name << std::endl;
+            std::cout << "  " << name << " (regular)" << std::endl;
+        }
+        auto postProcessingShaderNames = GetPostProcessingShaderNames();
+        for (const auto& name : postProcessingShaderNames)
+        {
+            std::cout << "  " << name << " (post-processing)" << std::endl;
         }
 
         std::cout << "\nFont Data (" << m_fontDataCache.size() << " cached):" << std::endl;

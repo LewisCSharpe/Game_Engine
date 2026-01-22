@@ -867,15 +867,8 @@ namespace ENGINE
                 ImGui::EndMenu();
             }
 
-            // Rendering menu - post-processing preview
-            if (ImGui::BeginMenu("Rendering"))
-            {
-                if (ImGui::MenuItem("View PostProcessing", nullptr, &m_viewPostProcessing))
-                {
-                    // Toggle handled by ImGui::MenuItem with bool pointer
-                }
-                ImGui::EndMenu();
-            }
+            // Post Processing menu
+            RenderPostProcessingMenu();
 
             // Direct button in menu bar (right-aligned)
             ImGui::SameLine(ImGui::GetWindowWidth() - 100);  // Position near right edge
@@ -896,6 +889,200 @@ namespace ENGINE
 
             ImGui::EndMenuBar();
         }
+        
+        // Render post-processing parameters window if open
+        if (m_showPostProcessingParameters)
+        {
+            RenderPostProcessingParametersWindow();
+        }
+    }
+
+    void EditorSystem::RenderPostProcessingMenu()
+    {
+        auto core = m_core.lock();
+        if (!core)
+        {
+            return;
+        }
+
+        auto postProcessingSystem = core->GetPostProcessingSystem();
+        if (!postProcessingSystem)
+        {
+            return;
+        }
+
+        if (ImGui::BeginMenu("Post Processing"))
+        {
+            // Get current state
+            bool enabled = postProcessingSystem->IsEnabled();
+            std::string selectedShader = postProcessingSystem->GetPostProcessingShaderName();
+            bool hasShader = !selectedShader.empty();
+
+            // Enable Postprocessing toggle
+            bool enableButtonDisabled = !hasShader;
+            if (enableButtonDisabled)
+            {
+                ImGui::BeginDisabled();
+            }
+            if (ImGui::MenuItem("Enable Postprocessing", nullptr, &enabled))
+            {
+                postProcessingSystem->SetEnabled(enabled);
+                MarkSceneDirty();
+            }
+            if (enableButtonDisabled)
+            {
+                ImGui::EndDisabled();
+            }
+
+            ImGui::Separator();
+
+            // Select postprocessing shader dropdown
+            if (ImGui::BeginMenu("Select postprocessing shader"))
+            {
+                auto& resourceManager = ResourceManager::GetInstance();
+                auto postProcessingShaders = resourceManager.GetPostProcessingShaderNames();
+
+                if (ImGui::Selectable("None", selectedShader.empty()))
+                {
+                    postProcessingSystem->SetPostProcessingShader("");
+                    MarkSceneDirty();
+                }
+
+                for (const auto& shaderName : postProcessingShaders)
+                {
+                    bool isSelected = (shaderName == selectedShader);
+                    if (ImGui::Selectable(shaderName.c_str(), isSelected))
+                    {
+                        postProcessingSystem->SetPostProcessingShader(shaderName);
+                        MarkSceneDirty();
+                    }
+                    if (isSelected)
+                    {
+                        ImGui::SetItemDefaultFocus();
+                    }
+                }
+                ImGui::EndMenu();
+            }
+
+            ImGui::Separator();
+
+            // Edit Parameters
+            if (ImGui::MenuItem("Edit Parameters"))
+            {
+                m_showPostProcessingParameters = true;
+            }
+
+            ImGui::Separator();
+
+            // View postprocessing
+            if (ImGui::MenuItem("View postprocessing", nullptr, &m_viewPostProcessing))
+            {
+                // Toggle handled by ImGui::MenuItem with bool pointer
+            }
+
+            ImGui::EndMenu();
+        }
+    }
+
+    void EditorSystem::RenderPostProcessingParametersWindow()
+    {
+        auto core = m_core.lock();
+        if (!core)
+        {
+            return;
+        }
+
+        auto postProcessingSystem = core->GetPostProcessingSystem();
+        if (!postProcessingSystem)
+        {
+            return;
+        }
+
+        std::string selectedShader = postProcessingSystem->GetPostProcessingShaderName();
+        if (selectedShader.empty())
+        {
+            m_showPostProcessingParameters = false;
+            return;
+        }
+
+        ImGui::Begin("Post Processing Parameters", &m_showPostProcessingParameters);
+
+        ImGui::Text("Shader: %s", selectedShader.c_str());
+        ImGui::Separator();
+
+        // Get all parameters
+        const auto& parameters = postProcessingSystem->GetAllParameters();
+
+        // For Bloom shader, show specific parameters
+        if (selectedShader == "Bloom")
+        {
+            float blurPasses = postProcessingSystem->GetParameter("blurPasses");
+            float blurDistance = postProcessingSystem->GetParameter("blurDistance");
+            float gamma = postProcessingSystem->GetParameter("gamma");
+
+            int blurPassesInt = static_cast<int>(blurPasses);
+            if (ImGui::SliderInt("Blur Passes", &blurPassesInt, 1, 50))
+            {
+                postProcessingSystem->SetParameter("blurPasses", static_cast<float>(blurPassesInt));
+                MarkSceneDirty();
+            }
+            ImGui::TextDisabled("Number of blur iterations (more passes = smoother blur)");
+
+            ImGui::Spacing();
+
+            if (ImGui::SliderFloat("Blur Distance", &blurDistance, 0.1f, 10.0f))
+            {
+                postProcessingSystem->SetParameter("blurDistance", blurDistance);
+                MarkSceneDirty();
+            }
+            ImGui::TextDisabled("Controls the blur spread distance (higher = more blur)");
+
+            ImGui::Spacing();
+
+            if (ImGui::SliderFloat("Gamma", &gamma, 0.1f, 3.0f))
+            {
+                postProcessingSystem->SetParameter("gamma", gamma);
+                MarkSceneDirty();
+            }
+        }
+        // For Blur shader, show blur-specific parameters
+        else if (selectedShader == "Blur")
+        {
+            float blurPasses = postProcessingSystem->GetParameter("blurPasses");
+            float blurDistance = postProcessingSystem->GetParameter("blurDistance");
+
+            int blurPassesInt = static_cast<int>(blurPasses);
+            if (ImGui::SliderInt("Blur Passes", &blurPassesInt, 1, 50))
+            {
+                postProcessingSystem->SetParameter("blurPasses", static_cast<float>(blurPassesInt));
+                MarkSceneDirty();
+            }
+            ImGui::TextDisabled("Number of blur iterations (more passes = smoother blur)");
+
+            ImGui::Spacing();
+
+            if (ImGui::SliderFloat("Blur Distance", &blurDistance, 0.1f, 10.0f))
+            {
+                postProcessingSystem->SetParameter("blurDistance", blurDistance);
+                MarkSceneDirty();
+            }
+            ImGui::TextDisabled("Controls the blur spread distance (higher = more blur)");
+        }
+        else
+        {
+            // For other shaders, show all parameters generically
+            for (auto& param : const_cast<std::unordered_map<std::string, float>&>(parameters))
+            {
+                float value = param.second;
+                if (ImGui::SliderFloat(param.first.c_str(), &value, 0.0f, 10.0f))
+                {
+                    postProcessingSystem->SetParameter(param.first, value);
+                    MarkSceneDirty();
+                }
+            }
+        }
+
+        ImGui::End();
     }
 
     void EditorSystem::RenderHierarchy()

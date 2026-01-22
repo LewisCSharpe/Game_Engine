@@ -107,6 +107,31 @@ namespace ENGINE
 
     void RenderComponent::SetShaderName(std::string shaderName)
     {
+        if (!shaderName.empty())
+        {
+            auto& resourceManager = ResourceManager::GetInstance();
+            if (resourceManager.IsPostProcessingShader(shaderName))
+            {
+                std::cerr << "RenderComponent: Cannot use post-processing shader '" << shaderName 
+                          << "' in RenderComponent. Post-processing shaders can only be used in PostProcessingSystem." << std::endl;
+                return;
+            }
+        }
         m_shaderName = shaderName;
+        
+        // Resolve shader object from name
+        if (!shaderName.empty())
+        {
+            auto& resourceManager = ResourceManager::GetInstance();
+            m_shader = resourceManager.GetShader(shaderName);
+            if (!m_shader)
+            {
+                std::cerr << "RenderComponent: Shader '" << shaderName << "' not found!" << std::endl;
+            }
+        }
+        else
+        {
+            m_shader.reset();
+        }
     }
 }

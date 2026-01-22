@@ -16,6 +16,7 @@
 #include "UITextComponent.h"
 #include "ResourceManager.h"
 #include "WindowSystem.h"
+#include "PostProcessingSystem.h"
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -78,7 +79,47 @@ namespace ENGINE
             file << WriteUIObject(uiObject);
         }
 
-        file << "\n  ]\n";
+        file << "\n  ],\n";
+        
+        // Write post-processing settings
+        file << "  \"postProcessing\": {\n";
+        auto core = scene->GetWeakCore().lock();
+        if (core)
+        {
+            auto postProcessingSystem = core->GetPostProcessingSystem();
+            if (postProcessingSystem)
+            {
+                file << "    \"enabled\": " << (postProcessingSystem->IsEnabled() ? "true" : "false") << ",\n";
+                std::string shaderName = postProcessingSystem->GetPostProcessingShaderName();
+                file << "    \"shader\": \"" << EscapeString(shaderName) << "\",\n";
+                file << "    \"parameters\": {\n";
+                
+                const auto& parameters = postProcessingSystem->GetAllParameters();
+                bool firstParam = true;
+                for (const auto& param : parameters)
+                {
+                    if (!firstParam)
+                        file << ",\n";
+                    firstParam = false;
+                    file << "      \"" << EscapeString(param.first) << "\": " << param.second;
+                }
+                file << "\n    }\n";
+            }
+            else
+            {
+                file << "    \"enabled\": false,\n";
+                file << "    \"shader\": \"\",\n";
+                file << "    \"parameters\": {}\n";
+            }
+        }
+        else
+        {
+            file << "    \"enabled\": false,\n";
+            file << "    \"shader\": \"\",\n";
+            file << "    \"parameters\": {}\n";
+        }
+        file << "  }\n";
+        
         file << "}\n";
 
         file.close();
@@ -492,6 +533,100 @@ namespace ENGINE
                     {
                         break;
                     }
+                }
+            }
+        }
+
+        // Parse post-processing settings
+        size_t postProcessingStart = json.find("\"postProcessing\":");
+        if (postProcessingStart != std::string::npos)
+        {
+            auto corePtr = core.lock();
+            if (corePtr)
+            {
+                auto postProcessingSystem = corePtr->GetPostProcessingSystem();
+                if (postProcessingSystem)
+                {
+                    // Extract enabled state
+                    bool enabled = ExtractBoolValue(json.substr(postProcessingStart), "enabled", false);
+                    
+                    // Extract shader name
+                    std::string shaderName = ExtractStringValue(json.substr(postProcessingStart), "shader");
+                    
+                    // Extract parameters
+                    size_t parametersStart = json.find("\"parameters\":", postProcessingStart);
+                    if (parametersStart != std::string::npos)
+                    {
+                        size_t paramsObjStart = json.find('{', parametersStart);
+                        if (paramsObjStart != std::string::npos)
+                        {
+                            int paramsDepth = 0;
+                            size_t paramStart = paramsObjStart + 1;
+                            for (size_t i = paramsObjStart + 1; i < json.length(); i++)
+                            {
+                                if (json[i] == '{')
+                                {
+                                    paramsDepth++;
+                                }
+                                else if (json[i] == '}')
+                                {
+                                    if (paramsDepth == 0)
+                                    {
+                                        // End of parameters object
+                                        break;
+                                    }
+                                    paramsDepth--;
+                                }
+                                else if (json[i] == '"' && paramsDepth == 0)
+                                {
+                                    // Find parameter name
+                                    size_t nameStart = i + 1;
+                                    size_t nameEnd = json.find('"', nameStart);
+                                    if (nameEnd != std::string::npos)
+                                    {
+                                        std::string paramName = json.substr(nameStart, nameEnd - nameStart);
+                                        
+                                        // Find parameter value
+                                        size_t colonPos = json.find(':', nameEnd);
+                                        if (colonPos != std::string::npos)
+                                        {
+                                            size_t valueStart = colonPos + 1;
+                                            // Skip whitespace
+                                            while (valueStart < json.length() && (json[valueStart] == ' ' || json[valueStart] == '\t'))
+                                                valueStart++;
+                                            
+                                            // Find end of value (comma or closing brace)
+                                            size_t valueEnd = valueStart;
+                                            while (valueEnd < json.length() && json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
+                                                valueEnd++;
+                                            
+                                            std::string valueStr = json.substr(valueStart, valueEnd - valueStart);
+                                            // Trim whitespace
+                                            while (!valueStr.empty() && (valueStr.back() == ' ' || valueStr.back() == '\t'))
+                                                valueStr.pop_back();
+                                            
+                                            try
+                                            {
+                                                float value = std::stof(valueStr);
+                                                postProcessingSystem->SetParameter(paramName, value);
+                                            }
+                                            catch (...)
+                                            {
+                                                std::cerr << "SceneSerializer: Failed to parse parameter value: " << paramName << " = " << valueStr << std::endl;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Set shader and enabled state (shader must be set first to auto-enable)
+                    if (!shaderName.empty())
+                    {
+                        postProcessingSystem->SetPostProcessingShader(shaderName);
+                    }
+                    postProcessingSystem->SetEnabled(enabled);
                 }
             }
         }

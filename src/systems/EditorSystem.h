@@ -77,6 +77,8 @@ namespace ENGINE
 
     private:
         void RenderMenuBar();
+        void RenderPostProcessingMenu();
+        void RenderPostProcessingParametersWindow();
         void RenderHierarchy();
         void RenderSceneView();
         void RenderInspector();
@@ -144,6 +146,9 @@ namespace ENGINE
         // Post-processing preview
         bool m_viewPostProcessing = false;  // Whether to show post-processing in editor view
         std::shared_ptr<RenderTexture> m_postProcessedTexture;  // Render texture for post-processed scene
+        
+        // Post-processing UI state
+        bool m_showPostProcessingParameters = false;  // Whether to show parameter editing window
         
         // UIObjects rendering
         std::shared_ptr<RenderTexture> m_uiRenderTexture;  // Render texture for UIObjects in editor view
