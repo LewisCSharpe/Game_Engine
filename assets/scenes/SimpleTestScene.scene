@@ -9,10 +9,17 @@
           "rotation": [0, 0, 0],
           "scale": [1, 1, 1]
         },
+        "RenderComponent": {
+          "model": "models/engineObjects/cameraArrow.obj",
+          "texture": "",
+          "shader": "default",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1]
+        },
         "CameraComponent": {
-          "fov": 50.0,
+          "fov": 50,
           "near": 0.1,
-          "far": 100.0
+          "far": 100
         }
       }
     },
@@ -27,17 +34,20 @@
         "RenderComponent": {
           "model": "models/cube/CubePrimitive.obj",
           "texture": "",
-          "shader": "Lava"
-        },
-        "ShaderUniformComponent": {
-          "shaderName": "Lava"
+          "shader": "Lava",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1]
         },
         "ScriptComponent": {
           "scriptType": "RotateScript"
         },
+        "ShaderUniformComponent": {
+          "shaderName": "Lava"
+        },
         "BoxColliderComponent": {
           "centerOffset": [0, 0, 0],
-          "halfExtents": [0.5, 0.5, 0.5]
+          "halfExtents": [0.5, 0.5, 0.5],
+          "isTrigger": false
         }
       }
     },
@@ -52,15 +62,21 @@
         "RenderComponent": {
           "model": "models/cube/CubePrimitive.obj",
           "texture": "",
-          "shader": ""
+          "shader": "",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1]
         },
         "BoxColliderComponent": {
           "centerOffset": [0, 0, 0],
-          "halfExtents": [0.5, 0.5, 0.5]
+          "halfExtents": [0.5, 0.5, 0.5],
+          "isTrigger": false
         },
         "RigidbodyComponent": {
-          "mass": 1.0,
-          "useGravity": true
+          "mass": 1,
+          "useGravity": true,
+          "initialVelocity": [0, 0, 0],
+          "restitution": 0.3,
+          "friction": 0.2
         }
       }
     },
@@ -75,7 +91,9 @@
         "RenderComponent": {
           "model": "models/curuthers/curuthers.obj",
           "texture": "textures/curuthers/Whiskers_diffuse.png",
-          "shader": ""
+          "shader": "",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1]
         },
         "ScriptComponent": {
           "scriptType": "RotateScript"
@@ -93,25 +111,9 @@
         "RenderComponent": {
           "model": "models/moai/moai.obj",
           "texture": "textures/moaiMat.png",
-          "shader": ""
-        },
-        "ScriptComponent": {
-          "scriptType": "RotateScript"
-        }
-      }
-    },
-    {
-      "name": "Tree",
-      "components": {
-        "TransformComponent": {
-          "position": [ -8, 0, 0 ],
-          "rotation": [ 0, 0, 0 ],
-          "scale": [ 0.5, 0.5, 0.5 ]
-        },
-        "RenderComponent": {
-          "model": "models/trees/simpleTree.obj",
-          "texture": "textures/trees/simpleTreeMat.png",
-          "shader": ""
+          "shader": "",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1]
         },
         "ScriptComponent": {
           "scriptType": "RotateScript"
@@ -158,5 +160,14 @@
         }
       }
     }
-  ]
+  ],
+  "postProcessing": {
+    "enabled": false,
+    "shader": "",
+    "parameters": {
+      "blurPasses": 10,
+      "blurDistance": 2.5,
+      "gamma": 1
+    }
+  }
 }

@@ -59,7 +59,7 @@ namespace ENGINE
 
         // Helper methods for JSON parsing
         static bool ParseScene(const std::string& json, ScenePtr scene, CoreWeakPtr core);
-        static bool ParseGameObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core);
+        static GameObjectPtr ParseGameObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core, std::string& outParentName);
         static bool ParseUIObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core);
         static void ParseTransformComponent(const std::string& componentJson, GameObjectPtr gameObject, bool willHaveRigidbody);
         static void ParseComponent(const std::string& componentType, const std::string& componentJson, GameObjectPtr gameObject);

@@ -28,9 +28,15 @@ namespace ENGINE
         glm::vec3 GetRotation() const { return m_rotation; }
         glm::vec3 GetScale() const { return m_scale; }
         glm::mat4 GetModelMatrix() const;
+        glm::mat4 GetLocalModelMatrix() const;  // Local transform matrix
         
         // Get rotation matrix (rotation only, no translation or scale)
         glm::mat4 GetRotationMatrix() const;
+        
+        // World space getters (for compatibility, returns local values when no parent)
+        glm::vec3 GetWorldPosition() const;
+        glm::vec3 GetWorldRotation() const;
+        glm::vec3 GetWorldScale() const;
         
         // Get direction vectors from rotation (useful for cameras)
         glm::vec3 GetForward() const;  // Forward direction (negative Z in local space)
@@ -47,6 +53,11 @@ namespace ENGINE
         void SetRotation(const glm::vec3& rotation) { m_rotation = rotation; }
         void SetScale(const glm::vec3& scale);
         void SetScale(float scale);
+        
+        // World space setters (for compatibility, sets local values when no parent)
+        void SetWorldPosition(const glm::vec3& worldPosition);
+        void SetWorldRotation(const glm::vec3& worldRotation);
+        void SetWorldScale(const glm::vec3& worldScale);
 
         // Rotation setters (Euler angles in degrees)
         void SetPitch(float pitch) { m_rotation.x = pitch; }
@@ -74,6 +85,9 @@ namespace ENGINE
         void RotateRoll(float roll) { m_rotation.z += roll; }
 
     private:
+        // Helper to get hierarchy parent's transform component
+        std::shared_ptr<TransformComponent> GetHierarchyParentTransform() const;
+
         glm::vec3 m_position = glm::vec3(0.0f);
         glm::vec3 m_rotation = glm::vec3(0.0f);
         glm::vec3 m_scale = glm::vec3(1.0f);

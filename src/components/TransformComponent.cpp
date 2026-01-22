@@ -1,7 +1,21 @@
 #include "TransformComponent.h"
+#include "GameObject.h"
 
 namespace ENGINE
 {
+    std::shared_ptr<TransformComponent> TransformComponent::GetHierarchyParentTransform() const
+    {
+        auto ownerEntity = GetParent().lock();
+        if (!ownerEntity) return nullptr;
+
+        auto ownerGameObject = std::dynamic_pointer_cast<GameObject>(ownerEntity);
+        if (!ownerGameObject) return nullptr;
+
+        auto hierarchyParent = ownerGameObject->GetParent();
+        if (!hierarchyParent) return nullptr;
+
+        return hierarchyParent->GetComponent<TransformComponent>();
+    }
     TransformComponent::TransformComponent() = default;
 
     TransformComponent::TransformComponent(const glm::vec3& position)
@@ -16,69 +30,136 @@ namespace ENGINE
 
     glm::mat4 TransformComponent::GetRotationMatrix() const
     {
-        // Build rotation matrix only (no translation or scale)
-        // For local space rotation, apply rotations in order: Yaw (Y), Pitch (X), Roll (Z)
-        // When applying rotations sequentially with glm::rotate, each rotation is applied
-        // in the coordinate space already transformed by previous rotations, giving local space behavior
+        // Apply rotations in order: Yaw (Y), Pitch (X), Roll (Z) for local space behavior
         glm::mat4 rotation = glm::mat4(1.0f);
-        
-        // Apply rotations in order for proper local space rotation
-        // Yaw first (around Y axis - initially world Y, becomes local Y)
-        rotation = glm::rotate(rotation, glm::radians(m_rotation.y), glm::vec3(0, 1, 0));  // Yaw around Y
-        // Pitch second (around X axis - now the rotated X from yaw, so local X)
-        rotation = glm::rotate(rotation, glm::radians(m_rotation.x), glm::vec3(1, 0, 0));  // Pitch around local X
-        // Roll third (around Z axis - now the rotated Z from yaw and pitch, so local Z)
-        rotation = glm::rotate(rotation, glm::radians(m_rotation.z), glm::vec3(0, 0, 1));  // Roll around local Z
-        
+        rotation = glm::rotate(rotation, glm::radians(m_rotation.y), glm::vec3(0, 1, 0));  // Yaw
+        rotation = glm::rotate(rotation, glm::radians(m_rotation.x), glm::vec3(1, 0, 0));  // Pitch
+        rotation = glm::rotate(rotation, glm::radians(m_rotation.z), glm::vec3(0, 0, 1));  // Roll
         return rotation;
+    }
+
+    glm::mat4 TransformComponent::GetLocalModelMatrix() const
+    {
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, m_position);
+        model = model * GetRotationMatrix();
+        model = glm::scale(model, m_scale);
+        return model;
     }
 
     glm::mat4 TransformComponent::GetModelMatrix() const
     {
-        // Build model matrix with local space rotation
-        glm::mat4 model = glm::mat4(1.0f);
+        glm::mat4 localMatrix = GetLocalModelMatrix();
         
-        // Apply translation
-        model = glm::translate(model, m_position);
+        if (auto parentTransform = GetHierarchyParentTransform())
+        {
+            return parentTransform->GetModelMatrix() * localMatrix;
+        }
         
-        // Apply rotation matrix
-        model = model * GetRotationMatrix();
+        return localMatrix;  // No parent, local is world
+    }
+
+    glm::vec3 TransformComponent::GetWorldPosition() const
+    {
+        glm::mat4 worldMatrix = GetModelMatrix();
+        return glm::vec3(worldMatrix[3]);  // Extract translation from matrix
+    }
+
+    glm::vec3 TransformComponent::GetWorldRotation() const
+    {
+        // Extract rotation from world matrix by removing scale
+        glm::mat4 worldMatrix = GetModelMatrix();
+        glm::vec3 col0 = glm::vec3(worldMatrix[0]);
+        glm::vec3 col1 = glm::vec3(worldMatrix[1]);
+        glm::vec3 col2 = glm::vec3(worldMatrix[2]);
         
-        // Apply scale
-        model = glm::scale(model, m_scale);
+        // Normalize columns to remove scale
+        glm::vec3 scale = glm::vec3(glm::length(col0), glm::length(col1), glm::length(col2));
+        if (scale.x > 0.0001f) col0 /= scale.x;
+        if (scale.y > 0.0001f) col1 /= scale.y;
+        if (scale.z > 0.0001f) col2 /= scale.z;
         
-        return model;
+        // Convert rotation matrix to Euler angles
+        glm::mat3 rotMat = glm::mat3(col0, col1, col2);
+        float sy = sqrt(rotMat[0][0] * rotMat[0][0] + rotMat[1][0] * rotMat[1][0]);
+        bool singular = sy < 1e-6;
+        
+        float x = singular ? atan2(-rotMat[1][2], rotMat[1][1]) : atan2(rotMat[2][1], rotMat[2][2]);
+        float y = atan2(-rotMat[2][0], sy);
+        float z = singular ? 0.0f : atan2(rotMat[1][0], rotMat[0][0]);
+        
+        return glm::degrees(glm::vec3(x, y, z));
+    }
+
+    glm::vec3 TransformComponent::GetWorldScale() const
+    {
+        glm::mat4 worldMatrix = GetModelMatrix();
+        return glm::vec3(
+            glm::length(glm::vec3(worldMatrix[0])),
+            glm::length(glm::vec3(worldMatrix[1])),
+            glm::length(glm::vec3(worldMatrix[2]))
+        );
+    }
+
+    void TransformComponent::SetWorldPosition(const glm::vec3& worldPosition)
+    {
+        if (auto parentTransform = GetHierarchyParentTransform())
+        {
+            glm::mat4 parentInverse = glm::inverse(parentTransform->GetModelMatrix());
+            m_position = glm::vec3(parentInverse * glm::vec4(worldPosition, 1.0f));
+        }
+        else
+        {
+            m_position = worldPosition;
+        }
+    }
+
+    void TransformComponent::SetWorldRotation(const glm::vec3& worldRotation)
+    {
+        if (auto parentTransform = GetHierarchyParentTransform())
+        {
+            m_rotation = worldRotation - parentTransform->GetWorldRotation();
+        }
+        else
+        {
+            m_rotation = worldRotation;
+        }
+    }
+
+    void TransformComponent::SetWorldScale(const glm::vec3& worldScale)
+    {
+        if (auto parentTransform = GetHierarchyParentTransform())
+        {
+            glm::vec3 parentWorldScale = parentTransform->GetWorldScale();
+            if (parentWorldScale.x != 0.0f && parentWorldScale.y != 0.0f && parentWorldScale.z != 0.0f)
+            {
+                SetScale(worldScale / parentWorldScale);
+            }
+            else
+            {
+                SetScale(worldScale);
+            }
+        }
+        else
+        {
+            SetScale(worldScale);
+        }
     }
 
     glm::vec3 TransformComponent::GetForward() const
     {
-        // Extract forward vector from rotation matrix
-        // In a rotation matrix, columns represent the rotated basis vectors
-        // Column 0 = right (X), Column 1 = up (Y), Column 2 = forward (Z in local space)
-        // In OpenGL camera convention, forward is typically -Z in world space
         glm::mat4 rotation = GetRotationMatrix();
-        // Extract third column (Z axis in local space)
-        // rotation[2] gives column 2 as vec4, we take first 3 components as vec3
-        glm::vec3 forward = glm::vec3(rotation[2]);
-        return glm::normalize(-forward);  // Negate for forward direction (camera looks down -Z)
+        return glm::normalize(-glm::vec3(rotation[2]));  // -Z for forward
     }
 
     glm::vec3 TransformComponent::GetRight() const
     {
-        // Extract right vector from rotation matrix
-        // Right is the first column (X axis) of the rotation matrix
-        glm::mat4 rotation = GetRotationMatrix();
-        // rotation[0] gives column 0 as vec4, we take first 3 components as vec3
-        return glm::normalize(glm::vec3(rotation[0]));
+        return glm::normalize(glm::vec3(GetRotationMatrix()[0]));  // X axis
     }
 
     glm::vec3 TransformComponent::GetUp() const
     {
-        // Extract up vector from rotation matrix
-        // Up is the second column (Y axis) of the rotation matrix
-        glm::mat4 rotation = GetRotationMatrix();
-        // rotation[1] gives column 1 as vec4, we take first 3 components as vec3
-        return glm::normalize(glm::vec3(rotation[1]));
+        return glm::normalize(glm::vec3(GetRotationMatrix()[1]));  // Y axis
     }
 
     void TransformComponent::SetScale(const glm::vec3& scale)

@@ -44,7 +44,7 @@ namespace ENGINE
 
         // Render texture support
         void SetRenderTexture(std::shared_ptr<RenderTexture> renderTexture);
-        void BeginSceneRender();
+        void BeginSceneRender(ScenePtr scene = nullptr);
         void EndSceneRender();
         void ResizeRenderTexture(int width, int height);
         std::shared_ptr<RenderTexture> GetRenderTexture() const { return m_renderTexture; }

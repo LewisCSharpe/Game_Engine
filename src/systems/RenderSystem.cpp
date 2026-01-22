@@ -1,4 +1,5 @@
 #include "RenderSystem.h"
+#include "Scene.h"
 
 namespace ENGINE
 {
@@ -233,6 +234,12 @@ namespace ENGINE
                 drawShader->SetUniform("uTexture", 0);
             }
 
+            // Set texture tiling uniforms
+            bool tilingEnabled = renderComp->IsTextureTilingEnabled();
+            glm::vec2 tilingScale = renderComp->GetTextureTilingScale();
+            drawShader->SetUniform("uTextureTilingEnabled", tilingEnabled);
+            drawShader->SetUniform("uTextureTilingScale", tilingScale);
+
             // Apply custom entity specific uniforms through ShaderUniformComponent
             if (uniformComp)
             {
@@ -302,8 +309,15 @@ namespace ENGINE
         }
     }
 
-    void RenderSystem::BeginSceneRender()
+    void RenderSystem::BeginSceneRender(ScenePtr scene)
     {
+        // Get background color from scene if available, otherwise use default
+        glm::vec4 backgroundColor(0.2f, 0.2f, 0.3f, 1.0f);
+        if (scene)
+        {
+            backgroundColor = scene->GetBackgroundColor();
+        }
+
         if (m_renderTexture && m_renderTexture->IsValid())
         {
             m_renderTexture->Bind();
@@ -317,8 +331,8 @@ namespace ENGINE
             
             glViewport(0, 0, m_renderTexture->GetWidth(), m_renderTexture->GetHeight());
             
-            // Clear the render texture with a visible color (brighter for testing)
-            Clear(0.2f, 0.2f, 0.3f, 1.0f);  // Slightly blue-gray background to verify clearing works
+            // Clear the render texture with scene background color
+            Clear(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a);
             
             // Verify we're rendering to the correct framebuffer
             GLint boundFBO = 0;
@@ -329,7 +343,7 @@ namespace ENGINE
             std::cerr << "WARNING: Render texture is invalid, rendering to default framebuffer" << std::endl;
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             glViewport(0, 0, m_width, m_height);
-            Clear(0.1f, 0.1f, 0.1f, 1.0f);
+            Clear(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a);
         }
     }
 

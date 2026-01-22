@@ -1,0 +1,91 @@
+{
+  "version": "1.0",
+  "gameObjects": [
+    {
+      "name": "GrassFloor",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [50, 0.001, 50]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\cube\\CubePrimitive.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\grassMat.png",
+          "shader": "",
+          "textureTilingEnabled": true,
+          "textureTilingScale": [20, 20]
+        }
+      }
+    },
+    {
+      "name": "curnthers reference",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 2.4, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\curuthers\\curuthers.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\curuthers\\Whiskers_diffuse.png",
+          "shader": "",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1]
+        }
+      }
+    },
+    {
+      "name": "Camera",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 5, 9.3],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "models/engineObjects/cameraArrow.obj",
+          "texture": "",
+          "shader": "default",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1]
+        },
+        "CameraComponent": {
+          "fov": 45,
+          "near": 0.1,
+          "far": 100
+        }
+      }
+    }
+  ],
+  "uiObjects": [
+
+  ],
+  "postProcessing": {
+    "enabled": true,
+    "shader": "Bloom",
+    "parameters": {
+      "blurPasses": 21,
+      "blurDistance": 2.888,
+      "gamma": 0.561,
+      ": 2.5,\\\\\\\\n      ": 2.5,
+      ": 1,\\\\\\\\n      ": 10,
+      ": 10,\n      ": 2.5,
+      ": 2.5,\\\\n      ": 1,
+      ": 10,\\\\\\\\n      ": 2.5,
+      ": 1,\n      ": 1,
+      ": 10,\\\\n      ": 2.5,
+      ": 2.5,\n      ": 1,
+      ": 10,\\n      ": 10,
+      ": 1,\\n      ": 1,
+      ": 2.5,\\n      ": 2.5,
+      ": 2.5,\\\\\\\\\\\\\\\\n      ": 1,
+      ": 1,\\\\n      ": 10,
+      ": 21,\n      ": 2.888,
+      ": 2.888,\n      ": 0.561,
+      ": 0.561,\n      ": 2.5,
+      ": 10,\\\\\\\\\\\\\\\\n      ": 2.5
+    }
+  },
+  "backgroundColor": [0.372549, 0.372549, 0.372549, 1]
+}

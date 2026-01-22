@@ -143,7 +143,20 @@ namespace ENGINE
         // Register and load initial scene through SceneManager
         std::cout << "\n=== Registering and Loading Initial Scene ===" << std::endl;
         // Use EditorScene for both editor and game modes - scenes are loaded from .scene JSON files
-        std::string defaultScenePath = "assets/scenes/SimpleTestScene.scene";
+        // Get the first scene from ResourceManager, or create a blank scene if none exist
+        auto scenePaths = resourceManager.GetAllScenePaths();
+        
+        std::string defaultScenePath;
+        if (!scenePaths.empty())
+        {
+            defaultScenePath = scenePaths[0];
+            std::cout << "Loading first scene from ResourceManager: " << defaultScenePath << std::endl;
+        }
+        else
+        {
+            std::cout << "No scenes found in ResourceManager, creating blank scene" << std::endl;
+        }
+        
         auto editorScene = std::make_shared<EditorScene>(weak_from_this(), defaultScenePath);
         // Set as active scene directly (before Setup so it can add GameObjects)
         SetActiveScene(editorScene);
@@ -1289,7 +1302,7 @@ namespace ENGINE
             
             // Step 1: Begin scene rendering to render texture
             // The render texture size should match the scene view size (set by EditorSystem)
-            m_renderSystem->BeginSceneRender();
+            m_renderSystem->BeginSceneRender(m_activeScene);
             
             // IMPORTANT: Clear active camera so UpdateCameraMatrices() doesn't overwrite our editor camera
             // The editor camera is not a GameObject, so we need to set matrices directly
@@ -1410,7 +1423,7 @@ namespace ENGINE
             }
             
             // Step 1: Begin scene rendering to render texture
-            m_renderSystem->BeginSceneRender();
+            m_renderSystem->BeginSceneRender(m_activeScene);
             
             // Verify camera is set and update its matrices
             auto activeCamera = m_renderSystem->GetActiveCamera();
@@ -1565,12 +1578,26 @@ namespace ENGINE
 
     void Core::RemoveDeadGameObjects()
     {
-        // Remove dead GameObjects from Core's storage
+        // Clean up dead children from parent's children lists
+        for (auto& gameObject : m_gameObjects)
+        {
+            if (gameObject && gameObject->IsAlive())
+            {
+                const auto& children = gameObject->GetChildren();
+                for (const auto& child : children)
+                {
+                    if (!child || !child->IsAlive())
+                    {
+                        gameObject->RemoveChild(child);
+                    }
+                }
+            }
+        }
+        
+        // Remove dead GameObjects from storage
         m_gameObjects.erase(
             std::remove_if(m_gameObjects.begin(), m_gameObjects.end(),
-                [](const GameObjectPtr& gameObject) {
-                    return !gameObject->IsAlive();
-                }),
+                [](const GameObjectPtr& go) { return !go->IsAlive(); }),
             m_gameObjects.end()
         );
     }

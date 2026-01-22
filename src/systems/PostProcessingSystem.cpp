@@ -44,29 +44,10 @@ namespace ENGINE
             std::cerr << "PostProcessingSystem: Blur shader not found! Make sure Blur-VS.vs and Blur-FS.fs exist." << std::endl;
         }
 
-        // Create render textures for bloom
-        m_bloomExtractTexture = std::make_shared<RenderTexture>();
-        if (!m_bloomExtractTexture->Create(width, height))
+        // Only create bloom textures if they're needed
+        if (NeedsBloomTextures())
         {
-            std::cerr << "PostProcessingSystem: Failed to create bloom extract texture!" << std::endl;
-            m_initialized = false;
-            return;
-        }
-
-        m_bloomPingPongTextures[0] = std::make_shared<RenderTexture>();
-        if (!m_bloomPingPongTextures[0]->Create(width, height))
-        {
-            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 0!" << std::endl;
-            m_initialized = false;
-            return;
-        }
-
-        m_bloomPingPongTextures[1] = std::make_shared<RenderTexture>();
-        if (!m_bloomPingPongTextures[1]->Create(width, height))
-        {
-            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 1!" << std::endl;
-            m_initialized = false;
-            return;
+            CreateBloomTextures();
         }
 
         m_initialized = true;
@@ -75,11 +56,19 @@ namespace ENGINE
 
     void PostProcessingSystem::SetPostProcessingShader(const std::string& shaderName)
     {
+        bool previousNeededBloom = NeedsBloomTextures();
+
         if (shaderName.empty())
         {
             m_selectedShader.reset();
             m_selectedShaderName.clear();
             m_enabled = false;
+            
+            // Destroy bloom textures if they're no longer needed
+            if (previousNeededBloom && !NeedsBloomTextures())
+            {
+                DestroyBloomTextures();
+            }
             return;
         }
 
@@ -103,6 +92,22 @@ namespace ENGINE
         m_selectedShaderName = shaderName;
         m_enabled = true;  // Auto-enable when shader is selected
         
+        // Check if we need to create or destroy bloom textures
+        bool nowNeedsBloom = NeedsBloomTextures();
+        if (nowNeedsBloom && !previousNeededBloom)
+        {
+            // Need to create bloom textures
+            if (m_initialized)
+            {
+                CreateBloomTextures();
+            }
+        }
+        else if (!nowNeedsBloom && previousNeededBloom)
+        {
+            // No longer need bloom textures
+            DestroyBloomTextures();
+        }
+        
         std::cout << "PostProcessingSystem: Selected shader: " << shaderName << std::endl;
     }
 
@@ -122,10 +127,7 @@ namespace ENGINE
         m_width = width;
         m_height = height;
 
-        if (m_bloomExtractTexture)
-        {
-            m_bloomExtractTexture->Resize(width, height);
-        }
+        // Only resize bloom textures if they exist
         if (m_bloomPingPongTextures[0])
         {
             m_bloomPingPongTextures[0]->Resize(width, height);
@@ -384,9 +386,20 @@ namespace ENGINE
 
     int PostProcessingSystem::BlurTexture(std::shared_ptr<Texture> input, int blurPasses)
     {
-        if (!m_blurShader || !m_bloomPingPongTextures[0] || !m_bloomPingPongTextures[1])
+        // Ensure bloom textures exist before using them
+        if (!m_blurShader)
         {
             return -1;
+        }
+        
+        // Create bloom textures if they don't exist but are needed
+        if (!m_bloomPingPongTextures[0] || !m_bloomPingPongTextures[1])
+        {
+            CreateBloomTextures();
+            if (!m_bloomPingPongTextures[0] || !m_bloomPingPongTextures[1])
+            {
+                return -1;
+            }
         }
 
         bool horizontal = true;
@@ -466,15 +479,88 @@ namespace ENGINE
         std::cout << "PostProcessingSystem: FullscreenQuad reinitialized for new context" << std::endl;
     }
 
+    void PostProcessingSystem::SetEnabled(bool enabled)
+    {
+        bool previousNeededBloom = NeedsBloomTextures();
+        m_enabled = enabled;
+        bool nowNeedsBloom = NeedsBloomTextures();
+        
+        // Create or destroy bloom textures based on new state
+        if (nowNeedsBloom && !previousNeededBloom)
+        {
+            // Need to create bloom textures
+            if (m_initialized)
+            {
+                CreateBloomTextures();
+            }
+        }
+        else if (!nowNeedsBloom && previousNeededBloom)
+        {
+            // No longer need bloom textures
+            DestroyBloomTextures();
+        }
+    }
+
     void PostProcessingSystem::Cleanup()
     {
-        // Explicitly cleanup RenderTextures to ensure OpenGL resources are released
-        // This is important when switching contexts to prevent memory leaks
-        if (m_bloomExtractTexture)
+        // Destroy bloom textures if they exist
+        DestroyBloomTextures();
+        
+        // Cleanup fullscreen quad VAO/VBO
+        m_fullscreenQuad.Cleanup();
+
+        m_initialized = false;
+    }
+
+    bool PostProcessingSystem::NeedsBloomTextures() const
+    {
+        // Bloom textures are needed for Bloom and Blur shaders
+        return m_enabled && (m_selectedShaderName == "Bloom" || m_selectedShaderName == "Blur");
+    }
+
+    void PostProcessingSystem::CreateBloomTextures()
+    {
+        // Only create if they don't already exist
+        if (m_bloomPingPongTextures[0] && m_bloomPingPongTextures[1])
         {
-            m_bloomExtractTexture->Cleanup();
-            m_bloomExtractTexture.reset();
+            // Already exist, just resize if needed
+            if (m_bloomPingPongTextures[0]->GetWidth() != m_width || m_bloomPingPongTextures[0]->GetHeight() != m_height)
+            {
+                m_bloomPingPongTextures[0]->Resize(m_width, m_height);
+                m_bloomPingPongTextures[1]->Resize(m_width, m_height);
+            }
+            return;
         }
+
+        // Create ping-pong textures for blur
+        m_bloomPingPongTextures[0] = std::make_shared<RenderTexture>();
+        if (!m_bloomPingPongTextures[0]->Create(m_width, m_height))
+        {
+            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 0!" << std::endl;
+            m_bloomPingPongTextures[0].reset();
+            return;
+        }
+
+        m_bloomPingPongTextures[1] = std::make_shared<RenderTexture>();
+        if (!m_bloomPingPongTextures[1]->Create(m_width, m_height))
+        {
+            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 1!" << std::endl;
+            m_bloomPingPongTextures[1].reset();
+            // Cleanup the first one if second failed
+            if (m_bloomPingPongTextures[0])
+            {
+                m_bloomPingPongTextures[0]->Cleanup();
+                m_bloomPingPongTextures[0].reset();
+            }
+            return;
+        }
+
+        std::cout << "PostProcessingSystem: Created bloom ping-pong textures (" << m_width << "x" << m_height << ")" << std::endl;
+    }
+
+    void PostProcessingSystem::DestroyBloomTextures()
+    {
+        // Cleanup and destroy bloom textures
         if (m_bloomPingPongTextures[0])
         {
             m_bloomPingPongTextures[0]->Cleanup();
@@ -486,9 +572,13 @@ namespace ENGINE
             m_bloomPingPongTextures[1].reset();
         }
         
-        // Cleanup fullscreen quad VAO/VBO
-        m_fullscreenQuad.Cleanup();
-
-        m_initialized = false;
+        // Note: m_bloomExtractTexture is not used in the current implementation, but clean it up if it exists
+        if (m_bloomExtractTexture)
+        {
+            m_bloomExtractTexture->Cleanup();
+            m_bloomExtractTexture.reset();
+        }
+        
+        std::cout << "PostProcessingSystem: Destroyed bloom textures" << std::endl;
     }
 }

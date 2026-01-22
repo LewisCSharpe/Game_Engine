@@ -36,10 +36,14 @@ namespace ENGINE
         void SetShaderName(std::string shaderName);
         void SetTransparent(bool transparent) { m_transparent = transparent; }
         void SetEditorOnly(bool editorOnly) { m_editorOnly = editorOnly; }
+        void SetTextureTilingEnabled(bool enabled) { m_textureTilingEnabled = enabled; }
+        void SetTextureTilingScale(const glm::vec2& scale) { m_textureTilingScale = scale; }
 
         // Getters
         bool IsTransparent() const { return m_transparent; }
         bool IsEditorOnly() const { return m_editorOnly; }
+        bool IsTextureTilingEnabled() const { return m_textureTilingEnabled; }
+        const glm::vec2& GetTextureTilingScale() const { return m_textureTilingScale; }
         std::shared_ptr<Model> GetModel() const { return m_model; }
         std::shared_ptr<Texture> GetTexture() const { return m_texture; }
         std::shared_ptr<Shader> GetShader() const { return m_shader; }
@@ -57,5 +61,7 @@ namespace ENGINE
         std::string m_modelPath;
         std::string m_texturePath;
         glm::vec4 m_color = glm::vec4(1.0f);
+        bool m_textureTilingEnabled = false;
+        glm::vec2 m_textureTilingScale = glm::vec2(1.0f, 1.0f);
     };
 }

@@ -110,6 +110,17 @@ namespace ENGINE
         loadedDLL.scriptNames = newScripts;
         m_loadedDLLs[dllPath] = loadedDLL;
 
+        // Output loaded scripts
+        if (!newScripts.empty())
+        {
+            std::string dllName = fs::path(dllPath).filename().string();
+            std::cout << "ScriptLoader: Loaded " << newScripts.size() << " script(s) from " << dllName << ":" << std::endl;
+            for (const auto& scriptName : newScripts)
+            {
+                std::cout << "  - " << scriptName << std::endl;
+            }
+        }
+
         return true;
     }
 

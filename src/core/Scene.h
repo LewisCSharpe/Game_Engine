@@ -6,6 +6,7 @@
 #include <memory>
 #include <vector>
 #include <type_traits>
+#include <glm/glm.hpp>
 
 namespace ENGINE
 {
@@ -68,6 +69,10 @@ namespace ENGINE
         bool IsSetup() const { return m_setup; }
         void MarkSetupComplete() { m_setup = true; }  // Made public for SceneSerializer
         
+        // Background color
+        const glm::vec4& GetBackgroundColor() const { return m_backgroundColor; }
+        void SetBackgroundColor(const glm::vec4& color) { m_backgroundColor = color; }
+        
     protected:
 
     protected:
@@ -79,6 +84,7 @@ namespace ENGINE
         bool m_active = false;
         bool m_started = false;
         bool m_setup = false;
+        glm::vec4 m_backgroundColor = glm::vec4(0.2f, 0.2f, 0.3f, 1.0f);  // Default background color
     };
 
     // Template implementation for GetGameObjectsWithComponent

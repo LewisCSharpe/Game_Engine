@@ -79,7 +79,9 @@ namespace ENGINE
         void RenderMenuBar();
         void RenderPostProcessingMenu();
         void RenderPostProcessingParametersWindow();
+        void RenderBackgroundColorEditor();
         void RenderHierarchy();
+        void RenderGameObjectHierarchy(GameObjectPtr gameObject, int depth = 0);
         void RenderSceneView();
         void RenderInspector();
 
@@ -109,6 +111,12 @@ namespace ENGINE
         // Helper functions for unique name generation
         std::string MakeUniqueGameObjectName(ScenePtr scene, GameObjectPtr excludeObject, const std::string& baseName) const;
         std::string MakeUniqueUIObjectName(ScenePtr scene, UIObjectPtr excludeObject, const std::string& baseName) const;
+        
+        // GameObject duplication
+        GameObjectPtr DuplicateGameObject(GameObjectPtr source);
+        
+        // Helper for hierarchy selection handling
+        void HandleGameObjectSelection(GameObjectPtr gameObject);
 
         CoreWeakPtr m_core;
         std::shared_ptr<EditorCamera> m_editorCamera;
@@ -150,6 +158,9 @@ namespace ENGINE
         // Post-processing UI state
         bool m_showPostProcessingParameters = false;  // Whether to show parameter editing window
         
+        // Background color editor
+        bool m_showBackgroundColorEditor = false;  // Whether to show background color editing window
+        
         // UIObjects rendering
         std::shared_ptr<RenderTexture> m_uiRenderTexture;  // Render texture for UIObjects in editor view
 
@@ -166,9 +177,16 @@ namespace ENGINE
         // Unsaved changes dialog
         bool m_showUnsavedChangesDialog = false;
         bool m_pendingRunGameAfterSave = false;
+        bool m_pendingNewScene = false;  // Track if we want to create new scene after save
+        bool m_pendingOpenScene = false;  // Track if we want to open scene after save
         
         // Error message display
         std::string m_errorMessage;
         bool m_showErrorDialog = false;
+        
+        // Parenting state
+        bool m_waitingForChildSelection = false;  // Waiting for child GameObject selection
+        bool m_waitingForParentSelection = false; // Waiting for parent GameObject selection
+        GameObjectPtr m_pendingChildObject;        // Child GameObject waiting to be parented
     };
 }

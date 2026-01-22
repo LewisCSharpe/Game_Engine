@@ -78,7 +78,7 @@ namespace ENGINE
         /**
          * @brief Enable or disable post-processing
          */
-        void SetEnabled(bool enabled) { m_enabled = enabled; }
+        void SetEnabled(bool enabled);
 
         /**
          * @brief Check if post-processing is enabled
@@ -97,14 +97,24 @@ namespace ENGINE
 
     private:
         /**
+         * @brief Check if bloom textures are needed based on current shader
+         */
+        bool NeedsBloomTextures() const;
+
+        /**
+         * @brief Create bloom render textures if needed
+         */
+        void CreateBloomTextures();
+
+        /**
+         * @brief Destroy bloom render textures
+         */
+        void DestroyBloomTextures();
+
+        /**
          * @brief Render fullscreen quad with shader and texture
          */
         void RenderFullscreenQuad(std::shared_ptr<Shader> shader, std::shared_ptr<Texture> texture, int textureUnit = 0);
-
-        /**
-         * @brief Extract bright areas from scene (for bloom)
-         */
-        void ExtractBrightAreas(std::shared_ptr<Texture> input);
 
         /**
          * @brief Apply blur to texture (ping-pong between two render textures)

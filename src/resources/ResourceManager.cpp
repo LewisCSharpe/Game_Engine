@@ -1,4 +1,5 @@
 #include "ResourceManager.h"
+#include "ResourceLoader.h"
 #include "Model.h"
 #include "Texture.h"
 #include "Shader.h"
@@ -8,6 +9,9 @@
 #include <functional>
 #include <algorithm>
 #include <sstream>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 namespace ENGINE
 {
@@ -97,7 +101,6 @@ namespace ENGINE
         auto it = m_models.find(storagePath);
         if (it != m_models.end())
         {
-            std::cout << "ResourceManager: Returning cached model: " << storagePath << std::endl;
             return it->second;
         }
 
@@ -105,7 +108,7 @@ namespace ENGINE
         {
             auto model = std::make_shared<Model>(resolvedPath);
             m_models[storagePath] = model;
-            std::cout << "ResourceManager: Loaded new model: " << storagePath << std::endl;
+            std::cout << "ResourceManager: Loaded model: " << fs::path(storagePath).filename().string() << std::endl;
             return model;
         }
         catch (const std::exception& e)
@@ -153,7 +156,6 @@ namespace ENGINE
         auto it = m_textures.find(storagePath);
         if (it != m_textures.end())
         {
-            std::cout << "ResourceManager: Returning cached texture: " << storagePath << std::endl;
             return it->second;
         }
 
@@ -161,7 +163,7 @@ namespace ENGINE
         {
             auto texture = std::make_shared<Texture>(resolvedPath);
             m_textures[storagePath] = texture;
-            std::cout << "ResourceManager: Loaded new texture: " << storagePath << std::endl;
+            std::cout << "ResourceManager: Loaded texture: " << fs::path(storagePath).filename().string() << std::endl;
             return texture;
         }
         catch (const std::exception& e)
@@ -225,9 +227,7 @@ namespace ENGINE
         // Store the name for debugging
         m_colorTextureNames[key] = GenerateColorTextureName(color);
 
-        std::cout << "ResourceManager: Created and cached color texture: ("
-            << color.r << ", " << color.g << ", " << color.b << ", " << color.a
-            << ")" << std::endl;
+        // Color textures are cached silently (no output needed)
         return texture;
     }
 
@@ -283,13 +283,13 @@ namespace ENGINE
     void ResourceManager::RegisterShader(const std::string& name, std::shared_ptr<Shader> shader)
     {
         m_shaders[name] = shader;
-        std::cout << "ResourceManager: Registered shader: " << name << std::endl;
+        // Shader registration is silent (output happens during discovery)
     }
 
     void ResourceManager::RegisterPostProcessingShader(const std::string& name, std::shared_ptr<Shader> shader)
     {
         m_postProcessingShaders[name] = shader;
-        std::cout << "ResourceManager: Registered post-processing shader: " << name << std::endl;
+        // Post-processing shader registration is silent (output happens during discovery)
     }
 
     bool ResourceManager::IsPostProcessingShader(const std::string& name) const
@@ -343,7 +343,7 @@ namespace ENGINE
     {
         std::string storagePath = NormalizeStoragePath(path);
         m_fontDataCache[storagePath] = FontData(storagePath, fontData);
-        std::cout << "ResourceManager: Cached font data: " << storagePath << " (" << fontData.size() << " bytes)" << std::endl;
+        // Font data caching is silent (output happens during discovery)
     }
 
     bool ResourceManager::HasFontData(const std::string& path) const
@@ -407,7 +407,7 @@ namespace ENGINE
             }
 
             m_fonts[fontKey] = font;
-            std::cout << "ResourceManager: Generated font textures: " << fontKey << std::endl;
+            // Font texture generation is silent (happens on-demand)
             return font;
         }
         catch (const std::exception& e)
@@ -514,26 +514,15 @@ namespace ENGINE
         {
             std::cout << "  " << path << std::endl;
         }
-        std::cout << "\nFonts with Textures (" << m_fonts.size() << " generated):" << std::endl;
-        for (const auto& pair : m_fonts)
-        {
-            std::cout << "  " << pair.first << std::endl;
-        }
 
-        std::cout << "\nScripts (" << m_scripts.size() << "):" << std::endl;
-        auto scriptNames = GetAllScriptNames();
-        for (const auto& name : scriptNames)
-        {
-            std::cout << "  " << name << std::endl;
-        }
-
+        std::cout << "==========================================" << std::endl;
+        std::cout << "          Resource Loading End" << std::endl;
         std::cout << "==========================================" << std::endl;
     }
 
     void ResourceManager::RegisterScript(const std::string& name, std::shared_ptr<Script> script)
     {
         m_scripts[name] = script;
-        std::cout << "ResourceManager: Registered script '" << name << "'" << std::endl;
     }
 
     std::shared_ptr<Script> ResourceManager::GetScript(const std::string& name)
@@ -566,6 +555,55 @@ namespace ENGINE
     std::vector<std::string> ResourceManager::GetAllScenePaths() const
     {
         return m_scenePaths;
+    }
+
+    void ResourceManager::AddScenePath(const std::string& scenePath)
+    {
+        // All scenes are in assets/scenes folder, so normalize to "scenes/SceneName.scene" format
+        std::string normalizedPath = scenePath;
+        
+        // Normalize path separators
+        std::replace(normalizedPath.begin(), normalizedPath.end(), '\\', '/');
+        
+        // Extract filename if path contains directory info
+        std::filesystem::path pathObj(normalizedPath);
+        std::string filename = pathObj.filename().string();
+        
+        // Ensure it has .scene extension
+        if (filename.find(".scene") == std::string::npos)
+        {
+            filename += ".scene";
+        }
+        
+        // Store in simple format: "scenes/SceneName.scene"
+        normalizedPath = "scenes/" + filename;
+        
+        // Check if path already exists
+        for (const auto& existing : m_scenePaths)
+        {
+            if (existing == normalizedPath)
+            {
+                return;  // Already exists
+            }
+        }
+        
+        // Add the normalized path and sort
+        m_scenePaths.push_back(normalizedPath);
+        std::sort(m_scenePaths.begin(), m_scenePaths.end());
+        // Scene path addition is silent
+    }
+
+    void ResourceManager::RefreshScenePaths()
+    {
+        // Clear existing scene paths
+        m_scenePaths.clear();
+        
+        // Re-discover scene files using ResourceLoader
+        auto& resourceLoader = ResourceLoader::GetInstance();
+        std::string scenesPath = GetAssetPath("scenes");
+        resourceLoader.LoadScenes(scenesPath);
+        
+        std::cout << "ResourceManager: Refreshed scene paths, found " << m_scenePaths.size() << " scenes" << std::endl;
     }
 
     std::string ResourceManager::NormalizeStoragePath(const std::string& path) const

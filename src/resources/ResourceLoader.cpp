@@ -54,12 +54,12 @@ namespace ENGINE
         LoadScenes(scenesPath);
         LoadScripts(scriptsPath);
 
-        std::cout << "=== Resource Discovery Complete ===" << std::endl;
-        std::cout << "Discovered " << m_modelCount << " models" << std::endl;
-        std::cout << "Discovered " << m_textureCount << " textures" << std::endl;
-        std::cout << "Discovered " << m_shaderCount << " shaders" << std::endl;
-        std::cout << "Discovered " << m_fontCount << " fonts" << std::endl;
-        std::cout << "Discovered " << resourceManager.GetSceneCount() << " scene files" << std::endl;
+        std::cout << "\n=== Resource Discovery Complete ===" << std::endl;
+        std::cout << "  Models: " << m_modelCount << std::endl;
+        std::cout << "  Textures: " << m_textureCount << std::endl;
+        std::cout << "  Shaders: " << m_shaderCount << std::endl;
+        std::cout << "  Fonts: " << m_fontCount << std::endl;
+        std::cout << "  Scenes: " << resourceManager.GetSceneCount() << std::endl;
     }
 
     std::vector<std::string> ResourceLoader::FindFiles(const fs::path& directory,
@@ -410,32 +410,23 @@ namespace ENGINE
     {
         std::cout << "\nDiscovering scene files in: " << scenesPath << std::endl;
 
+        // Only search directly in assets/scenes folder (non-recursive)
         std::vector<std::string> sceneExtensions = { ".scene" };
-        auto sceneFiles = FindFiles(scenesPath, sceneExtensions);
+        auto sceneFiles = FindFilesNonRecursive(scenesPath, sceneExtensions);
 
         auto& resourceManager = ResourceManager::GetInstance();
 
         for (const auto& sceneFile : sceneFiles)
         {
-            // Store relative path from assets root
+            // Extract just the filename and store as "scenes/SceneName.scene"
             fs::path sceneFilePath(sceneFile);
-            fs::path assetRoot = resourceManager.GetAssetPath("");
+            std::string filename = sceneFilePath.filename().string();
             
-            std::string relativePath;
-            try
-            {
-                relativePath = fs::relative(sceneFilePath, assetRoot).string();
-                // Normalize path separators
-                std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
-            }
-            catch (...)
-            {
-                // If relative path fails, use the full path
-                relativePath = sceneFile;
-            }
+            // Store in simple format: "scenes/SceneName.scene"
+            std::string scenePath = "scenes/" + filename;
             
-            resourceManager.m_scenePaths.push_back(relativePath);
-            std::cout << "  " << sceneFilePath.filename().string() << " -> " << relativePath << std::endl;
+            resourceManager.m_scenePaths.push_back(scenePath);
+            std::cout << "  " << filename << " -> " << scenePath << std::endl;
         }
         
         // Sort scene paths
@@ -444,35 +435,9 @@ namespace ENGINE
 
     void ResourceLoader::LoadScripts(const std::string& scriptsPath)
     {
-        std::cout << "\nDiscovering scripts in: " << scriptsPath << std::endl;
-
         // User scripts are now compiled as DLLs and loaded dynamically
-        // This method is kept for compatibility but actual loading happens in Core::Initialize()
-        // via ScriptLoader::LoadScriptsFromDirectory()
-        
-        if (!fs::exists(scriptsPath) || !fs::is_directory(scriptsPath))
-        {
-            std::cout << "  Scripts directory not found: " << scriptsPath << std::endl;
-            return;
-        }
-
-        // Find script DLL files
-#ifdef _WIN32
-        std::vector<std::string> scriptExtensions = { ".dll" };
-#else
-        std::vector<std::string> scriptExtensions = { ".so", ".dylib" };
-#endif
-        auto scriptFiles = FindFiles(scriptsPath, scriptExtensions);
-        
-        std::cout << "  Found " << scriptFiles.size() << " script DLL file(s)" << std::endl;
-        for (const auto& scriptFile : scriptFiles)
-        {
-            std::string filename = fs::path(scriptFile).filename().string();
-            std::cout << "    " << filename << std::endl;
-        }
-        
-        // Note: Actual DLL loading happens in Core::Initialize() via ScriptLoader
-        // This discovery is just for informational purposes
+        // Actual loading happens in Core::Initialize() via ScriptLoader::LoadScriptsFromDirectory()
+        // This method is kept for compatibility but does nothing (no output needed)
     }
 
     void ResourceLoader::ClearStats()

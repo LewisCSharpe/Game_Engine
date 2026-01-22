@@ -148,6 +148,8 @@ namespace ENGINE
         // Scene file management
         std::vector<std::string> GetAllScenePaths() const;
         int GetSceneCount() const { return m_scenePaths.size(); }
+        void AddScenePath(const std::string& scenePath);  // Add a scene path (e.g., after saving a new scene)
+        void RefreshScenePaths();  // Re-discover scene files from assets/scenes directory
 
         // Resource queries
         void PrintResourceList() const;

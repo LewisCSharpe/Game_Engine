@@ -93,8 +93,9 @@ TODOS:
 
 . postprocessing system should be reworked so that the postprocessing ping pong textures should only be used if the bloom postprocessing shader is being used as to not uncessarily. same goes for other postprocessing only the rendertextures that are needed should be created
 . custom postprocessing shader support
-.default in core to load first scene in list not hardcoded to simpletestscene
+--------------------------.default in core to load first scene in list not hardcoded to simpletestscene
 . remove anything kept for backward compatibility that is not being used, remove any unused legacy code
+.proper shader uniforms support and overall proper custom shader support
 
 EXTRAS :
 . model multiple image texture support

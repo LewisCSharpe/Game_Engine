@@ -50,12 +50,24 @@ namespace ENGINE
         std::shared_ptr<Core> GetCore() const { return m_core.lock(); }
         CoreWeakPtr GetWeakCore() const { return m_core; }
 
+        // Parent/Child hierarchy management
+        void SetParent(GameObjectPtr parent);
+        GameObjectPtr GetParent() const { return m_parent.lock(); }
+        const std::vector<GameObjectPtr>& GetChildren() const { return m_children; }
+        void RemoveChild(GameObjectPtr child);
+        bool IsChildOf(GameObjectPtr potentialParent) const;
+        int GetDepth() const;  // Get depth in hierarchy (0 = root)
+
     private:
         std::unordered_map<ComponentTypeId, ComponentPtr> m_components;
         std::weak_ptr<Core> m_core;
         bool m_alive = true;
         bool m_started = false;
         std::string m_name;
+        
+        // Parent/Child hierarchy
+        std::weak_ptr<GameObject> m_parent;
+        std::vector<GameObjectPtr> m_children;
     };
 
     // Template implementations for GameObject

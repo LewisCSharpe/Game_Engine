@@ -22,6 +22,8 @@
 #include <iostream>
 #include <algorithm>
 #include <regex>
+#include <filesystem>
+#include <unordered_map>
 #include <glm/glm.hpp>
 
 namespace ENGINE
@@ -34,10 +36,22 @@ namespace ENGINE
             return false;
         }
 
-        std::ofstream file(filepath);
+        // Resolve the file path using ResourceManager
+        auto& resourceManager = ResourceManager::GetInstance();
+        std::string resolvedPath = resourceManager.ResolvePath(filepath);
+        
+        // Ensure the directory exists
+        std::filesystem::path pathObj(resolvedPath);
+        std::filesystem::path dir = pathObj.parent_path();
+        if (!dir.empty() && !std::filesystem::exists(dir))
+        {
+            std::filesystem::create_directories(dir);
+        }
+        
+        std::ofstream file(resolvedPath);
         if (!file.is_open())
         {
-            std::cerr << "SceneSerializer: Failed to open file for writing: " << filepath << std::endl;
+            std::cerr << "SceneSerializer: Failed to open file for writing: " << filepath << " (resolved to: " << resolvedPath << ")" << std::endl;
             return false;
         }
 
@@ -94,15 +108,14 @@ namespace ENGINE
                 file << "    \"shader\": \"" << EscapeString(shaderName) << "\",\n";
                 file << "    \"parameters\": {\n";
                 
-                const auto& parameters = postProcessingSystem->GetAllParameters();
-                bool firstParam = true;
-                for (const auto& param : parameters)
-                {
-                    if (!firstParam)
-                        file << ",\n";
-                    firstParam = false;
-                    file << "      \"" << EscapeString(param.first) << "\": " << param.second;
-                }
+                // Only save the valid parameters: blurPasses, blurDistance, and gamma
+                float blurPasses = postProcessingSystem->GetParameter("blurPasses");
+                float blurDistance = postProcessingSystem->GetParameter("blurDistance");
+                float gamma = postProcessingSystem->GetParameter("gamma");
+                
+                file << "      \"blurPasses\": " << blurPasses;
+                file << ",\n      \"blurDistance\": " << blurDistance;
+                file << ",\n      \"gamma\": " << gamma;
                 file << "\n    }\n";
             }
             else
@@ -118,8 +131,11 @@ namespace ENGINE
             file << "    \"shader\": \"\",\n";
             file << "    \"parameters\": {}\n";
         }
-        file << "  }\n";
+        file << "  },\n";
         
+        // Write background color
+        glm::vec4 backgroundColor = scene->GetBackgroundColor();
+        file << "  \"backgroundColor\": " << WriteVec4(backgroundColor) << "\n";
         file << "}\n";
 
         file.close();
@@ -129,15 +145,9 @@ namespace ENGINE
     ScenePtr SceneSerializer::DeserializeScene(const std::string& filepath, CoreWeakPtr core)
     {
         // Create EditorScene with the filepath
+        // Don't populate it here - let EditorScene::Setup() do it after SetActiveScene()
+        // This prevents GameObjects from being cleared when SetActiveScene() clears Core's GameObjects
         auto scene = std::make_shared<EditorScene>(core, filepath);
-        
-        // Populate it from file immediately
-        // EditorScene::Setup() will check if already populated to avoid double-population
-        if (!PopulateSceneFromFile(scene, filepath))
-        {
-            return nullptr;
-        }
-
         return scene;
     }
 
@@ -149,10 +159,14 @@ namespace ENGINE
             return false;
         }
 
-        std::ifstream file(filepath);
+        // Resolve the file path using ResourceManager
+        auto& resourceManager = ResourceManager::GetInstance();
+        std::string resolvedPath = resourceManager.ResolvePath(filepath);
+        
+        std::ifstream file(resolvedPath);
         if (!file.is_open())
         {
-            std::cerr << "SceneSerializer: Failed to open file for reading: " << filepath << std::endl;
+            std::cerr << "SceneSerializer: Failed to open file for reading: " << filepath << " (resolved to: " << resolvedPath << ")" << std::endl;
             return false;
         }
 
@@ -181,6 +195,12 @@ namespace ENGINE
         std::stringstream ss;
         ss << "    {\n";
         ss << "      \"name\": \"" << EscapeString(gameObject->GetName()) << "\",\n";
+        
+        if (auto parent = gameObject->GetParent())
+        {
+            ss << "      \"parent\": \"" << EscapeString(parent->GetName()) << "\",\n";
+        }
+        
         ss << "      \"components\": {\n";
 
         bool firstComponent = true;
@@ -321,7 +341,9 @@ namespace ENGINE
         ss << "        \"RenderComponent\": {\n";
         ss << "          \"model\": \"" << EscapeString(render->GetModelPath()) << "\",\n";
         ss << "          \"texture\": \"" << EscapeString(render->GetTexturePath()) << "\",\n";
-        ss << "          \"shader\": \"" << EscapeString(render->GetShaderName()) << "\"\n";
+        ss << "          \"shader\": \"" << EscapeString(render->GetShaderName()) << "\",\n";
+        ss << "          \"textureTilingEnabled\": " << (render->IsTextureTilingEnabled() ? "true" : "false") << ",\n";
+        ss << "          \"textureTilingScale\": " << WriteVec2(render->GetTextureTilingScale()) << "\n";
         ss << "        }";
         return ss.str();
     }
@@ -474,6 +496,9 @@ namespace ENGINE
         size_t arrayStart = json.find('[', gameObjectsStart);
         if (arrayStart == std::string::npos) return false;
 
+        std::unordered_map<std::string, std::string> parentMap;
+        std::unordered_map<std::string, GameObjectPtr> gameObjectMap;
+
         // Parse each GameObject
         int depth = 0;
         size_t objStart = arrayStart + 1;
@@ -490,9 +515,15 @@ namespace ENGINE
                 if (depth == 0)
                 {
                     std::string objJson = json.substr(objStart, i - objStart + 1);
-                    if (!ParseGameObject(objJson, scene, core))
+                    std::string parentName;
+                    if (auto gameObject = ParseGameObject(objJson, scene, core, parentName))
                     {
-                        std::cerr << "SceneSerializer: Failed to parse GameObject" << std::endl;
+                        std::string objName = gameObject->GetName();
+                        gameObjectMap[objName] = gameObject;
+                        if (!parentName.empty())
+                        {
+                            parentMap[objName] = parentName;
+                        }
                     }
                     objStart = i + 1;
                 }
@@ -500,6 +531,18 @@ namespace ENGINE
             else if (json[i] == ']' && depth == 0)
             {
                 break;
+            }
+        }
+        
+        // Restore parent relationships
+        for (const auto& [childName, parentName] : parentMap)
+        {
+            auto childIt = gameObjectMap.find(childName);
+            auto parentIt = gameObjectMap.find(parentName);
+            
+            if (childIt != gameObjectMap.end() && parentIt != gameObjectMap.end())
+            {
+                childIt->second->SetParent(parentIt->second);
             }
         }
 
@@ -553,72 +596,20 @@ namespace ENGINE
                     // Extract shader name
                     std::string shaderName = ExtractStringValue(json.substr(postProcessingStart), "shader");
                     
-                    // Extract parameters
+                    // Extract parameters - only load the three valid parameters
                     size_t parametersStart = json.find("\"parameters\":", postProcessingStart);
                     if (parametersStart != std::string::npos)
                     {
-                        size_t paramsObjStart = json.find('{', parametersStart);
-                        if (paramsObjStart != std::string::npos)
-                        {
-                            int paramsDepth = 0;
-                            size_t paramStart = paramsObjStart + 1;
-                            for (size_t i = paramsObjStart + 1; i < json.length(); i++)
-                            {
-                                if (json[i] == '{')
-                                {
-                                    paramsDepth++;
-                                }
-                                else if (json[i] == '}')
-                                {
-                                    if (paramsDepth == 0)
-                                    {
-                                        // End of parameters object
-                                        break;
-                                    }
-                                    paramsDepth--;
-                                }
-                                else if (json[i] == '"' && paramsDepth == 0)
-                                {
-                                    // Find parameter name
-                                    size_t nameStart = i + 1;
-                                    size_t nameEnd = json.find('"', nameStart);
-                                    if (nameEnd != std::string::npos)
-                                    {
-                                        std::string paramName = json.substr(nameStart, nameEnd - nameStart);
-                                        
-                                        // Find parameter value
-                                        size_t colonPos = json.find(':', nameEnd);
-                                        if (colonPos != std::string::npos)
-                                        {
-                                            size_t valueStart = colonPos + 1;
-                                            // Skip whitespace
-                                            while (valueStart < json.length() && (json[valueStart] == ' ' || json[valueStart] == '\t'))
-                                                valueStart++;
-                                            
-                                            // Find end of value (comma or closing brace)
-                                            size_t valueEnd = valueStart;
-                                            while (valueEnd < json.length() && json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
-                                                valueEnd++;
-                                            
-                                            std::string valueStr = json.substr(valueStart, valueEnd - valueStart);
-                                            // Trim whitespace
-                                            while (!valueStr.empty() && (valueStr.back() == ' ' || valueStr.back() == '\t'))
-                                                valueStr.pop_back();
-                                            
-                                            try
-                                            {
-                                                float value = std::stof(valueStr);
-                                                postProcessingSystem->SetParameter(paramName, value);
-                                            }
-                                            catch (...)
-                                            {
-                                                std::cerr << "SceneSerializer: Failed to parse parameter value: " << paramName << " = " << valueStr << std::endl;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        std::string paramsSection = json.substr(parametersStart);
+                        
+                        // Only extract the three valid parameters: blurPasses, blurDistance, gamma
+                        float blurPasses = ExtractFloatValue(paramsSection, "blurPasses", 10.0f);
+                        float blurDistance = ExtractFloatValue(paramsSection, "blurDistance", 2.5f);
+                        float gamma = ExtractFloatValue(paramsSection, "gamma", 1.0f);
+                        
+                        postProcessingSystem->SetParameter("blurPasses", blurPasses);
+                        postProcessingSystem->SetParameter("blurDistance", blurDistance);
+                        postProcessingSystem->SetParameter("gamma", gamma);
                     }
                     
                     // Set shader and enabled state (shader must be set first to auto-enable)
@@ -631,16 +622,28 @@ namespace ENGINE
             }
         }
 
+        // Parse background color
+        size_t backgroundColorStart = json.find("\"backgroundColor\":");
+        if (backgroundColorStart != std::string::npos)
+        {
+            std::string backgroundColorStr = ExtractArrayValue(json.substr(backgroundColorStart), "backgroundColor");
+            if (!backgroundColorStr.empty())
+            {
+                glm::vec4 backgroundColor = ParseVec4(backgroundColorStr);
+                scene->SetBackgroundColor(backgroundColor);
+            }
+        }
+
         return true;
     }
 
-    bool SceneSerializer::ParseGameObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core)
+    GameObjectPtr SceneSerializer::ParseGameObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core, std::string& outParentName)
     {
-        // Extract name
         std::string name = ExtractStringValue(jsonObj, "name");
         if (name.empty()) name = "GameObject";
+        
+        outParentName = ExtractStringValue(jsonObj, "parent");
 
-        // Create GameObject
         auto gameObject = scene->CreateGameObject();
         gameObject->SetName(name);
 
@@ -649,14 +652,14 @@ namespace ENGINE
         if (componentsStart == std::string::npos)
         {
             std::cerr << "SceneSerializer: Could not find 'components' key in GameObject JSON" << std::endl;
-            return false;
+            return nullptr;
         }
 
         size_t compObjStart = jsonObj.find('{', componentsStart);
         if (compObjStart == std::string::npos)
         {
             std::cerr << "SceneSerializer: Could not find components object start '{' in GameObject JSON" << std::endl;
-            return false;
+            return nullptr;
         }
 
         // Parse each component
@@ -741,7 +744,7 @@ namespace ENGINE
             }
         }
 
-        return true;
+        return gameObject;
     }
 
     bool SceneSerializer::ParseUIObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core)
@@ -924,6 +927,13 @@ namespace ENGINE
                     }
                 }
             }
+            
+            // Load texture tiling properties (optional, defaults to false and 1,1)
+            bool tilingEnabled = ExtractBoolValue(componentJson, "textureTilingEnabled", false);
+            std::string tilingScaleStr = ExtractArrayValue(componentJson, "textureTilingScale");
+            glm::vec2 tilingScale = tilingScaleStr.empty() ? glm::vec2(1.0f, 1.0f) : ParseVec2(tilingScaleStr);
+            render->SetTextureTilingEnabled(tilingEnabled);
+            render->SetTextureTilingScale(tilingScale);
         }
         else if (componentType == "CameraComponent")
         {

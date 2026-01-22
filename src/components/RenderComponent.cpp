@@ -10,12 +10,12 @@ namespace ENGINE
     RenderComponent::RenderComponent() = default;
 
     RenderComponent::RenderComponent(const std::string& modelPath)
-        : m_modelPath(modelPath), m_shaderName("default")
+        : m_modelPath(modelPath), m_shaderName("Default")
     {
     }
 
     RenderComponent::RenderComponent(const std::string& modelPath, const std::string& texturePath)
-        : m_modelPath(modelPath), m_texturePath(texturePath), m_shaderName("default")
+        : m_modelPath(modelPath), m_texturePath(texturePath), m_shaderName("Default")
     {
     }
 
