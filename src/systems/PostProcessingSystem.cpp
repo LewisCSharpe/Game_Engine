@@ -8,8 +8,8 @@ namespace ENGINE
         : m_width(0)
         , m_height(0)
         , m_bloomThreshold(1.0f)
-        , m_gamma(2.2f)
-        , m_bloomIntensity(1.0f)
+        , m_gamma(1.0f)
+        , m_bloomIntensity(4.5f)
         , m_enabled(true)
         , m_initialized(false)
     {

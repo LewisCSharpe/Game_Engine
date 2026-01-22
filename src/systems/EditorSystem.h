@@ -11,6 +11,8 @@
 #include "CameraComponent.h"
 #include "RenderComponent.h"
 #include "ScriptComponent.h"
+#include "RigidbodyComponent.h"
+#include "BoxColliderComponent.h"
 #include "Scene.h"
 #include "RenderTexture.h"
 #include <imgui.h>
@@ -82,6 +84,8 @@ namespace ENGINE
         void RenderTransformInspector(std::shared_ptr<TransformComponent> transform);
         void RenderCameraInspector(std::shared_ptr<CameraComponent> camera);
         void RenderRenderInspector(std::shared_ptr<RenderComponent> render);
+        void RenderBoxColliderInspector(std::shared_ptr<BoxColliderComponent> boxCollider);
+        void RenderRigidbodyInspector(std::shared_ptr<RigidbodyComponent> rigidbody);
         void RenderScriptInspector(std::shared_ptr<ScriptComponent> script);
         void RenderUITransformInspector(std::shared_ptr<UITransformComponent> transform);
         void RenderUIButtonInspector(std::shared_ptr<UIButtonComponent> button);

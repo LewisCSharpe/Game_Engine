@@ -9,7 +9,8 @@
 #include "RenderComponent.h"
 #include "CameraComponent.h"
 #include "ScriptComponent.h"
-#include "PhysicsComponent.h"
+#include "BoxColliderComponent.h"
+#include "RigidbodyComponent.h"
 #include "PlayerControllerComponent.h"
 #include "InputComponent.h"
 #include "ShaderUniformComponent.h"
@@ -1504,6 +1505,97 @@ namespace ENGINE
         }
     }
 
+    void EditorSystem::RenderBoxColliderInspector(std::shared_ptr<BoxColliderComponent> boxCollider)
+    {
+        if (!boxCollider)
+        {
+            return;
+        }
+
+        ImGui::Text("BoxCollider");
+
+        // Center Offset
+        glm::vec3 centerOffset = boxCollider->GetCenterOffset();
+        float center[3] = { centerOffset.x, centerOffset.y, centerOffset.z };
+        if (ImGui::DragFloat3("Center Offset", center, 0.1f))
+        {
+            boxCollider->SetCenterOffset(glm::vec3(center[0], center[1], center[2]));
+            MarkSceneDirty();
+        }
+
+        // Half Extents
+        glm::vec3 halfExtents = boxCollider->GetHalfExtents();
+        float extents[3] = { halfExtents.x, halfExtents.y, halfExtents.z };
+        if (ImGui::DragFloat3("Half Extents", extents, 0.1f, 0.001f, 1000.0f))
+        {
+            boxCollider->SetHalfExtents(glm::vec3(extents[0], extents[1], extents[2]));
+            MarkSceneDirty();
+        }
+
+        // Is Trigger
+        bool isTrigger = boxCollider->IsTrigger();
+        if (ImGui::Checkbox("Is Trigger", &isTrigger))
+        {
+            boxCollider->SetIsTrigger(isTrigger);
+            MarkSceneDirty();
+        }
+    }
+
+    void EditorSystem::RenderRigidbodyInspector(std::shared_ptr<RigidbodyComponent> rigidbody)
+    {
+        if (!rigidbody)
+        {
+            return;
+        }
+
+        ImGui::Text("Rigidbody");
+
+        // Mass
+        float mass = rigidbody->GetMass();
+        if (ImGui::DragFloat("Mass", &mass, 0.1f, 0.001f, 1000.0f))
+        {
+            rigidbody->SetMass(mass);
+            MarkSceneDirty();
+        }
+
+        // Use Gravity
+        bool useGravity = rigidbody->GetUseGravity();
+        if (ImGui::Checkbox("Use Gravity", &useGravity))
+        {
+            rigidbody->SetUseGravity(useGravity);
+            MarkSceneDirty();
+        }
+
+        // Initial Velocity (editable)
+        glm::vec3 initialVelocity = rigidbody->GetInitialVelocity();
+        float initialVel[3] = { initialVelocity.x, initialVelocity.y, initialVelocity.z };
+        if (ImGui::DragFloat3("Initial Velocity", initialVel, 0.1f))
+        {
+            rigidbody->SetInitialVelocity(glm::vec3(initialVel[0], initialVel[1], initialVel[2]));
+            MarkSceneDirty();
+        }
+
+        // Velocity (read-only display - current runtime velocity)
+        glm::vec3 velocity = rigidbody->GetVelocity();
+        ImGui::Text("Velocity: (%.2f, %.2f, %.2f)", velocity.x, velocity.y, velocity.z);
+
+        // Restitution
+        float restitution = rigidbody->GetRestitution();
+        if (ImGui::DragFloat("Restitution", &restitution, 0.01f, 0.0f, 1.0f))
+        {
+            rigidbody->SetRestitution(restitution);
+            MarkSceneDirty();
+        }
+
+        // Friction
+        float friction = rigidbody->GetFriction();
+        if (ImGui::DragFloat("Friction", &friction, 0.01f, 0.0f, 1.0f))
+        {
+            rigidbody->SetFriction(friction);
+            MarkSceneDirty();
+        }
+    }
+
     void EditorSystem::RenderScriptInspector(std::shared_ptr<ScriptComponent> script)
     {
         if (!script)
@@ -1772,21 +1864,39 @@ namespace ENGINE
             }
         }
 
-        // Physics Component
-        auto physics = gameObject->GetComponent<PhysicsComponent>();
-        if (physics)
+        // BoxCollider Component
+        auto boxCollider = gameObject->GetComponent<BoxColliderComponent>();
+        if (boxCollider)
         {
-            if (ImGui::CollapsingHeader("Physics Component"))
+            if (ImGui::CollapsingHeader("BoxCollider Component"))
             {
-                ImGui::PushID("PhysicsComponent");
+                ImGui::PushID("BoxColliderComponent");
                 if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
                 {
-                    RemoveComponentFromGameObject(gameObject, "PhysicsComponent");
+                    RemoveComponentFromGameObject(gameObject, "BoxColliderComponent");
                     ImGui::PopID();
                     return;
                 }
                 ImGui::PopID();
-                ImGui::Text("Physics Component");
+                RenderBoxColliderInspector(boxCollider);
+            }
+        }
+
+        // Rigidbody Component
+        auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
+        if (rigidbody)
+        {
+            if (ImGui::CollapsingHeader("Rigidbody Component"))
+            {
+                ImGui::PushID("RigidbodyComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "RigidbodyComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                RenderRigidbodyInspector(rigidbody);
             }
         }
 
@@ -1858,7 +1968,8 @@ namespace ENGINE
                 {"RenderComponent", render != nullptr},
                 {"CameraComponent", camera != nullptr},
                 {"ScriptComponent", script != nullptr},
-                {"PhysicsComponent", physics != nullptr},
+                {"BoxColliderComponent", boxCollider != nullptr},
+                {"RigidbodyComponent", rigidbody != nullptr},
                 {"PlayerControllerComponent", playerController != nullptr},
                 {"InputComponent", input != nullptr},
                 {"ShaderUniformComponent", uniforms != nullptr}
@@ -2231,9 +2342,13 @@ namespace ENGINE
         {
             gameObject->AddComponent<ScriptComponent>();
         }
-        else if (componentType == "PhysicsComponent")
+        else if (componentType == "BoxColliderComponent")
         {
-            gameObject->AddComponent<PhysicsComponent>();
+            gameObject->AddComponent<BoxColliderComponent>();
+        }
+        else if (componentType == "RigidbodyComponent")
+        {
+            gameObject->AddComponent<RigidbodyComponent>();
         }
         else if (componentType == "PlayerControllerComponent")
         {
@@ -2270,9 +2385,13 @@ namespace ENGINE
         {
             gameObject->RemoveComponent<ScriptComponent>();
         }
-        else if (componentType == "PhysicsComponent")
+        else if (componentType == "BoxColliderComponent")
         {
-            gameObject->RemoveComponent<PhysicsComponent>();
+            gameObject->RemoveComponent<BoxColliderComponent>();
+        }
+        else if (componentType == "RigidbodyComponent")
+        {
+            gameObject->RemoveComponent<RigidbodyComponent>();
         }
         else if (componentType == "PlayerControllerComponent")
         {

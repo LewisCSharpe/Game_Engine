@@ -34,6 +34,33 @@
         },
         "ScriptComponent": {
           "scriptType": "RotateScript"
+        },
+        "BoxColliderComponent": {
+          "centerOffset": [0, 0, 0],
+          "halfExtents": [0.5, 0.5, 0.5]
+        }
+      }
+    },
+    {
+      "name": "FallingCube",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 5, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "models/cube/CubePrimitive.obj",
+          "texture": "",
+          "shader": ""
+        },
+        "BoxColliderComponent": {
+          "centerOffset": [0, 0, 0],
+          "halfExtents": [0.5, 0.5, 0.5]
+        },
+        "RigidbodyComponent": {
+          "mass": 1.0,
+          "useGravity": true
         }
       }
     },

@@ -21,7 +21,7 @@ namespace ENGINE
             if (gameObject)
             {
                 m_inputComponent = gameObject->GetComponent<InputComponent>();
-                m_physicsComponent = gameObject->GetComponent<PhysicsComponent>();
+                m_rigidbodyComponent = gameObject->GetComponent<RigidbodyComponent>();
                 m_transformComponent = gameObject->GetComponent<TransformComponent>();
             }
         }
@@ -36,10 +36,10 @@ namespace ENGINE
         }
 
         auto input = m_inputComponent.lock();
-        auto physics = m_physicsComponent.lock();
+        auto rigidbody = m_rigidbodyComponent.lock();
         auto transform = m_transformComponent.lock();
 
-        if (!input || !physics || !transform) return;
+        if (!input || !rigidbody || !transform) return;
 
         // Get movement input
         glm::vec3 movement = input->GetMovementInput();
@@ -50,8 +50,8 @@ namespace ENGINE
             glm::vec3 moveDirection = glm::normalize(glm::vec3(movement.x, 0.0f, movement.z));
 
             // Apply movement force
-            glm::vec3 force = moveDirection * m_moveSpeed * physics->GetMass();
-            physics->AddForce(force);
+            glm::vec3 force = moveDirection * m_moveSpeed * rigidbody->GetMass();
+            rigidbody->AddForce(force);
 
             // Rotate to face movement direction using local space rotation
             if (glm::length(moveDirection) > 0.1f)
@@ -65,7 +65,7 @@ namespace ENGINE
         // Handle jumping
         if (input->GetJumpPressed() && m_isGrounded && m_currentJumpCooldown <= 0.0f)
         {
-            physics->AddForce(glm::vec3(0.0f, m_jumpForce * physics->GetMass(), 0.0f));
+            rigidbody->AddForce(glm::vec3(0.0f, m_jumpForce * rigidbody->GetMass(), 0.0f));
             m_currentJumpCooldown = m_jumpCooldown;
             m_isGrounded = false;
         }

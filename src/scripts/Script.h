@@ -31,6 +31,14 @@ namespace ENGINE
         virtual void OnClick() {}  // Called when button is clicked
         virtual void OnRelease() {}  // Called when button is released
 
+        // Physics collision callbacks (called by PhysicsSystem)
+        virtual void OnCollisionEnter(std::shared_ptr<GameObject> other) {}  // Called when collision starts
+        virtual void OnCollisionExit(std::shared_ptr<GameObject> other) {}   // Called when collision ends
+        
+        // Physics trigger callbacks (called by PhysicsSystem for trigger colliders)
+        virtual void OnTriggerEnter(std::shared_ptr<GameObject> other) {}  // Called when trigger collision starts
+        virtual void OnTriggerExit(std::shared_ptr<GameObject> other) {}   // Called when trigger collision ends
+
         // Set the GameObject this script is attached to
         void SetGameObject(std::shared_ptr<GameObject> gameObject) { m_gameObject = gameObject; }
         std::shared_ptr<GameObject> GetGameObject() const { return m_gameObject.lock(); }

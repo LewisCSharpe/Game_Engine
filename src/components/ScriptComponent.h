@@ -32,6 +32,9 @@ namespace ENGINE
 
         // Clear script instance without calling OnDestroy (for DLL unloading)
         void ClearScriptInstance() { m_scriptInstance.reset(); }
+        
+        // Get script instance (for physics system callbacks)
+        std::shared_ptr<Script> GetScriptInstance() const { return m_scriptInstance; }
 
     private:
         std::string m_scriptTypeName;

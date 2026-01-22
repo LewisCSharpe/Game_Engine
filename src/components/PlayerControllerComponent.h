@@ -3,7 +3,7 @@
 #include "Component.h"
 #include "GameObject.h"
 #include "InputComponent.h"
-#include "PhysicsComponent.h"
+#include "RigidbodyComponent.h"
 #include "TransformComponent.h"
 #include <glm/glm.hpp>
 
@@ -31,7 +31,7 @@ namespace ENGINE
 
     private:
         std::weak_ptr<InputComponent> m_inputComponent;
-        std::weak_ptr<PhysicsComponent> m_physicsComponent;
+        std::weak_ptr<RigidbodyComponent> m_rigidbodyComponent;
         std::weak_ptr<TransformComponent> m_transformComponent;
 
         float m_moveSpeed;

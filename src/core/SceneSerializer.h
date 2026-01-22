@@ -17,6 +17,8 @@ namespace ENGINE
     class CameraComponent;
     class ScriptComponent;
     class ShaderUniformComponent;
+    class BoxColliderComponent;
+    class RigidbodyComponent;
     class UITransformComponent;
     class UIButtonComponent;
     class UITextComponent;
@@ -45,6 +47,8 @@ namespace ENGINE
         static std::string WriteCameraComponent(std::shared_ptr<CameraComponent> camera);
         static std::string WriteScriptComponent(std::shared_ptr<ScriptComponent> script);
         static std::string WriteShaderUniformComponent(std::shared_ptr<ShaderUniformComponent> uniforms);
+        static std::string WriteBoxColliderComponent(std::shared_ptr<BoxColliderComponent> boxCollider);
+        static std::string WriteRigidbodyComponent(std::shared_ptr<RigidbodyComponent> rigidbody);
         static std::string WriteUITransformComponent(std::shared_ptr<UITransformComponent> transform);
         static std::string WriteUIButtonComponent(std::shared_ptr<UIButtonComponent> button);
         static std::string WriteUITextComponent(std::shared_ptr<UITextComponent> text);
@@ -57,6 +61,7 @@ namespace ENGINE
         static bool ParseScene(const std::string& json, ScenePtr scene, CoreWeakPtr core);
         static bool ParseGameObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core);
         static bool ParseUIObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core);
+        static void ParseTransformComponent(const std::string& componentJson, GameObjectPtr gameObject, bool willHaveRigidbody);
         static void ParseComponent(const std::string& componentType, const std::string& componentJson, GameObjectPtr gameObject);
         static void ParseUIComponent(const std::string& componentType, const std::string& componentJson, UIObjectPtr uiObject);
         static glm::vec3 ParseVec3(const std::string& json);
@@ -66,5 +71,6 @@ namespace ENGINE
         static std::string ExtractArrayValue(const std::string& json, const std::string& key);
         static float ExtractFloatValue(const std::string& json, const std::string& key, float defaultValue = 0.0f);
         static int ExtractIntValue(const std::string& json, const std::string& key, int defaultValue = 0);
+        static bool ExtractBoolValue(const std::string& json, const std::string& key, bool defaultValue = false);
     };
 }

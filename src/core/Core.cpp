@@ -13,6 +13,7 @@
 #include "UISystem.h"
 #include "InputManager.h"
 #include "EditorSystem.h"
+#include "PhysicsSystem.h"
 #include "RenderTexture.h"
 #include "ScriptRegistry.h"
 #include "ScriptLoader.h"
@@ -37,6 +38,7 @@ namespace ENGINE
         m_postProcessingSystem = std::make_shared<PostProcessingSystem>();
         m_uiSystem = std::make_shared<UISystem>();
         m_inputManager = std::make_shared<InputManager>();
+        m_physicsSystem = std::make_shared<PhysicsSystem>();
         // SceneManager will be created in Initialize() after Core is fully managed by shared_ptr
         // EditorSystem will be created after Core is fully constructed (in Initialize)
     }
@@ -117,6 +119,9 @@ namespace ENGINE
         }
         // NOTE: UISystem will be reinitialized in SwitchToGameMode() when the game window is created
         // This ensures fonts/textures are created in the correct context
+
+        // Initialize physics system
+        m_physicsSystem->Initialize(weak_from_this());
 
         // Create and initialize editor system (after Core is fully constructed)
         if (m_editorMode)
@@ -388,6 +393,9 @@ namespace ENGINE
             // Note: UI anchors are updated automatically when window resizes (in ProcessEvents)
             // No need to update every frame here
         }
+        
+        // NOTE: Physics and GameObject updates are NOT called in editor mode
+        // The game should only run when explicitly in game mode
     }
 
     void Core::UpdateGameMode()
@@ -414,6 +422,13 @@ namespace ENGINE
             // No need to update every frame here
         }
         
+        // Update physics system (before GameObject updates)
+        // Skip physics on first frame after reset (deltaTime might be 0 or invalid)
+        if (!m_paused && m_physicsSystem && m_deltaTime > 0.0f)
+        {
+            m_physicsSystem->Update(m_deltaTime);
+        }
+
         // Update GameObjects in Core's main loop
         if (!m_paused)
         {
@@ -1416,17 +1431,6 @@ namespace ENGINE
             
             // Step 3: End scene rendering
             m_renderSystem->EndSceneRender();
-
-            // Step 4: Apply post-processing (bloom) to the scene texture
-        // ============================================================
-        // POST-PROCESSING CONTROL:
-        // To enable/disable post-processing or adjust bloom settings:
-        //   auto postProc = m_core->GetPostProcessingSystem();
-        //   postProc->SetEnabled(true/false);           // Enable/disable post-processing
-        //   postProc->SetBloomIntensity(0.0-1.0);      // Adjust bloom intensity
-        //   postProc->SetGamma(2.2);                    // Adjust gamma correction
-        //   postProc->SetBloomThreshold(1.0);           // Adjust bloom threshold
-        // ============================================================
         
         // CRITICAL: Ensure game window context is current before post-processing
         if (m_gameWindowSystem)

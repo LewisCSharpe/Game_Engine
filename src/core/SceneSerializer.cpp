@@ -9,6 +9,8 @@
 #include "CameraComponent.h"
 #include "ScriptComponent.h"
 #include "ShaderUniformComponent.h"
+#include "BoxColliderComponent.h"
+#include "RigidbodyComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
@@ -187,6 +189,24 @@ namespace ENGINE
             ss << WriteShaderUniformComponent(uniforms);
         }
 
+        // BoxColliderComponent
+        auto boxCollider = gameObject->GetComponent<BoxColliderComponent>();
+        if (boxCollider)
+        {
+            if (!firstComponent) ss << ",\n";
+            firstComponent = false;
+            ss << WriteBoxColliderComponent(boxCollider);
+        }
+
+        // RigidbodyComponent
+        auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
+        if (rigidbody)
+        {
+            if (!firstComponent) ss << ",\n";
+            firstComponent = false;
+            ss << WriteRigidbodyComponent(rigidbody);
+        }
+
         ss << "\n      }\n";
         ss << "    }";
         return ss.str();
@@ -281,6 +301,30 @@ namespace ENGINE
         std::stringstream ss;
         ss << "        \"ScriptComponent\": {\n";
         ss << "          \"scriptType\": \"" << EscapeString(script->GetScriptTypeName()) << "\"\n";
+        ss << "        }";
+        return ss.str();
+    }
+
+    std::string SceneSerializer::WriteBoxColliderComponent(std::shared_ptr<BoxColliderComponent> boxCollider)
+    {
+        std::stringstream ss;
+        ss << "        \"BoxColliderComponent\": {\n";
+        ss << "          \"centerOffset\": " << WriteVec3(boxCollider->GetCenterOffset()) << ",\n";
+        ss << "          \"halfExtents\": " << WriteVec3(boxCollider->GetHalfExtents()) << ",\n";
+        ss << "          \"isTrigger\": " << (boxCollider->IsTrigger() ? "true" : "false") << "\n";
+        ss << "        }";
+        return ss.str();
+    }
+
+    std::string SceneSerializer::WriteRigidbodyComponent(std::shared_ptr<RigidbodyComponent> rigidbody)
+    {
+        std::stringstream ss;
+        ss << "        \"RigidbodyComponent\": {\n";
+        ss << "          \"mass\": " << rigidbody->GetMass() << ",\n";
+        ss << "          \"useGravity\": " << (rigidbody->GetUseGravity() ? "true" : "false") << ",\n";
+        ss << "          \"initialVelocity\": " << WriteVec3(rigidbody->GetInitialVelocity()) << ",\n";
+        ss << "          \"restitution\": " << rigidbody->GetRestitution() << ",\n";
+        ss << "          \"friction\": " << rigidbody->GetFriction() << "\n";
         ss << "        }";
         return ss.str();
     }
@@ -536,10 +580,30 @@ namespace ENGINE
             }
         }
 
+        // First, check if GameObject will have a RigidbodyComponent
+        bool willHaveRigidbody = false;
+        for (const auto& [compType, compJson] : components)
+        {
+            if (compType == "RigidbodyComponent")
+            {
+                willHaveRigidbody = true;
+                break;
+            }
+        }
+        
         // Create components
         for (const auto& [compType, compJson] : components)
         {
-            ParseComponent(compType, compJson, gameObject);
+            // Pass willHaveRigidbody flag to ParseComponent for TransformComponent
+            // Note: We always set position from file on load/reload (physics will take over in game mode)
+            if (compType == "TransformComponent")
+            {
+                ParseTransformComponent(compJson, gameObject, willHaveRigidbody);
+            }
+            else
+            {
+                ParseComponent(compType, compJson, gameObject);
+            }
         }
 
         return true;
@@ -657,27 +721,44 @@ namespace ENGINE
         return true;
     }
 
+    void SceneSerializer::ParseTransformComponent(const std::string& componentJson, GameObjectPtr gameObject, bool willHaveRigidbody)
+    {
+        // TransformComponent is added by default in CreateGameObject, so get existing one
+        auto transform = gameObject->GetComponent<TransformComponent>();
+        if (!transform)
+        {
+            // Fallback: add if somehow missing (shouldn't happen)
+            transform = gameObject->AddComponent<TransformComponent>();
+        }
+        
+        // Extract array values directly from JSON
+        std::string posStr = ExtractArrayValue(componentJson, "position");
+        std::string rotStr = ExtractArrayValue(componentJson, "rotation");
+        std::string scaleStr = ExtractArrayValue(componentJson, "scale");
+        glm::vec3 pos = ParseVec3(posStr);
+        glm::vec3 rot = ParseVec3(rotStr);
+        glm::vec3 scale = ParseVec3(scaleStr);
+        
+        // CRITICAL: Always set position from file when loading/reloading scene
+        // This ensures:
+        // 1. Initial position is set correctly from scene file
+        // 2. Editor reload restores saved positions
+        // Physics system will take over position control when game mode starts
+        // The physics system only updates position during game mode, not in editor
+        transform->SetPosition(pos);
+        
+        // Always set rotation and scale (these aren't controlled by physics)
+        transform->SetRotation(rot);
+        transform->SetScale(scale);
+    }
+
     void SceneSerializer::ParseComponent(const std::string& componentType, const std::string& componentJson, GameObjectPtr gameObject)
     {
         if (componentType == "TransformComponent")
         {
-            // TransformComponent is added by default in CreateGameObject, so get existing one
-            auto transform = gameObject->GetComponent<TransformComponent>();
-            if (!transform)
-            {
-                // Fallback: add if somehow missing (shouldn't happen)
-                transform = gameObject->AddComponent<TransformComponent>();
-            }
-            // Extract array values directly from JSON
-            std::string posStr = ExtractArrayValue(componentJson, "position");
-            std::string rotStr = ExtractArrayValue(componentJson, "rotation");
-            std::string scaleStr = ExtractArrayValue(componentJson, "scale");
-            glm::vec3 pos = ParseVec3(posStr);
-            glm::vec3 rot = ParseVec3(rotStr);
-            glm::vec3 scale = ParseVec3(scaleStr);
-            transform->SetPosition(pos);
-            transform->SetRotation(rot);
-            transform->SetScale(scale);
+            // This should not be called directly - use ParseTransformComponent instead
+            // But keep this for backwards compatibility
+            ParseTransformComponent(componentJson, gameObject, false);
         }
         else if (componentType == "RenderComponent")
         {
@@ -752,6 +833,44 @@ namespace ENGINE
                     uniforms->SetDynamicUniform<float>("uTime", [core]() { return core->GetScaledTime(5.0f); });
                 }
             }
+        }
+        else if (componentType == "BoxColliderComponent")
+        {
+            auto boxCollider = gameObject->AddComponent<BoxColliderComponent>();
+            std::string centerOffsetStr = ExtractArrayValue(componentJson, "centerOffset");
+            std::string halfExtentsStr = ExtractArrayValue(componentJson, "halfExtents");
+            
+            glm::vec3 centerOffset = centerOffsetStr.empty() ? glm::vec3(0.0f) : ParseVec3(centerOffsetStr);
+            glm::vec3 halfExtents = halfExtentsStr.empty() ? glm::vec3(0.5f) : ParseVec3(halfExtentsStr);
+            bool isTrigger = ExtractBoolValue(componentJson, "isTrigger", false);
+            
+            boxCollider->SetCenterOffset(centerOffset);
+            boxCollider->SetHalfExtents(halfExtents);
+            boxCollider->SetIsTrigger(isTrigger);
+        }
+        else if (componentType == "RigidbodyComponent")
+        {
+            auto rigidbody = gameObject->AddComponent<RigidbodyComponent>();
+            float mass = ExtractFloatValue(componentJson, "mass", 1.0f);
+            bool useGravity = ExtractBoolValue(componentJson, "useGravity", true);
+            
+            // Extract initial velocity (optional, defaults to 0,0,0)
+            std::string initialVelStr = ExtractArrayValue(componentJson, "initialVelocity");
+            glm::vec3 initialVelocity(0.0f, 0.0f, 0.0f);
+            if (!initialVelStr.empty())
+            {
+                initialVelocity = ParseVec3(initialVelStr);
+            }
+            
+            // Extract restitution and friction (optional, use default values from constructor)
+            float restitution = ExtractFloatValue(componentJson, "restitution", 0.3f);
+            float friction = ExtractFloatValue(componentJson, "friction", 0.2f);
+            
+            rigidbody->SetMass(mass);
+            rigidbody->SetUseGravity(useGravity);
+            rigidbody->SetInitialVelocity(initialVelocity);
+            rigidbody->SetRestitution(restitution);
+            rigidbody->SetFriction(friction);
         }
     }
 
@@ -1098,5 +1217,26 @@ namespace ENGINE
         {
             return defaultValue;
         }
+    }
+
+    bool SceneSerializer::ExtractBoolValue(const std::string& json, const std::string& key, bool defaultValue)
+    {
+        std::string searchKey = "\"" + key + "\":";
+        size_t keyPos = json.find(searchKey);
+        if (keyPos == std::string::npos) return defaultValue;
+
+        size_t valueStart = keyPos + searchKey.length();
+        while (valueStart < json.length() && (json[valueStart] == ' ' || json[valueStart] == '\t'))
+            valueStart++;
+
+        size_t valueEnd = valueStart;
+        while (valueEnd < json.length() && 
+               json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
+            valueEnd++;
+
+        std::string valueStr = json.substr(valueStart, valueEnd - valueStart);
+        if (valueStr == "true") return true;
+        if (valueStr == "false") return false;
+        return defaultValue;
     }
 }

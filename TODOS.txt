@@ -78,13 +78,21 @@ TODOS:
 . splitting up editor system into appropriate scripts and within separate editor folder
 . multiple render textures for post processing sort out
 -----------------. ui script components include UI button scripts saved in .scene accordingly
-. on hover and off hover
+. on hover and off hover buttons
 -----------------. fix debug console warning gameobject outputs
 . correct full destruction order upon closing program
-
+. post processing options
+. proper custom shader support, may allready be done kinda
+. object children and appropriate behaviour
+. duplicating objects
+. new objects using full path definition for assets, should only be from the assets folder, only display the file directory from assets folder in editor, do not show full path 
+.fix opening scene file
+. scene transition from within runing game
+. adding new component to bottom of list in inspector view to make more sense
 
 EXTRAS :
 . model multiple image texture support
 . additional model file support such as fbx
+. angular / rotational physics
 
 
