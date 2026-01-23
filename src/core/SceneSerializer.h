@@ -19,6 +19,7 @@ namespace ENGINE
     class ShaderUniformComponent;
     class BoxColliderComponent;
     class RigidbodyComponent;
+    class PointLightComponent;
     class UITransformComponent;
     class UIButtonComponent;
     class UITextComponent;
@@ -49,6 +50,7 @@ namespace ENGINE
         static std::string WriteShaderUniformComponent(std::shared_ptr<ShaderUniformComponent> uniforms);
         static std::string WriteBoxColliderComponent(std::shared_ptr<BoxColliderComponent> boxCollider);
         static std::string WriteRigidbodyComponent(std::shared_ptr<RigidbodyComponent> rigidbody);
+        static std::string WritePointLightComponent(std::shared_ptr<PointLightComponent> pointLight);
         static std::string WriteUITransformComponent(std::shared_ptr<UITransformComponent> transform);
         static std::string WriteUIButtonComponent(std::shared_ptr<UIButtonComponent> button);
         static std::string WriteUITextComponent(std::shared_ptr<UITextComponent> text);

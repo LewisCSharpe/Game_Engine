@@ -96,10 +96,14 @@ TODOS:
 --------------------------.default in core to load first scene in list not hardcoded to simpletestscene
 . remove anything kept for backward compatibility that is not being used, remove any unused legacy code
 .proper shader uniforms support and overall proper custom shader support
+.cap framerate
+. diagnostics, framerate
+. reorg menu bar buttons
 
 EXTRAS :
 . model multiple image texture support
 . additional model file support such as fbx
 . angular / rotational physics
 . more fonts
+.support for more than 8 point lights
 

@@ -25,6 +25,7 @@ namespace ENGINE
     class InputManager;
     class EditorSystem;
     class PhysicsSystem;
+    class LightingSystem;
 
     // Smart pointer aliases
     using GameObjectPtr = std::shared_ptr<GameObject>;
@@ -102,6 +103,7 @@ namespace ENGINE
         std::shared_ptr<EditorSystem> GetEditorSystem() { return m_editorSystem; }
         std::shared_ptr<SceneManager> GetSceneManager() { return m_sceneManager; }
         std::shared_ptr<PhysicsSystem> GetPhysicsSystem() { return m_physicsSystem; }
+        std::shared_ptr<LightingSystem> GetLightingSystem() { return m_lightingSystem; }
         std::weak_ptr<Core> GetWeakCore() { return std::weak_ptr<Core>(shared_from_this()); }
         
         // Helper methods for UIObject management
@@ -142,6 +144,7 @@ namespace ENGINE
         std::shared_ptr<EditorSystem> m_editorSystem;
         std::shared_ptr<SceneManager> m_sceneManager;
         std::shared_ptr<PhysicsSystem> m_physicsSystem;
+        std::shared_ptr<LightingSystem> m_lightingSystem;
 
         // Scene management
         ScenePtr m_activeScene;

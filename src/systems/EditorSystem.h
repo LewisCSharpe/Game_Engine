@@ -13,6 +13,7 @@
 #include "ScriptComponent.h"
 #include "RigidbodyComponent.h"
 #include "BoxColliderComponent.h"
+#include "PointLightComponent.h"
 #include "Scene.h"
 #include "RenderTexture.h"
 #include <imgui.h>
@@ -80,6 +81,7 @@ namespace ENGINE
         void RenderPostProcessingMenu();
         void RenderPostProcessingParametersWindow();
         void RenderBackgroundColorEditor();
+        void RenderShadowSettingsWindow();
         void RenderHierarchy();
         void RenderGameObjectHierarchy(GameObjectPtr gameObject, int depth = 0);
         void RenderSceneView();
@@ -91,6 +93,7 @@ namespace ENGINE
         void RenderBoxColliderInspector(std::shared_ptr<BoxColliderComponent> boxCollider);
         void RenderRigidbodyInspector(std::shared_ptr<RigidbodyComponent> rigidbody);
         void RenderScriptInspector(std::shared_ptr<ScriptComponent> script);
+        void RenderPointLightInspector(std::shared_ptr<PointLightComponent> pointLight);
         void RenderUITransformInspector(std::shared_ptr<UITransformComponent> transform);
         void RenderUIButtonInspector(std::shared_ptr<UIButtonComponent> button);
         void RenderUITextInspector(std::shared_ptr<UITextComponent> text);
@@ -160,6 +163,9 @@ namespace ENGINE
         
         // Background color editor
         bool m_showBackgroundColorEditor = false;  // Whether to show background color editing window
+        
+        // Shadow settings
+        bool m_showShadowSettings = false;  // Whether to show shadow settings window
         
         // UIObjects rendering
         std::shared_ptr<RenderTexture> m_uiRenderTexture;  // Render texture for UIObjects in editor view

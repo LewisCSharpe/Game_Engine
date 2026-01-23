@@ -14,6 +14,7 @@
 #include "PlayerControllerComponent.h"
 #include "InputComponent.h"
 #include "ShaderUniformComponent.h"
+#include "PointLightComponent.h"
 #include "RenderTexture.h"
 #include "PostProcessingSystem.h"
 #include "UISystem.h"
@@ -1011,6 +1012,10 @@ namespace ENGINE
                 {
                     m_showBackgroundColorEditor = true;
                 }
+                if (ImGui::MenuItem("Shadow Settings"))
+                {
+                    m_showShadowSettings = true;
+                }
                 ImGui::EndMenu();
             }
 
@@ -1044,6 +1049,12 @@ namespace ENGINE
         if (m_showBackgroundColorEditor)
         {
             RenderBackgroundColorEditor();
+        }
+        
+        // Render shadow settings window if open
+        if (m_showShadowSettings)
+        {
+            RenderShadowSettingsWindow();
         }
     }
 
@@ -1194,6 +1205,7 @@ namespace ENGINE
                 postProcessingSystem->SetParameter("gamma", gamma);
                 MarkSceneDirty();
             }
+            ImGui::TextDisabled("Gamma correction for tone mapping");
         }
         // For Blur shader, show blur-specific parameters
         else if (selectedShader == "Blur")
@@ -1261,6 +1273,66 @@ namespace ENGINE
 
         ImGui::Spacing();
         ImGui::TextDisabled("This color will be used to clear the scene background.");
+
+        ImGui::End();
+    }
+
+    void EditorSystem::RenderShadowSettingsWindow()
+    {
+        auto core = m_core.lock();
+        if (!core)
+        {
+            return;
+        }
+
+        auto renderSystem = core->GetRenderSystem();
+        if (!renderSystem)
+        {
+            m_showShadowSettings = false;
+            return;
+        }
+
+        ImGui::Begin("Shadow Settings", &m_showShadowSettings);
+
+        // Enable/Disable shadow mapping
+        bool shadowEnabled = renderSystem->IsShadowEnabled();
+        if (ImGui::Checkbox("Enable Shadow Mapping", &shadowEnabled))
+        {
+            renderSystem->SetShadowEnabled(shadowEnabled);
+            MarkSceneDirty();
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        // Shadow map resolution
+        int shadowResolution = renderSystem->GetShadowResolution();
+        if (shadowResolution == 0)
+        {
+            shadowResolution = 2048;  // Default value
+        }
+
+        if (ImGui::InputInt("Shadow Map Resolution", &shadowResolution, 256, 512))
+        {
+            // Clamp resolution to reasonable values
+            if (shadowResolution < 256)
+            {
+                shadowResolution = 256;
+            }
+            else if (shadowResolution > 8192)
+            {
+                shadowResolution = 8192;
+            }
+
+            renderSystem->SetShadowResolution(shadowResolution);
+            MarkSceneDirty();
+        }
+
+        ImGui::Spacing();
+        ImGui::TextDisabled("Shadow map will be %dx%d (1:1 aspect ratio)", shadowResolution, shadowResolution);
+        ImGui::Spacing();
+        ImGui::TextDisabled("Higher resolution = better shadow quality but more GPU memory.");
 
         ImGui::End();
     }
@@ -2148,6 +2220,56 @@ namespace ENGINE
         }
     }
 
+    void EditorSystem::RenderPointLightInspector(std::shared_ptr<PointLightComponent> pointLight)
+    {
+        if (!pointLight)
+        {
+            return;
+        }
+
+        // Color
+        glm::vec3 color = pointLight->GetColor();
+        float colorArray[3] = { color.x, color.y, color.z };
+        if (ImGui::ColorEdit3("Color", colorArray))
+        {
+            pointLight->SetColor(glm::vec3(colorArray[0], colorArray[1], colorArray[2]));
+            MarkSceneDirty();
+        }
+
+        // Diffuse Amount
+        float diffuseAmount = pointLight->GetDiffuseAmount();
+        if (ImGui::SliderFloat("Diffuse Amount", &diffuseAmount, 0.0f, 2.0f))
+        {
+            pointLight->SetDiffuseAmount(diffuseAmount);
+            MarkSceneDirty();
+        }
+
+        // Specular Amount
+        float specularAmount = pointLight->GetSpecularAmount();
+        if (ImGui::SliderFloat("Specular Amount", &specularAmount, 0.0f, 2.0f))
+        {
+            pointLight->SetSpecularAmount(specularAmount);
+            MarkSceneDirty();
+        }
+
+        // Intensity
+        float intensity = pointLight->GetIntensity();
+        if (ImGui::SliderFloat("Intensity", &intensity, 0.0f, 10.0f))
+        {
+            pointLight->SetIntensity(intensity);
+            MarkSceneDirty();
+        }
+
+        // Range
+        float range = pointLight->GetRange();
+        if (ImGui::SliderFloat("Range", &range, 0.1f, 100.0f))
+        {
+            pointLight->SetRange(range);
+            MarkSceneDirty();
+        }
+        ImGui::TextDisabled("Distance at which light fades to zero (higher = longer range)");
+    }
+
     void EditorSystem::RenderInspector()
     {
         if (m_hierarchyMode == HierarchyMode::GameObjects)
@@ -2283,6 +2405,17 @@ namespace ENGINE
         // Since GameObject doesn't expose component iteration directly,
         // we'll check for known component types
 
+        // Get component references for Add Component popup and rendering
+        auto render = gameObject->GetComponent<RenderComponent>();
+        auto camera = gameObject->GetComponent<CameraComponent>();
+        auto script = gameObject->GetComponent<ScriptComponent>();
+        auto boxCollider = gameObject->GetComponent<BoxColliderComponent>();
+        auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
+        auto playerController = gameObject->GetComponent<PlayerControllerComponent>();
+        auto input = gameObject->GetComponent<InputComponent>();
+        auto uniforms = gameObject->GetComponent<ShaderUniformComponent>();
+        auto pointLight = gameObject->GetComponent<PointLightComponent>();
+
         // Transform Component (fully implemented, always present, can't remove)
         auto transform = gameObject->GetComponent<TransformComponent>();
         if (transform)
@@ -2294,7 +2427,6 @@ namespace ENGINE
         }
 
         // Render Component
-        auto render = gameObject->GetComponent<RenderComponent>();
         if (render)
         {
             if (ImGui::CollapsingHeader("Render Component"))
@@ -2312,7 +2444,6 @@ namespace ENGINE
         }
 
         // Camera Component
-        auto camera = gameObject->GetComponent<CameraComponent>();
         if (camera)
         {
             if (ImGui::CollapsingHeader("Camera Component"))
@@ -2330,7 +2461,6 @@ namespace ENGINE
         }
 
         // Script Component
-        auto script = gameObject->GetComponent<ScriptComponent>();
         if (script)
         {
             if (ImGui::CollapsingHeader("Script Component"))
@@ -2348,7 +2478,6 @@ namespace ENGINE
         }
 
         // BoxCollider Component
-        auto boxCollider = gameObject->GetComponent<BoxColliderComponent>();
         if (boxCollider)
         {
             if (ImGui::CollapsingHeader("BoxCollider Component"))
@@ -2366,7 +2495,6 @@ namespace ENGINE
         }
 
         // Rigidbody Component
-        auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
         if (rigidbody)
         {
             if (ImGui::CollapsingHeader("Rigidbody Component"))
@@ -2384,7 +2512,6 @@ namespace ENGINE
         }
 
         // PlayerController Component
-        auto playerController = gameObject->GetComponent<PlayerControllerComponent>();
         if (playerController)
         {
             if (ImGui::CollapsingHeader("PlayerController Component"))
@@ -2402,7 +2529,6 @@ namespace ENGINE
         }
 
         // Input Component
-        auto input = gameObject->GetComponent<InputComponent>();
         if (input)
         {
             if (ImGui::CollapsingHeader("Input Component"))
@@ -2420,7 +2546,6 @@ namespace ENGINE
         }
 
         // ShaderUniform Component
-        auto uniforms = gameObject->GetComponent<ShaderUniformComponent>();
         if (uniforms)
         {
             if (ImGui::CollapsingHeader("ShaderUniform Component"))
@@ -2434,6 +2559,23 @@ namespace ENGINE
                 }
                 ImGui::PopID();
                 ImGui::Text("ShaderUniform Component");
+            }
+        }
+
+        // PointLight Component
+        if (pointLight)
+        {
+            if (ImGui::CollapsingHeader("PointLight Component"))
+            {
+                ImGui::PushID("PointLightComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "PointLightComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                RenderPointLightInspector(pointLight);
             }
         }
 
@@ -2455,7 +2597,8 @@ namespace ENGINE
                 {"RigidbodyComponent", rigidbody != nullptr},
                 {"PlayerControllerComponent", playerController != nullptr},
                 {"InputComponent", input != nullptr},
-                {"ShaderUniformComponent", uniforms != nullptr}
+                {"ShaderUniformComponent", uniforms != nullptr},
+                {"PointLightComponent", pointLight != nullptr}
             };
 
             for (const auto& [typeName, hasComponent] : componentTypes)
@@ -2844,6 +2987,10 @@ namespace ENGINE
         else if (componentType == "ShaderUniformComponent")
         {
             gameObject->AddComponent<ShaderUniformComponent>();
+        }
+        else if (componentType == "PointLightComponent")
+        {
+            gameObject->AddComponent<PointLightComponent>();
         }
 
         MarkSceneDirty();
@@ -3243,6 +3390,17 @@ namespace ENGINE
         {
             auto dstUniforms = duplicated->AddComponent<ShaderUniformComponent>();
             dstUniforms->SetShaderName(srcUniforms->GetShaderName());
+        }
+
+        // Copy PointLightComponent
+        if (auto srcPointLight = source->GetComponent<PointLightComponent>())
+        {
+            auto dstPointLight = duplicated->AddComponent<PointLightComponent>();
+            dstPointLight->SetColor(srcPointLight->GetColor());
+            dstPointLight->SetDiffuseAmount(srcPointLight->GetDiffuseAmount());
+            dstPointLight->SetSpecularAmount(srcPointLight->GetSpecularAmount());
+            dstPointLight->SetIntensity(srcPointLight->GetIntensity());
+            dstPointLight->SetRange(srcPointLight->GetRange());
         }
 
         return duplicated;  // Duplicate is unparented by default

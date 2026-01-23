@@ -14,6 +14,7 @@
 #include "InputManager.h"
 #include "EditorSystem.h"
 #include "PhysicsSystem.h"
+#include "LightingSystem.h"
 #include "RenderTexture.h"
 #include "ScriptRegistry.h"
 #include "ScriptLoader.h"
@@ -39,6 +40,7 @@ namespace ENGINE
         m_uiSystem = std::make_shared<UISystem>();
         m_inputManager = std::make_shared<InputManager>();
         m_physicsSystem = std::make_shared<PhysicsSystem>();
+        m_lightingSystem = std::make_shared<LightingSystem>();
         // SceneManager will be created in Initialize() after Core is fully managed by shared_ptr
         // EditorSystem will be created after Core is fully constructed (in Initialize)
     }
@@ -1289,6 +1291,13 @@ namespace ENGINE
     void Core::Draw()
     {
         if (!m_running) return;
+
+        // Update lighting system before rendering
+        if (m_lightingSystem && m_activeScene)
+        {
+            const auto& gameObjects = m_activeScene->GetGameObjects();
+            m_lightingSystem->Update(gameObjects);
+        }
 
         // Determine which window system to use based on mode
         std::shared_ptr<WindowSystem> activeWindow = m_editorMode ? m_windowSystem : m_gameWindowSystem;

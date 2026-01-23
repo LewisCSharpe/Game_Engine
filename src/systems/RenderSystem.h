@@ -11,12 +11,15 @@
 #include "Model.h"
 #include "Texture.h"
 #include "RenderTexture.h"
+#include "LightingSystem.h"
+#include "ShadowMap.h"
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 #include <glm/ext.hpp>
 #include <memory>
 #include <algorithm>
 #include <string>
+#include <array>
 
 namespace ENGINE
 {
@@ -52,8 +55,16 @@ namespace ENGINE
         // Public method to force camera matrix update (useful for game mode)
         void UpdateCameraMatrices();  // Update view/projection from active camera
 
+        // Shadow mapping settings
+        void SetShadowEnabled(bool enabled);
+        bool IsShadowEnabled() const { return m_shadowEnabled; }
+        void SetShadowResolution(int resolution);
+        int GetShadowResolution() const { return (m_shadowMaps[0] && m_shadowMaps[0]->IsValid()) ? m_shadowMaps[0]->GetResolution() : m_shadowResolution; }
+
     private:
         void DrawEntity(GameObjectPtr gameObject);
+        void DrawEntityShadow(GameObjectPtr gameObject, std::shared_ptr<Shader> shadowShader, const glm::mat4& lightView, const glm::mat4& lightProjection);
+        void RenderShadowPass(const std::vector<GameObjectPtr>& gameObjects);
         void SortTransparentEntities(std::vector<GameObjectPtr>& gameObjects);
 
         GameObjectPtr m_activeCamera;
@@ -69,5 +80,14 @@ namespace ENGINE
         std::shared_ptr<RenderTexture> m_renderTexture;
         int m_width;
         int m_height;
+
+        // Shadow mapping (support up to 8 shadow-casting lights)
+        // Limited by GPU varying output limit (8 vec4s = 32 components, safe for all GPUs)
+        static constexpr int MAX_SHADOW_LIGHTS = 8;
+        std::array<std::shared_ptr<ShadowMap>, MAX_SHADOW_LIGHTS> m_shadowMaps;
+        int m_shadowLightCount = 0;  // Number of active shadow-casting lights
+        bool m_shadowEnabled = false;
+        int m_shadowResolution = 2048;  // Stored resolution setting (used when enabling shadows)
+        std::shared_ptr<Shader> m_shadowShader;
     };
 }

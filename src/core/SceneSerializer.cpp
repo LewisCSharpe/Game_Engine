@@ -11,11 +11,13 @@
 #include "ShaderUniformComponent.h"
 #include "BoxColliderComponent.h"
 #include "RigidbodyComponent.h"
+#include "PointLightComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
 #include "ResourceManager.h"
 #include "WindowSystem.h"
+#include "RenderSystem.h"
 #include "PostProcessingSystem.h"
 #include <fstream>
 #include <sstream>
@@ -130,6 +132,29 @@ namespace ENGINE
             file << "    \"enabled\": false,\n";
             file << "    \"shader\": \"\",\n";
             file << "    \"parameters\": {}\n";
+        }
+        file << "  },\n";
+        
+        // Write shadow settings
+        file << "  \"shadowSettings\": {\n";
+        if (core)
+        {
+            auto renderSystem = core->GetRenderSystem();
+            if (renderSystem)
+            {
+                file << "    \"enabled\": " << (renderSystem->IsShadowEnabled() ? "true" : "false") << ",\n";
+                file << "    \"resolution\": " << renderSystem->GetShadowResolution() << "\n";
+            }
+            else
+            {
+                file << "    \"enabled\": false,\n";
+                file << "    \"resolution\": 2048\n";
+            }
+        }
+        else
+        {
+            file << "    \"enabled\": false,\n";
+            file << "    \"resolution\": 2048\n";
         }
         file << "  },\n";
         
@@ -268,6 +293,15 @@ namespace ENGINE
             ss << WriteRigidbodyComponent(rigidbody);
         }
 
+        // PointLightComponent
+        auto pointLight = gameObject->GetComponent<PointLightComponent>();
+        if (pointLight)
+        {
+            if (!firstComponent) ss << ",\n";
+            firstComponent = false;
+            ss << WritePointLightComponent(pointLight);
+        }
+
         ss << "\n      }\n";
         ss << "    }";
         return ss.str();
@@ -388,6 +422,19 @@ namespace ENGINE
         ss << "          \"initialVelocity\": " << WriteVec3(rigidbody->GetInitialVelocity()) << ",\n";
         ss << "          \"restitution\": " << rigidbody->GetRestitution() << ",\n";
         ss << "          \"friction\": " << rigidbody->GetFriction() << "\n";
+        ss << "        }";
+        return ss.str();
+    }
+
+    std::string SceneSerializer::WritePointLightComponent(std::shared_ptr<PointLightComponent> pointLight)
+    {
+        std::stringstream ss;
+        ss << "        \"PointLightComponent\": {\n";
+        ss << "          \"color\": " << WriteVec3(pointLight->GetColor()) << ",\n";
+        ss << "          \"diffuseAmount\": " << pointLight->GetDiffuseAmount() << ",\n";
+        ss << "          \"specularAmount\": " << pointLight->GetSpecularAmount() << ",\n";
+        ss << "          \"intensity\": " << pointLight->GetIntensity() << ",\n";
+        ss << "          \"range\": " << pointLight->GetRange() << "\n";
         ss << "        }";
         return ss.str();
     }
@@ -618,6 +665,39 @@ namespace ENGINE
                         postProcessingSystem->SetPostProcessingShader(shaderName);
                     }
                     postProcessingSystem->SetEnabled(enabled);
+                }
+            }
+        }
+
+        // Parse shadow settings
+        size_t shadowSettingsStart = json.find("\"shadowSettings\":");
+        if (shadowSettingsStart != std::string::npos)
+        {
+            auto corePtr = core.lock();
+            if (corePtr)
+            {
+                auto renderSystem = corePtr->GetRenderSystem();
+                if (renderSystem)
+                {
+                    // Extract enabled state
+                    bool enabled = ExtractBoolValue(json.substr(shadowSettingsStart), "enabled", false);
+                    
+                    // Extract resolution
+                    int resolution = ExtractIntValue(json.substr(shadowSettingsStart), "resolution", 2048);
+                    
+                    // Clamp resolution to reasonable values
+                    if (resolution < 256)
+                    {
+                        resolution = 256;
+                    }
+                    else if (resolution > 8192)
+                    {
+                        resolution = 8192;
+                    }
+                    
+                    // Set shadow settings
+                    renderSystem->SetShadowResolution(resolution);
+                    renderSystem->SetShadowEnabled(enabled);
                 }
             }
         }
@@ -1016,6 +1096,26 @@ namespace ENGINE
             rigidbody->SetInitialVelocity(initialVelocity);
             rigidbody->SetRestitution(restitution);
             rigidbody->SetFriction(friction);
+        }
+        else if (componentType == "PointLightComponent")
+        {
+            auto pointLight = gameObject->AddComponent<PointLightComponent>();
+            
+            // Extract color (optional, defaults to white)
+            std::string colorStr = ExtractArrayValue(componentJson, "color");
+            glm::vec3 color = colorStr.empty() ? glm::vec3(1.0f, 1.0f, 1.0f) : ParseVec3(colorStr);
+            
+            // Extract amounts and intensity (optional, use default values)
+            float diffuseAmount = ExtractFloatValue(componentJson, "diffuseAmount", 1.0f);
+            float specularAmount = ExtractFloatValue(componentJson, "specularAmount", 1.0f);
+            float intensity = ExtractFloatValue(componentJson, "intensity", 1.0f);
+            float range = ExtractFloatValue(componentJson, "range", 10.0f);
+            
+            pointLight->SetColor(color);
+            pointLight->SetDiffuseAmount(diffuseAmount);
+            pointLight->SetSpecularAmount(specularAmount);
+            pointLight->SetIntensity(intensity);
+            pointLight->SetRange(range);
         }
     }
 
