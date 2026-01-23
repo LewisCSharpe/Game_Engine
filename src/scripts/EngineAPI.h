@@ -26,6 +26,7 @@ namespace ENGINE
     class Core;
     class UIButtonComponent;
     class UITextComponent;
+    class AudioSourceComponent;
 
     /**
      * @brief Unity-like Engine API namespace
@@ -43,6 +44,8 @@ namespace ENGINE
         using IsRunningFunc = bool(*)();
         using SetButtonTextFunc = void(*)(std::shared_ptr<UIButtonComponent>, const std::string&);
         using SetTextComponentTextFunc = void(*)(std::shared_ptr<UITextComponent>, const std::string&);
+        using PlayAudioFunc = void(*)(std::shared_ptr<AudioSourceComponent>);
+        using StopAudioFunc = void(*)(std::shared_ptr<AudioSourceComponent>);
 
         // Function pointer storage structure
         // This is passed to scripts DLL at runtime to avoid linking issues
@@ -57,6 +60,8 @@ namespace ENGINE
             IsRunningFunc isRunning = nullptr;
             SetButtonTextFunc setButtonText = nullptr;
             SetTextComponentTextFunc setTextComponentText = nullptr;
+            PlayAudioFunc playAudio = nullptr;
+            StopAudioFunc stopAudio = nullptr;
         };
 
         // Global function pointer storage (one instance per module, set at runtime)
@@ -200,6 +205,46 @@ namespace ENGINE
             if (funcs.setTextComponentText)
             {
                 funcs.setTextComponentText(textComponent, text);
+            }
+        }
+        
+        // ============================================
+        // Audio Functionality
+        // ============================================
+        
+        /**
+         * @brief Play audio source
+         * @param audioSource The AudioSourceComponent to play
+         */
+        inline void PlayAudio(std::shared_ptr<AudioSourceComponent> audioSource)
+        {
+            if (!audioSource)
+            {
+                return;
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.playAudio)
+            {
+                funcs.playAudio(audioSource);
+            }
+        }
+        
+        /**
+         * @brief Stop audio source
+         * @param audioSource The AudioSourceComponent to stop
+         */
+        inline void StopAudio(std::shared_ptr<AudioSourceComponent> audioSource)
+        {
+            if (!audioSource)
+            {
+                return;
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.stopAudio)
+            {
+                funcs.stopAudio(audioSource);
             }
         }
         

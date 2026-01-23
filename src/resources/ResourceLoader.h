@@ -31,12 +31,14 @@ namespace ENGINE
         void LoadFonts(const std::string& fontsPath);
         void LoadScenes(const std::string& scenesPath);
         void LoadScripts(const std::string& scriptsPath);
+        void LoadAudio(const std::string& audioPath);
 
         // Stats
         int GetLoadedModelCount() const { return m_modelCount; }
         int GetLoadedTextureCount() const { return m_textureCount; }
         int GetLoadedShaderCount() const { return m_shaderCount; }
         int GetLoadedFontCount() const { return m_fontCount; }
+        int GetLoadedAudioCount() const { return m_audioCount; }
 
         // Clear stats (not resources - ResourceManager owns those)
         void ClearStats();
@@ -57,5 +59,6 @@ namespace ENGINE
         int m_textureCount = 0;
         int m_shaderCount = 0;
         int m_fontCount = 0;
+        int m_audioCount = 0;
     };
 }

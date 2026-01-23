@@ -14,6 +14,8 @@
 #include "RigidbodyComponent.h"
 #include "BoxColliderComponent.h"
 #include "PointLightComponent.h"
+#include "AudioSourceComponent.h"
+#include "AudioListenerComponent.h"
 #include "Scene.h"
 #include "RenderTexture.h"
 #include <imgui.h>
@@ -94,6 +96,8 @@ namespace ENGINE
         void RenderRigidbodyInspector(std::shared_ptr<RigidbodyComponent> rigidbody);
         void RenderScriptInspector(std::shared_ptr<ScriptComponent> script);
         void RenderPointLightInspector(std::shared_ptr<PointLightComponent> pointLight);
+        void RenderAudioSourceInspector(std::shared_ptr<AudioSourceComponent> audioSource);
+        void RenderAudioListenerInspector(std::shared_ptr<AudioListenerComponent> audioListener);
         void RenderUITransformInspector(std::shared_ptr<UITransformComponent> transform);
         void RenderUIButtonInspector(std::shared_ptr<UIButtonComponent> button);
         void RenderUITextInspector(std::shared_ptr<UITextComponent> text);

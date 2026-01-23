@@ -5,6 +5,7 @@
 #include "Shader.h"
 #include "Font.h"
 #include "Script.h"
+#include "Audio.h"
 #include <iostream>
 #include <functional>
 #include <algorithm>
@@ -515,6 +516,13 @@ namespace ENGINE
             std::cout << "  " << path << std::endl;
         }
 
+        std::cout << "\nAudio (" << m_audio.size() << "):" << std::endl;
+        auto audioPaths = GetAllAudioPaths();
+        for (const auto& path : audioPaths)
+        {
+            std::cout << "  " << path << std::endl;
+        }
+
         std::cout << "==========================================" << std::endl;
         std::cout << "          Resource Loading End" << std::endl;
         std::cout << "==========================================" << std::endl;
@@ -639,6 +647,63 @@ namespace ENGINE
         }
     }
 
+    std::shared_ptr<Audio> ResourceManager::GetAudio(const std::string& path)
+    {
+        std::string resolvedPath = ResolvePath(path);
+        std::string storagePath = NormalizeStoragePath(resolvedPath);
+
+        auto it = m_audio.find(storagePath);
+        if (it != m_audio.end())
+        {
+            return it->second;
+        }
+
+        try
+        {
+            auto audio = std::make_shared<Audio>(resolvedPath);
+            m_audio[storagePath] = audio;
+            std::cout << "ResourceManager: Loaded audio: " << fs::path(storagePath).filename().string() << std::endl;
+            return audio;
+        }
+        catch (const std::exception& e)
+        {
+            std::cerr << "ResourceManager: Failed to load audio: " << resolvedPath
+                << " (normalized: " << storagePath << ")"
+                << " - " << e.what() << std::endl;
+            return nullptr;
+        }
+    }
+
+    bool ResourceManager::HasAudio(const std::string& path) const
+    {
+        std::string resolvedPath = ResolvePath(path);
+        std::string storagePath = NormalizeStoragePath(resolvedPath);
+        return m_audio.find(storagePath) != m_audio.end();
+    }
+
+    std::vector<std::string> ResourceManager::GetAllAudioPaths() const
+    {
+        std::vector<std::string> paths;
+        for (const auto& pair : m_audio)
+        {
+            paths.push_back(pair.first);
+        }
+        std::sort(paths.begin(), paths.end());
+        return paths;
+    }
+
+    void ResourceManager::UnloadAudio(const std::string& path)
+    {
+        std::string resolvedPath = ResolvePath(path);
+        std::string storagePath = NormalizeStoragePath(resolvedPath);
+        m_audio.erase(storagePath);
+    }
+
+    void ResourceManager::ClearAudio()
+    {
+        m_audio.clear();
+    }
+
     void ResourceManager::ClearAll()
     {
         ClearModels();
@@ -646,6 +711,7 @@ namespace ENGINE
         ClearShaders();
         ClearFonts();
         ClearFontData();
+        ClearAudio();
         m_scripts.clear();
         m_scenePaths.clear();
         std::cout << "ResourceManager: Cleared all resources" << std::endl;

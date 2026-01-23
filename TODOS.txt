@@ -106,4 +106,4 @@ EXTRAS :
 . angular / rotational physics
 . more fonts
 .support for more than 8 point lights
-
+. advanced diagnositics / performance stats

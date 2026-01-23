@@ -16,6 +16,7 @@ namespace ENGINE
     class Shader;
     class Font;
     class Script;
+    class Audio;
 
     // Font data structure for caching font file data
     struct FontData
@@ -151,6 +152,17 @@ namespace ENGINE
         void AddScenePath(const std::string& scenePath);  // Add a scene path (e.g., after saving a new scene)
         void RefreshScenePaths();  // Re-discover scene files from assets/scenes directory
 
+        // Audio management
+        // NOTE: Audio files are shared across contexts
+        std::shared_ptr<Audio> GetAudio(const std::string& path);
+        void UnloadAudio(const std::string& path);
+        void ClearAudio();
+
+        // Audio queries
+        bool HasAudio(const std::string& path) const;
+        std::vector<std::string> GetAllAudioPaths() const;
+        int GetAudioCount() const { return m_audio.size(); }
+
         // Resource queries
         void PrintResourceList() const;
 
@@ -181,6 +193,7 @@ namespace ENGINE
         std::unordered_map<std::string, std::shared_ptr<Font>> m_fonts;  // Font objects with textures (generated on-demand)
         std::unordered_map<size_t, std::shared_ptr<Texture>> m_colorTextures;
         std::unordered_map<std::string, std::shared_ptr<Script>> m_scripts;  // Registered scripts
+        std::unordered_map<std::string, std::shared_ptr<Audio>> m_audio;  // Audio files
         std::vector<std::string> m_scenePaths;  // Discovered scene file paths
 
         // Color to name mapping for better debugging

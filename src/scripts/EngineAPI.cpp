@@ -2,6 +2,7 @@
 #include "Core.h"
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
+#include "AudioSourceComponent.h"
 #include <iostream>
 
 namespace ENGINE
@@ -93,6 +94,22 @@ namespace ENGINE
             }
         }
 
+        static void Impl_PlayAudio(std::shared_ptr<AudioSourceComponent> audioSource)
+        {
+            if (audioSource)
+            {
+                audioSource->Play();
+            }
+        }
+
+        static void Impl_StopAudio(std::shared_ptr<AudioSourceComponent> audioSource)
+        {
+            if (audioSource)
+            {
+                audioSource->Stop();
+            }
+        }
+
         void Initialize(std::shared_ptr<Core> core)
         {
             s_core = core;
@@ -108,6 +125,8 @@ namespace ENGINE
             funcs.isRunning = Impl_IsRunning;
             funcs.setButtonText = Impl_SetButtonText;
             funcs.setTextComponentText = Impl_SetTextComponentText;
+            funcs.playAudio = Impl_PlayAudio;
+            funcs.stopAudio = Impl_StopAudio;
         }
 
         void Shutdown()
@@ -123,6 +142,8 @@ namespace ENGINE
             funcs.isRunning = nullptr;
             funcs.setButtonText = nullptr;
             funcs.setTextComponentText = nullptr;
+            funcs.playAudio = nullptr;
+            funcs.stopAudio = nullptr;
             
             s_core.reset();
         }

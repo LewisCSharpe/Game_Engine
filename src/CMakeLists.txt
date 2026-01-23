@@ -48,6 +48,7 @@ target_link_libraries(Game_Engine
     ${CMAKE_SOURCE_DIR}/external/lib/glew32.lib
     ${CMAKE_SOURCE_DIR}/external/lib/SDL2.lib
     ${CMAKE_SOURCE_DIR}/external/lib/SDL2main.lib
+    ${CMAKE_SOURCE_DIR}/external/lib/SDL2_mixer.lib
     opengl32.lib
 )
 
@@ -70,6 +71,9 @@ add_custom_command(TARGET Game_Engine POST_BUILD
         $<TARGET_FILE_DIR:Game_Engine>
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_SOURCE_DIR}/external/bin/SDL2.dll
+        $<TARGET_FILE_DIR:Game_Engine>
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_SOURCE_DIR}/external/bin/SDL2_mixer.dll
         $<TARGET_FILE_DIR:Game_Engine>
     COMMENT "Copying DLLs to output directory"
 )

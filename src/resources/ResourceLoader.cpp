@@ -43,6 +43,7 @@ namespace ENGINE
         std::string fontsPath = (baseFsPath / "fonts").string();
         std::string scenesPath = (baseFsPath / "scenes").string();
         std::string scriptsPath = (baseFsPath / "scripts").string();
+        std::string audioPath = (baseFsPath / "audio").string();
 
         // Load each resource type
         LoadModels(modelsPath);
@@ -53,12 +54,14 @@ namespace ENGINE
         LoadFonts(fontsPath);
         LoadScenes(scenesPath);
         LoadScripts(scriptsPath);
+        LoadAudio(audioPath);
 
         std::cout << "\n=== Resource Discovery Complete ===" << std::endl;
         std::cout << "  Models: " << m_modelCount << std::endl;
         std::cout << "  Textures: " << m_textureCount << std::endl;
         std::cout << "  Shaders: " << m_shaderCount << std::endl;
         std::cout << "  Fonts: " << m_fontCount << std::endl;
+        std::cout << "  Audio: " << m_audioCount << std::endl;
         std::cout << "  Scenes: " << resourceManager.GetSceneCount() << std::endl;
     }
 
@@ -440,11 +443,40 @@ namespace ENGINE
         // This method is kept for compatibility but does nothing (no output needed)
     }
 
+    void ResourceLoader::LoadAudio(const std::string& audioPath)
+    {
+        std::cout << "\nDiscovering audio files in: " << audioPath << std::endl;
+
+        std::vector<std::string> audioExtensions = { ".mp3" };
+        auto audioFiles = FindFiles(audioPath, audioExtensions);
+
+        auto& resourceManager = ResourceManager::GetInstance();
+
+        for (const auto& audioFile : audioFiles)
+        {
+            try
+            {
+                auto audio = resourceManager.GetAudio(audioFile);
+                if (audio)
+                {
+                    m_audioCount++;
+                    std::cout << "  " << fs::path(audioFile).filename().string() << std::endl;
+                }
+            }
+            catch (const std::exception& e)
+            {
+                std::cerr << "Failed to load audio: " << audioFile
+                    << " - " << e.what() << std::endl;
+            }
+        }
+    }
+
     void ResourceLoader::ClearStats()
     {
         m_modelCount = 0;
         m_textureCount = 0;
         m_shaderCount = 0;
         m_fontCount = 0;
+        m_audioCount = 0;
     }
 }

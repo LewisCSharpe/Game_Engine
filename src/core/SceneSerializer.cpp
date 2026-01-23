@@ -12,6 +12,8 @@
 #include "BoxColliderComponent.h"
 #include "RigidbodyComponent.h"
 #include "PointLightComponent.h"
+#include "AudioSourceComponent.h"
+#include "AudioListenerComponent.h"
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
@@ -302,6 +304,24 @@ namespace ENGINE
             ss << WritePointLightComponent(pointLight);
         }
 
+        // AudioSourceComponent
+        auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
+        if (audioSource)
+        {
+            if (!firstComponent) ss << ",\n";
+            firstComponent = false;
+            ss << WriteAudioSourceComponent(audioSource);
+        }
+
+        // AudioListenerComponent
+        auto audioListener = gameObject->GetComponent<AudioListenerComponent>();
+        if (audioListener)
+        {
+            if (!firstComponent) ss << ",\n";
+            firstComponent = false;
+            ss << WriteAudioListenerComponent(audioListener);
+        }
+
         ss << "\n      }\n";
         ss << "    }";
         return ss.str();
@@ -436,6 +456,28 @@ namespace ENGINE
         ss << "          \"intensity\": " << pointLight->GetIntensity() << ",\n";
         ss << "          \"range\": " << pointLight->GetRange() << "\n";
         ss << "        }";
+        return ss.str();
+    }
+
+    std::string SceneSerializer::WriteAudioSourceComponent(std::shared_ptr<AudioSourceComponent> audioSource)
+    {
+        std::stringstream ss;
+        ss << "        \"AudioSourceComponent\": {\n";
+        ss << "          \"audioPath\": \"" << EscapeString(audioSource->GetAudioPath()) << "\",\n";
+        ss << "          \"volume\": " << audioSource->GetVolume() << ",\n";
+        ss << "          \"loop\": " << (audioSource->GetLoop() ? "true" : "false") << ",\n";
+        ss << "          \"playOnStart\": " << (audioSource->GetPlayOnStart() ? "true" : "false") << ",\n";
+        ss << "          \"useProximity\": " << (audioSource->GetUseProximity() ? "true" : "false") << ",\n";
+        ss << "          \"radius\": " << audioSource->GetRadius() << ",\n";
+        ss << "          \"falloffGradient\": " << audioSource->GetFalloffGradient() << "\n";
+        ss << "        }";
+        return ss.str();
+    }
+
+    std::string SceneSerializer::WriteAudioListenerComponent(std::shared_ptr<AudioListenerComponent> audioListener)
+    {
+        std::stringstream ss;
+        ss << "        \"AudioListenerComponent\": {}";
         return ss.str();
     }
 
@@ -1116,6 +1158,30 @@ namespace ENGINE
             pointLight->SetSpecularAmount(specularAmount);
             pointLight->SetIntensity(intensity);
             pointLight->SetRange(range);
+        }
+        else if (componentType == "AudioSourceComponent")
+        {
+            auto audioSource = gameObject->AddComponent<AudioSourceComponent>();
+            
+            std::string audioPath = ExtractStringValue(componentJson, "audioPath");
+            float volume = ExtractFloatValue(componentJson, "volume", 1.0f);
+            bool loop = ExtractBoolValue(componentJson, "loop", false);
+            bool playOnStart = ExtractBoolValue(componentJson, "playOnStart", false);
+            bool useProximity = ExtractBoolValue(componentJson, "useProximity", true);
+            float radius = ExtractFloatValue(componentJson, "radius", 10.0f);
+            float falloffGradient = ExtractFloatValue(componentJson, "falloffGradient", 1.0f);
+            
+            audioSource->SetAudioPath(audioPath);
+            audioSource->SetVolume(volume);
+            audioSource->SetLoop(loop);
+            audioSource->SetPlayOnStart(playOnStart);
+            audioSource->SetUseProximity(useProximity);
+            audioSource->SetRadius(radius);
+            audioSource->SetFalloffGradient(falloffGradient);
+        }
+        else if (componentType == "AudioListenerComponent")
+        {
+            gameObject->AddComponent<AudioListenerComponent>();
         }
     }
 

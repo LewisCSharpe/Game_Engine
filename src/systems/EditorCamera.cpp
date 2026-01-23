@@ -11,7 +11,7 @@ namespace ENGINE
 
     void EditorCamera::Update(float deltaTime, bool rightMouseDown, float mouseDeltaX, float mouseDeltaY,
                               bool wPressed, bool aPressed, bool sPressed, bool dPressed,
-                              bool qPressed, bool ePressed)
+                              bool qPressed, bool ePressed, bool shiftPressed)
     {
         // Handle rotation (only when right mouse button is held)
         if (rightMouseDown)
@@ -40,7 +40,12 @@ namespace ENGINE
         if (glm::length(moveDirection) > 0.0f)
         {
             moveDirection = glm::normalize(moveDirection);
-            m_position += moveDirection * m_moveSpeed * deltaTime;
+            float currentSpeed = m_moveSpeed;
+            if (shiftPressed)
+            {
+                currentSpeed *= m_speedMultiplier;
+            }
+            m_position += moveDirection * currentSpeed * deltaTime;
         }
     }
 

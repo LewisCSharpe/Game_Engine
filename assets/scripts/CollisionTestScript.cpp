@@ -4,6 +4,7 @@
 #include "CollisionTestScript.h"
 #include "UserScriptInterface.h"
 #include "GameObject.h"
+#include "AudioSourceComponent.h"
 #include <iostream>
 
 namespace ENGINE
@@ -35,6 +36,17 @@ namespace ENGINE
         
         std::cout << "object hit" << std::endl;
         std::cout << "CollisionTestScript: '" << thisName << "' collided with '" << otherName << "'" << std::endl;
+
+        // Play audio if AudioSourceComponent is attached to this GameObject
+        if (gameObject)
+        {
+            auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
+            if (audioSource)
+            {
+                Engine::PlayAudio(audioSource);
+                std::cout << "CollisionTestScript: Playing audio on collision" << std::endl;
+            }
+        }
     }
 
     void CollisionTestScript::OnTriggerEnter(std::shared_ptr<GameObject> other)

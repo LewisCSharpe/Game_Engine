@@ -9,6 +9,7 @@
 #include <iostream>
 #include <string>
 #include <type_traits>
+#include <SDL2/SDL.h>
 
 namespace ENGINE
 {
@@ -26,6 +27,7 @@ namespace ENGINE
     class EditorSystem;
     class PhysicsSystem;
     class LightingSystem;
+    class AudioSystem;
 
     // Smart pointer aliases
     using GameObjectPtr = std::shared_ptr<GameObject>;
@@ -104,6 +106,7 @@ namespace ENGINE
         std::shared_ptr<SceneManager> GetSceneManager() { return m_sceneManager; }
         std::shared_ptr<PhysicsSystem> GetPhysicsSystem() { return m_physicsSystem; }
         std::shared_ptr<LightingSystem> GetLightingSystem() { return m_lightingSystem; }
+        std::shared_ptr<AudioSystem> GetAudioSystem() { return m_audioSystem; }
         std::weak_ptr<Core> GetWeakCore() { return std::weak_ptr<Core>(shared_from_this()); }
         
         // Helper methods for UIObject management
@@ -134,6 +137,9 @@ namespace ENGINE
         // Helper methods for context switching
         void SetupOpenGLContext(std::shared_ptr<WindowSystem> windowSystem);
         void InvalidateContextSpecificResources();
+        
+        // Frame rate capping
+        void CapFrameRate();
 
         // Engine systems
         std::shared_ptr<WindowSystem> m_windowSystem;
@@ -145,6 +151,7 @@ namespace ENGINE
         std::shared_ptr<SceneManager> m_sceneManager;
         std::shared_ptr<PhysicsSystem> m_physicsSystem;
         std::shared_ptr<LightingSystem> m_lightingSystem;
+        std::shared_ptr<AudioSystem> m_audioSystem;
 
         // Scene management
         ScenePtr m_activeScene;
@@ -162,6 +169,11 @@ namespace ENGINE
         float m_currentTime = 0.0f;  // Game time (relative to game start, starts at 0)
         float m_lastFrameTime = 0.0f;
         float m_gameStartTime = 0.0f;  // Absolute SDL time when current game run started
+        
+        // Frame rate capping (60 FPS = 16.666... ms per frame)
+        static constexpr double TARGET_FRAME_TIME = 1.0 / 60.0;  // Target frame time in seconds
+        Uint64 m_lastFrameCounter = 0;  // Last frame's performance counter value
+        Uint64 m_performanceFrequency = 0;  // Performance counter frequency (cached)
 
         // Engine state
         bool m_running = false;

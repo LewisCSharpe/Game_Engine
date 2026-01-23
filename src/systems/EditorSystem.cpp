@@ -15,6 +15,8 @@
 #include "InputComponent.h"
 #include "ShaderUniformComponent.h"
 #include "PointLightComponent.h"
+#include "AudioSourceComponent.h"
+#include "AudioListenerComponent.h"
 #include "RenderTexture.h"
 #include "PostProcessingSystem.h"
 #include "UISystem.h"
@@ -330,6 +332,7 @@ namespace ENGINE
         bool dPressed = false;
         bool qPressed = false;
         bool ePressed = false;
+        bool shiftPressed = false;
 
         if (m_cameraControlActive)
         {
@@ -350,6 +353,9 @@ namespace ENGINE
             if (!dPressed) dPressed = keyboardState[SDL_SCANCODE_D] != 0;
             if (!qPressed) qPressed = keyboardState[SDL_SCANCODE_Q] != 0;
             if (!ePressed) ePressed = keyboardState[SDL_SCANCODE_E] != 0;
+            
+            // Check for Shift key (either left or right Shift)
+            shiftPressed = keyboardState[SDL_SCANCODE_LSHIFT] != 0 || keyboardState[SDL_SCANCODE_RSHIFT] != 0;
         }
 
         // Update editor camera (when camera control is active, even if mouse left scene view)
@@ -357,7 +363,7 @@ namespace ENGINE
         if (m_cameraControlActive)
         {
             m_editorCamera->Update(deltaTime, m_rightMouseDown, m_mouseDeltaX, m_mouseDeltaY,
-                                    wPressed, aPressed, sPressed, dPressed, qPressed, ePressed);
+                                    wPressed, aPressed, sPressed, dPressed, qPressed, ePressed, shiftPressed);
         }
     }
 
@@ -2270,6 +2276,125 @@ namespace ENGINE
         ImGui::TextDisabled("Distance at which light fades to zero (higher = longer range)");
     }
 
+    void EditorSystem::RenderAudioSourceInspector(std::shared_ptr<AudioSourceComponent> audioSource)
+    {
+        if (!audioSource)
+        {
+            return;
+        }
+
+        auto& resourceManager = ResourceManager::GetInstance();
+
+        // Audio file dropdown
+        std::string currentAudio = audioSource->GetAudioPath();
+        if (ImGui::BeginCombo("Audio", currentAudio.empty() ? "None" : currentAudio.c_str()))
+        {
+            if (ImGui::Selectable("None", currentAudio.empty()))
+            {
+                audioSource->SetAudioPath("");
+                MarkSceneDirty();
+            }
+            auto audioPaths = resourceManager.GetAllAudioPaths();
+            for (const auto& path : audioPaths)
+            {
+                bool isSelected = (path == currentAudio);
+                if (ImGui::Selectable(path.c_str(), isSelected))
+                {
+                    audioSource->SetAudioPath(path);
+                    MarkSceneDirty();
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+
+        // Volume
+        float volume = audioSource->GetVolume();
+        if (ImGui::SliderFloat("Volume", &volume, 0.0f, 1.0f))
+        {
+            audioSource->SetVolume(volume);
+            MarkSceneDirty();
+        }
+
+        // Loop
+        bool loop = audioSource->GetLoop();
+        if (ImGui::Checkbox("Loop", &loop))
+        {
+            audioSource->SetLoop(loop);
+            MarkSceneDirty();
+        }
+
+        // Play on Start
+        bool playOnStart = audioSource->GetPlayOnStart();
+        if (ImGui::Checkbox("Play on Start", &playOnStart))
+        {
+            audioSource->SetPlayOnStart(playOnStart);
+            MarkSceneDirty();
+        }
+
+        // Use Proximity
+        bool useProximity = audioSource->GetUseProximity();
+        if (ImGui::Checkbox("Use Proximity", &useProximity))
+        {
+            audioSource->SetUseProximity(useProximity);
+            MarkSceneDirty();
+        }
+
+        // Proximity settings (only show if proximity is enabled)
+        if (useProximity)
+        {
+            // Radius
+            float radius = audioSource->GetRadius();
+            if (ImGui::SliderFloat("Radius", &radius, 0.1f, 100.0f))
+            {
+                audioSource->SetRadius(radius);
+                MarkSceneDirty();
+            }
+            ImGui::TextDisabled("Hearing radius for proximity audio");
+
+            // Falloff Gradient
+            float falloffGradient = audioSource->GetFalloffGradient();
+            if (ImGui::SliderFloat("Falloff Gradient", &falloffGradient, 0.0f, 5.0f))
+            {
+                audioSource->SetFalloffGradient(falloffGradient);
+                MarkSceneDirty();
+            }
+            ImGui::TextDisabled("Volume falloff curve (1.0 = linear, >1.0 = sharp falloff)");
+        }
+
+        // Play/Stop buttons
+        ImGui::Separator();
+        if (audioSource->IsPlaying())
+        {
+            if (ImGui::Button("Stop", ImVec2(-1, 0)))
+            {
+                audioSource->Stop();
+            }
+        }
+        else
+        {
+            if (ImGui::Button("Play", ImVec2(-1, 0)))
+            {
+                audioSource->Play();
+            }
+        }
+    }
+
+    void EditorSystem::RenderAudioListenerInspector(std::shared_ptr<AudioListenerComponent> audioListener)
+    {
+        if (!audioListener)
+        {
+            return;
+        }
+
+        ImGui::Text("AudioListener Component");
+        ImGui::TextDisabled("Attach to player GameObject to hear proximity-based audio");
+        ImGui::TextDisabled("Position is derived from TransformComponent");
+    }
+
     void EditorSystem::RenderInspector()
     {
         if (m_hierarchyMode == HierarchyMode::GameObjects)
@@ -2415,6 +2540,8 @@ namespace ENGINE
         auto input = gameObject->GetComponent<InputComponent>();
         auto uniforms = gameObject->GetComponent<ShaderUniformComponent>();
         auto pointLight = gameObject->GetComponent<PointLightComponent>();
+        auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
+        auto audioListener = gameObject->GetComponent<AudioListenerComponent>();
 
         // Transform Component (fully implemented, always present, can't remove)
         auto transform = gameObject->GetComponent<TransformComponent>();
@@ -2579,6 +2706,40 @@ namespace ENGINE
             }
         }
 
+        // AudioSource Component
+        if (audioSource)
+        {
+            if (ImGui::CollapsingHeader("AudioSource Component"))
+            {
+                ImGui::PushID("AudioSourceComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "AudioSourceComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                RenderAudioSourceInspector(audioSource);
+            }
+        }
+
+        // AudioListener Component
+        if (audioListener)
+        {
+            if (ImGui::CollapsingHeader("AudioListener Component"))
+            {
+                ImGui::PushID("AudioListenerComponent");
+                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
+                {
+                    RemoveComponentFromGameObject(gameObject, "AudioListenerComponent");
+                    ImGui::PopID();
+                    return;
+                }
+                ImGui::PopID();
+                RenderAudioListenerInspector(audioListener);
+            }
+        }
+
         // Add Component button
         ImGui::Separator();
         if (ImGui::Button("Add Component", ImVec2(-1, 0)))
@@ -2598,7 +2759,9 @@ namespace ENGINE
                 {"PlayerControllerComponent", playerController != nullptr},
                 {"InputComponent", input != nullptr},
                 {"ShaderUniformComponent", uniforms != nullptr},
-                {"PointLightComponent", pointLight != nullptr}
+                {"PointLightComponent", pointLight != nullptr},
+                {"AudioSourceComponent", audioSource != nullptr},
+                {"AudioListenerComponent", audioListener != nullptr}
             };
 
             for (const auto& [typeName, hasComponent] : componentTypes)
@@ -2992,6 +3155,14 @@ namespace ENGINE
         {
             gameObject->AddComponent<PointLightComponent>();
         }
+        else if (componentType == "AudioSourceComponent")
+        {
+            gameObject->AddComponent<AudioSourceComponent>();
+        }
+        else if (componentType == "AudioListenerComponent")
+        {
+            gameObject->AddComponent<AudioListenerComponent>();
+        }
 
         MarkSceneDirty();
     }
@@ -3034,6 +3205,18 @@ namespace ENGINE
         else if (componentType == "ShaderUniformComponent")
         {
             gameObject->RemoveComponent<ShaderUniformComponent>();
+        }
+        else if (componentType == "PointLightComponent")
+        {
+            gameObject->RemoveComponent<PointLightComponent>();
+        }
+        else if (componentType == "AudioSourceComponent")
+        {
+            gameObject->RemoveComponent<AudioSourceComponent>();
+        }
+        else if (componentType == "AudioListenerComponent")
+        {
+            gameObject->RemoveComponent<AudioListenerComponent>();
         }
 
         MarkSceneDirty();

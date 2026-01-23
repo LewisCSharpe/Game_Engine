@@ -15,6 +15,7 @@
 #include "EditorSystem.h"
 #include "PhysicsSystem.h"
 #include "LightingSystem.h"
+#include "AudioSystem.h"
 #include "RenderTexture.h"
 #include "ScriptRegistry.h"
 #include "ScriptLoader.h"
@@ -41,6 +42,7 @@ namespace ENGINE
         m_inputManager = std::make_shared<InputManager>();
         m_physicsSystem = std::make_shared<PhysicsSystem>();
         m_lightingSystem = std::make_shared<LightingSystem>();
+        m_audioSystem = std::make_shared<AudioSystem>();
         // SceneManager will be created in Initialize() after Core is fully managed by shared_ptr
         // EditorSystem will be created after Core is fully constructed (in Initialize)
     }
@@ -93,6 +95,13 @@ namespace ENGINE
         if (!m_windowSystem->Initialize())
         {
             throw std::runtime_error("Failed to initialize window system!");
+        }
+
+        // Initialize audio system BEFORE loading resources
+        // Audio files need SDL_mixer to be initialized to determine format support
+        if (!m_audioSystem->Initialize())
+        {
+            std::cerr << "Warning: Failed to initialize audio system" << std::endl;
         }
 
         // Load resources after OpenGL is initialized
@@ -273,6 +282,10 @@ namespace ENGINE
         }
         m_lastFrameTime = 0.0f;  // Relative time starts at 0
         m_currentTime = 0.0f;
+        
+        // Initialize frame rate capping
+        m_performanceFrequency = SDL_GetPerformanceFrequency();
+        m_lastFrameCounter = SDL_GetPerformanceCounter();
 
         // Main engine loop
         while (m_running)
@@ -345,7 +358,8 @@ namespace ENGINE
                 m_gameWindowSystem->SwapBuffers();
             }
 
-            // capping framerate TODO
+            // Cap framerate to 60 FPS
+            CapFrameRate();
         }
 
         std::cout << "Engine main loop ended" << std::endl;
@@ -493,6 +507,12 @@ namespace ENGINE
             m_gameWindowSystem.reset();
         }
 
+        // Shutdown audio system
+        if (m_audioSystem)
+        {
+            m_audioSystem->Shutdown();
+        }
+
         // Shutdown editor system before destroying OpenGL context
         if (m_editorSystem)
         {
@@ -555,6 +575,48 @@ namespace ENGINE
         if (m_deltaTime > 0.1f)
         {
             m_deltaTime = 0.1f;
+        }
+    }
+
+    void Core::CapFrameRate()
+    {
+        // Get current performance counter
+        Uint64 currentCounter = SDL_GetPerformanceCounter();
+        
+        // Calculate elapsed time since last frame (in seconds)
+        double elapsedTime = static_cast<double>(currentCounter - m_lastFrameCounter) / static_cast<double>(m_performanceFrequency);
+        
+        // Calculate how much time we need to wait to reach target frame time
+        double sleepTime = TARGET_FRAME_TIME - elapsedTime;
+        
+        // Calculate target counter for this frame
+        Uint64 targetCounter = m_lastFrameCounter + static_cast<Uint64>(TARGET_FRAME_TIME * static_cast<double>(m_performanceFrequency));
+        
+        if (sleepTime > 0.0)
+        {
+            // If we need to sleep more than 1ms, use SDL_Delay for coarse sleeping
+            if (sleepTime > 0.001)
+            {
+                // Sleep for (sleepTime - 0.001) seconds to leave 1ms for busy-wait precision
+                SDL_Delay(static_cast<Uint32>((sleepTime - 0.001) * 1000.0));
+            }
+            
+            // Busy-wait for the remaining time for precision (up to 1ms)
+            // This ensures we hit exactly 60 FPS
+            while (SDL_GetPerformanceCounter() < targetCounter)
+            {
+                // Busy-wait - this is fine for the last millisecond
+                // It ensures precise frame timing
+            }
+            
+            // Use target counter as the reference for next frame to maintain consistent timing
+            m_lastFrameCounter = targetCounter;
+        }
+        else
+        {
+            // Frame took longer than target time - update counter to current time
+            // This prevents accumulating lag
+            m_lastFrameCounter = currentCounter;
         }
     }
 
@@ -629,6 +691,12 @@ namespace ENGINE
             }
         }
         
+        // Stop all audio before clearing GameObjects
+        if (m_audioSystem && m_audioSystem->IsInitialized())
+        {
+            m_audioSystem->StopAllAudio(m_gameObjects);
+        }
+
         // Clear all GameObjects from Core when switching to game mode
         // This ensures complete separation from editor state
         for (auto& gameObject : m_gameObjects)
@@ -689,7 +757,7 @@ namespace ENGINE
             auto gameScene = SceneSerializer::DeserializeScene(sceneFilePath, GetWeakCore());
             if (gameScene)
             {
-                m_activeScene = gameScene;
+                SetActiveScene(gameScene);
                 // Setup and start the scene
                 if (!m_activeScene->IsSetup())
                 {
@@ -882,6 +950,8 @@ namespace ENGINE
         m_lastFrameTime = 0.0f;  // Relative time starts at 0
         m_currentTime = 0.0f;    // Game time starts at 0
         m_deltaTime = 0.0f;
+        // Reset frame rate capping counter for consistent timing
+        m_lastFrameCounter = SDL_GetPerformanceCounter();
         std::cout << "Game state reset - time will start from 0" << std::endl;
     }
 
@@ -907,6 +977,13 @@ namespace ENGINE
         if (m_activeScene)
         {
             std::cout << "Reloading active scene to restore original state..." << std::endl;
+            
+            // Stop all audio before reloading scene
+            if (m_audioSystem && m_audioSystem->IsInitialized())
+            {
+                m_audioSystem->StopAllAudio(m_gameObjects);
+            }
+            
             m_activeScene->Reload();
             // Start the scene if engine is already started
             if (m_started)
@@ -957,6 +1034,12 @@ namespace ENGINE
             m_uiSystem->Cleanup();
         }
         
+        // Stop all audio before clearing GameObjects
+        if (m_audioSystem && m_audioSystem->IsInitialized())
+        {
+            m_audioSystem->StopAllAudio(m_gameObjects);
+        }
+
         // Clear all GameObjects from Core when returning to editor mode
         // This ensures clean state for editor preview
         for (auto& gameObject : m_gameObjects)
@@ -1297,6 +1380,13 @@ namespace ENGINE
         {
             const auto& gameObjects = m_activeScene->GetGameObjects();
             m_lightingSystem->Update(gameObjects);
+        }
+
+        // Update audio system
+        if (m_audioSystem && m_audioSystem->IsInitialized() && m_activeScene)
+        {
+            const auto& gameObjects = m_activeScene->GetGameObjects();
+            m_audioSystem->Update(gameObjects);
         }
 
         // Determine which window system to use based on mode
@@ -1768,6 +1858,12 @@ namespace ENGINE
 
     void Core::SetActiveScene(ScenePtr scene)
     {
+        // Stop all audio before clearing GameObjects when switching scenes
+        if (m_audioSystem && m_audioSystem->IsInitialized())
+        {
+            m_audioSystem->StopAllAudio(m_gameObjects);
+        }
+
         // Clear all GameObjects from Core when switching scenes
         // This ensures clean state for the new scene
         for (auto& gameObject : m_gameObjects)

@@ -17,7 +17,7 @@ namespace ENGINE
 
         void Update(float deltaTime, bool rightMouseDown, float mouseDeltaX, float mouseDeltaY,
                     bool wPressed, bool aPressed, bool sPressed, bool dPressed,
-                    bool qPressed, bool ePressed);
+                    bool qPressed, bool ePressed, bool shiftPressed);
 
         glm::mat4 GetViewMatrix() const;
         glm::mat4 GetProjectionMatrix() const { return m_projectionMatrix; }
@@ -43,7 +43,8 @@ namespace ENGINE
         float m_pitch = 0.0f;      // Rotation around X axis (up/down)
 
         float m_moveSpeed = 5.0f;
-        float m_lookSensitivity = 0.1f;
+        float m_speedMultiplier = 3.0f;  // Speed multiplier when Shift is held
+        float m_lookSensitivity = 0.15f;
 
         glm::mat4 m_projectionMatrix;
         float m_fov = 45.0f;

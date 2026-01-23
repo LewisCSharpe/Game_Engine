@@ -54,22 +54,36 @@
           "fov": 45,
           "near": 0.1,
           "far": 100
-        }
+        },
+        "AudioListenerComponent": {}
       }
     },
     {
       "name": "GameObject_0",
       "components": {
         "TransformComponent": {
-          "position": [6, 4.3, 6.3],
+          "position": [9, 4.9, -13.4],
           "rotation": [0, 0, 0],
           "scale": [1, 1, 1]
         },
+        "ScriptComponent": {
+          "scriptType": "ExampleUserScript"
+        },
         "PointLightComponent": {
-          "color": [1, 1, 1],
-          "diffuseAmount": 1.313,
+          "color": [1, 0.647059, 0],
+          "diffuseAmount": 1.425,
           "specularAmount": 0,
-          "intensity": 3.464
+          "intensity": 2.012,
+          "range": 12.937
+        },
+        "AudioSourceComponent": {
+          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\strangeAmbience.mp3",
+          "volume": 1,
+          "loop": false,
+          "playOnStart": true,
+          "useProximity": false,
+          "radius": 25.627,
+          "falloffGradient": 1.061
         }
       }
     },
@@ -77,15 +91,16 @@
       "name": "GameObject_0_Copy",
       "components": {
         "TransformComponent": {
-          "position": [-9.2, 8.3, 6.3],
+          "position": [0, 54.3, 0],
           "rotation": [0, 0, 0],
           "scale": [1, 1, 1]
         },
         "PointLightComponent": {
-          "color": [1, 0.529412, 0.0588235],
-          "diffuseAmount": 1.313,
+          "color": [0.161765, 0.679498, 1],
+          "diffuseAmount": 1.257,
           "specularAmount": 0,
-          "intensity": 3.855
+          "intensity": 0.782,
+          "range": 100
         }
       }
     }
@@ -101,6 +116,10 @@
       "blurDistance": 1.865,
       "gamma": 0.669
     }
+  },
+  "shadowSettings": {
+    "enabled": false,
+    "resolution": 2048
   },
   "backgroundColor": [0.372549, 0.372549, 0.372549, 1]
 }
