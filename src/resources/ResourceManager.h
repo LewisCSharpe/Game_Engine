@@ -134,6 +134,8 @@ namespace ENGINE
         // Font queries
         bool HasFont(const std::string& path, unsigned int fontSize) const;
         std::vector<std::string> GetAllFontPaths() const;
+        // Get all available font files from assets/fonts directory (relative paths)
+        std::vector<std::string> GetAvailableFontFiles() const;
         int GetFontDataCount() const { return m_fontDataCache.size(); }
         int GetFontCount() const { return m_fonts.size(); }
 

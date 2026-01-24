@@ -11,11 +11,13 @@ namespace ENGINE
     UITextComponent::UITextComponent()
         : m_text("Text")
         , m_fontSize(0)  // 0 = use default from UISystem
+        , m_fontPath("fonts/Roboto/Roboto-Regular.ttf")  // Default font
         , m_color(1.0f, 1.0f, 1.0f, 1.0f)  // White
         , m_position(0.0f, 0.0f)
         , m_size(0.0f, 0.0f)
         , m_cachedFont(nullptr)
         , m_cachedFontSize(0)
+        , m_cachedFontPath("")
         , m_renderScale(0.5f)
     {
     }
@@ -31,6 +33,7 @@ namespace ENGINE
         
         // Initialize font cache
         m_cachedFontSize = m_fontSize;
+        m_cachedFontPath = m_fontPath;
         UpdateCachedFont();
     }
 
@@ -78,6 +81,27 @@ namespace ENGINE
             // Old font will be released when oldFont goes out of scope
             // If it was the last reference, ResourceManager can clean it up
         }
+    }
+
+    void UITextComponent::SetFontPath(const std::string& fontPath)
+    {
+        if (m_fontPath != fontPath)
+        {
+            // Release old font reference before updating
+            // This allows ResourceManager to clean it up if no other components use it
+            std::shared_ptr<Font> oldFont = m_cachedFont;
+            m_fontPath = fontPath;
+            m_cachedFontPath = fontPath;
+            UpdateCachedFont();
+            
+            // Old font will be released when oldFont goes out of scope
+            // If it was the last reference, ResourceManager can clean it up
+        }
+    }
+
+    const std::string& UITextComponent::GetFontPath() const
+    {
+        return m_fontPath;
     }
 
     unsigned int UITextComponent::GetFontSize() const
@@ -190,9 +214,11 @@ namespace ENGINE
             return;
         }
 
+        // Use stored font path, or default if empty
+        std::string fontPath = m_cachedFontPath.empty() ? "fonts/Roboto/Roboto-Regular.ttf" : m_cachedFontPath;
+
         // Get font through ResourceManager (cached by ResourceManager)
         auto& resourceManager = ResourceManager::GetInstance();
-        std::string fontPath = "fonts/Roboto/Roboto-Regular.ttf";
         m_cachedFont = resourceManager.GetFont(fontPath, actualFontSize);
         
         if (m_cachedFont && m_cachedFont->IsLoaded())

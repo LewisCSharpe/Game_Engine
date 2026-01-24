@@ -248,6 +248,7 @@ namespace ENGINE
             // Bind texture if available
             if (texture)
             {
+                texture->SetFilter(renderComp->GetTextureFilter());
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, texture->id());
                 // Set texture uniform (most shaders use uTexture or similar)
@@ -333,8 +334,24 @@ namespace ENGINE
                 }
             }
 
+            // Handle backface culling
+            bool cullingWasEnabled = glIsEnabled(GL_CULL_FACE) == GL_TRUE;
+            if (renderComp->IsBackfaceCullingDisabled())
+            {
+                glDisable(GL_CULL_FACE);
+            }
+
             // Draw the model
             glDrawArrays(GL_TRIANGLES, 0, model->vertex_count());
+
+            // Restore culling state
+            if (renderComp->IsBackfaceCullingDisabled())
+            {
+                if (cullingWasEnabled)
+                {
+                    glEnable(GL_CULL_FACE);
+                }
+            }
             
             // Check for OpenGL errors after draw
             GLenum error = glGetError();
@@ -676,6 +693,10 @@ namespace ENGINE
             
             glViewport(0, 0, m_renderTexture->GetWidth(), m_renderTexture->GetHeight());
             
+            // Ensure blending is enabled for transparency (state may not persist across context switches)
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            
             // Clear the render texture with scene background color
             Clear(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a);
             
@@ -688,6 +709,11 @@ namespace ENGINE
             std::cerr << "WARNING: Render texture is invalid, rendering to default framebuffer" << std::endl;
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             glViewport(0, 0, m_width, m_height);
+            
+            // Ensure blending is enabled for transparency
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            
             Clear(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a);
         }
     }

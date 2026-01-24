@@ -6,13 +6,13 @@
 namespace ENGINE
 {
     // Constructor to load texture from file
-    Texture::Texture(const std::string& _path) : m_dirty(true), m_size(0), m_id(0)
+    Texture::Texture(const std::string& _path) : m_dirty(true), m_size(0), m_id(0), m_filter(TextureFilter::Nearest)
     {
         load(_path);
     }
 
     // Constructor to create an empty texture with a given size
-    Texture::Texture(glm::ivec2 _size) : m_dirty(true), m_size(_size), m_id(0)
+    Texture::Texture(glm::ivec2 _size) : m_dirty(true), m_size(_size), m_id(0), m_filter(TextureFilter::Linear)
     {
         m_data.resize(_size.x * _size.y * 4, 0.0f); // 4 channels (RGBA)
         glGenTextures(1, &m_id);
@@ -25,7 +25,7 @@ namespace ENGINE
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
-    Texture::Texture(const glm::vec4& color) : m_dirty(true), m_size(1, 1), m_id(0)
+    Texture::Texture(const glm::vec4& color) : m_dirty(true), m_size(1, 1), m_id(0), m_filter(TextureFilter::Nearest)
     {
         m_data.resize(4);
         SetColor(color);
@@ -33,7 +33,7 @@ namespace ENGINE
 
     // Copy constructor
     Texture::Texture(const Texture& _copy)
-        : m_dirty(true), m_data(_copy.m_data), m_size(_copy.m_size), m_id(0)
+        : m_dirty(true), m_data(_copy.m_data), m_size(_copy.m_size), m_id(0), m_filter(_copy.m_filter)
     {
     }
 
@@ -45,6 +45,7 @@ namespace ENGINE
             m_dirty = true;
             m_data = _assign.m_data;
             m_size = _assign.m_size;
+            m_filter = _assign.m_filter;
             if (m_id)
             {
                 glDeleteTextures(1, &m_id);
@@ -141,6 +142,42 @@ namespace ENGINE
         }
     }
 
+    void Texture::SetFilter(TextureFilter _filter)
+    {
+        if (m_filter == _filter)
+            return;
+        m_filter = _filter;
+        if (m_id != 0 && !m_dirty)
+        {
+            glBindTexture(GL_TEXTURE_2D, m_id);
+            if (m_filter == TextureFilter::Linear && (m_size.x > 1 || m_size.y > 1))
+                glGenerateMipmap(GL_TEXTURE_2D);
+            applyFilterParams();
+            glBindTexture(GL_TEXTURE_2D, 0);
+        }
+    }
+
+    void Texture::applyFilterParams()
+    {
+        // Texture must be bound when calling this
+        if (m_size.x <= 1 && m_size.y <= 1)
+        {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            return;
+        }
+        if (m_filter == TextureFilter::Nearest)
+        {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        }
+        else
+        {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        }
+    }
+
     // Get OpenGL texture ID
     GLuint Texture::id()
     {
@@ -157,19 +194,12 @@ namespace ENGINE
             glBindTexture(GL_TEXTURE_2D, m_id);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_size.x, m_size.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, m_data.data());
 
-            if (m_size.x > 1 || m_size.y > 1) // mipmaps not needed for 1 x 1 solid color textures
-            {
-                // Generate mipmaps, for 3d better than linear filtering
+            // Generate mipmaps only for Linear filtering (Nearest = pixelated, no mipmaps)
+            if (m_filter == TextureFilter::Linear && (m_size.x > 1 || m_size.y > 1))
                 glGenerateMipmap(GL_TEXTURE_2D);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            }
-            else
-            {
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            }
 
+            applyFilterParams();
+            
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 

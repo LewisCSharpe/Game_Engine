@@ -37,6 +37,10 @@ namespace ENGINE
         unsigned int GetFontSize() const;  // Returns actual font size (default if 0)
         unsigned int GetStoredFontSize() const;  // Returns stored value (0 if using default)
 
+        // Font path
+        void SetFontPath(const std::string& fontPath);
+        const std::string& GetFontPath() const;
+
         // Color (RGBA)
         void SetColor(const glm::vec4& color);
         glm::vec4 GetColor() const;
@@ -53,11 +57,13 @@ namespace ENGINE
 
         std::string m_text;
         unsigned int m_fontSize;
+        std::string m_fontPath;  // Font file path (relative to assets/fonts)
         glm::vec4 m_color;
         glm::vec2 m_position;
         glm::vec2 m_size;
         std::shared_ptr<Font> m_cachedFont;  // Cached font for this component
         unsigned int m_cachedFontSize;  // Track font size to detect changes
+        std::string m_cachedFontPath;  // Track font path to detect changes
         float m_renderScale;  // Render scale for this font
     };
 }

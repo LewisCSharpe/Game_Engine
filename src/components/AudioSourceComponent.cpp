@@ -39,6 +39,14 @@ namespace ENGINE
 
     void AudioSourceComponent::OnDestroy()
     {
+        // Immediately stop audio if channel is assigned
+        // This ensures audio stops even if component is removed from GameObject
+        if (m_channel >= 0)
+        {
+            Mix_HaltChannel(m_channel);
+            m_channel = -1;
+        }
+        
         Stop();
         m_audio.reset();
     }

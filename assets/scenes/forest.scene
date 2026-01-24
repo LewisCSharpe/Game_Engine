@@ -11,10 +11,12 @@
         },
         "RenderComponent": {
           "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\cube\\CubePrimitive.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\grassMat.png",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\grassMat.png",
           "shader": "DiffuseSpecular",
+          "textureFilter": "Linear",
           "textureTilingEnabled": true,
-          "textureTilingScale": [20, 20]
+          "textureTilingScale": [20, 20],
+          "disableBackfaceCulling": false
         }
       }
     },
@@ -30,8 +32,10 @@
           "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\curuthers\\curuthers.obj",
           "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\curuthers\\Whiskers_diffuse.png",
           "shader": "DiffuseSpecular",
+          "textureFilter": "Linear",
           "textureTilingEnabled": false,
-          "textureTilingScale": [1, 1]
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
         }
       }
     },
@@ -39,16 +43,18 @@
       "name": "Camera",
       "components": {
         "TransformComponent": {
-          "position": [0, 5, 9.3],
-          "rotation": [0, 0, 0],
+          "position": [0, 5, 15.3],
+          "rotation": [0, -19, 0],
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
           "model": "models/engineObjects/cameraArrow.obj",
           "texture": "",
           "shader": "default",
+          "textureFilter": "Linear",
           "textureTilingEnabled": false,
-          "textureTilingScale": [1, 1]
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
         },
         "CameraComponent": {
           "fov": 45,
@@ -59,10 +65,10 @@
       }
     },
     {
-      "name": "GameObject_0",
+      "name": "yellowLight",
       "components": {
         "TransformComponent": {
-          "position": [9, 4.9, -13.4],
+          "position": [8.9, 4.9, -10.5],
           "rotation": [0, 0, 0],
           "scale": [1, 1, 1]
         },
@@ -71,24 +77,15 @@
         },
         "PointLightComponent": {
           "color": [1, 0.647059, 0],
-          "diffuseAmount": 1.425,
+          "diffuseAmount": 1.385,
           "specularAmount": 0,
-          "intensity": 2.012,
-          "range": 12.937
-        },
-        "AudioSourceComponent": {
-          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\strangeAmbience.mp3",
-          "volume": 1,
-          "loop": false,
-          "playOnStart": true,
-          "useProximity": false,
-          "radius": 25.627,
-          "falloffGradient": 1.061
+          "intensity": 2.123,
+          "range": 26.331
         }
       }
     },
     {
-      "name": "GameObject_0_Copy",
+      "name": "moonLight",
       "components": {
         "TransformComponent": {
           "position": [0, 54.3, 0],
@@ -101,6 +98,45 @@
           "specularAmount": 0,
           "intensity": 0.782,
           "range": 100
+        }
+      }
+    },
+    {
+      "name": "PineTree",
+      "components": {
+        "TransformComponent": {
+          "position": [7, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves",
+      "parent": "PineTree",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeave.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
         }
       }
     }
@@ -118,7 +154,7 @@
     }
   },
   "shadowSettings": {
-    "enabled": false,
+    "enabled": true,
     "resolution": 2048
   },
   "backgroundColor": [0.372549, 0.372549, 0.372549, 1]

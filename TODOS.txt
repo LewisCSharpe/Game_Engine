@@ -1,62 +1,60 @@
 
 TODOS:
-. Shadows
-. Editor window, imgui for creating entities with models, textures, shaders
+-------------. Shadows
+-----------. Editor window, imgui for creating entities with models, textures, shaders
 . resource system with resource window potentially
-. scripting for entity behaviours, lua??
-. separate out game scripting from engine code
+------------------.- scripting for entity behaviours, lua??
+----------------. separate out game scripting from engine code
 . basic AI functionality
 . animation system
-. audio system ()
+--------------. audio system ()
 ------------.render texture : 
 -------------	. basic postprocessing, more than just bloom?
 -------------	. ui
 . commenting (doxygen??)
 ----------------------. cmake building
-. clean, remove autos where appropriate, bracketing, simplify, commenting uniform simple 
 
 
-. scene menu bar option for chaning scene, saving, deleting
-. menu bar for opening resources window, if other windows needed have window menu bar option to open different windows
+
+-------------------. scene menu bar option for chaning scene, saving, deleting
+----------------. menu bar for opening resources window, if other windows needed have window menu bar option to open different windows
 
 . resource window to view resources in editor
 . fonts files viewable in resource window, texture cannot be generated untill opengl is initialised
-. font thumbanils for preview within resource editor???
+.font thumbanils for preview within resource editor???
 
-. gui button component generalised gui button functionality to set function call back written in script
-. do proper support for shader manager uniforms and shader name settings
-. window and game loop move inside of engine and out of demo game, use time manager
-. capping framerate
+---------------------. gui button component generalised gui button functionality to set function call back written in script
+-------------------. do proper support for shader manager uniforms and shader name settings
+----------------. window and game loop move inside of engine and out of demo game, use time manager
+--------------. capping framerate
 ---------------. change entity to GameObjects
-. simple game to demo game
-.post processing put inside camera object
+-----------------. simple game to demo game
+---------------.post processing put inside camera object
 
-. rework ui object to be like gameobject with list stroed in scene, potentialy store in canvas to switch between ui canvas's
-.imgui exit not working proerly
-. clean dbug messges
-. scene stuff handled by scene / scene manager
-. ui shown in editor
-. is it possible to switch back to loading resources before initialising window
-. proper scene switching support so that scene can be changed in editor through scene option in editor menubar, for now the active scene in the game should be whatever scene is open in the editor
-.component editor functionality, tranform rotation proper
-.posprocessing options
-.IMGUI uncessary files clearup
-. ui component editor support, font size adjusting fixed
+------------------. rework ui object to be like gameobject with list stroed in scene, potentialy store in canvas to switch between ui canvas's
+------------------.imgui exit not working proerly
+
+-------------------. scene stuff handled by scene / scene manager
+----------------. ui shown in editor
+-----------------. proper scene switching support so that scene can be changed in editor through scene option in editor menubar, for now -------------------the active scene in the game should be whatever scene is open in the editor
+----------------------.component editor functionality, tranform rotation proper
+--------------------.posprocessing options
+----------------------. ui component editor support, font size adjusting fixed
 . full program shutdown order correct
 
 
-. ui working within editor and game
-. scripts working
-.rotate proper
-. full component support
-. scene edits saving and loading into game
-. clean debugs
-. clean scene serializer
-.creating newobjects
+------------------. ui working within editor and game
+----------------. scripts working
+-------------.rotate proper
+-----------. full component support
+--------------. scene edits saving and loading into game
+--------------. clean debugs
+--------------. clean scene serializer
+------------------.creating newobjects
 
 -----------. no default tranform on new gameobject
 --------------. creating new gameobject properly
-. separate out rendertexture and object shaders so postprocessing shaders cannot be used on objects
+------------------. separate out rendertexture and object shaders so postprocessing shaders cannot be used on objects
 -------------. save scene upon opening program shoudl know the open scene directory and save to that, only save as shoudl require ---------------entering a directory and filename
 ----------------. .scene file type should be auto added to entered file name in save as
 . dont show full path name for resources in editor??
@@ -70,35 +68,49 @@ TODOS:
 --------------------. selecting none shader resets to default shader
 ---------------------. resource manager should handles scripts like other assets discovering them within the assets folder and then ---------------------registering with script registry and with core to be generalised and support new other script files instead of being hard -----------------------coded to register rotatescript within core like it currently is
 ----------------------. exit buttton ui not positioning correctly in game running
-. generalise scene loading to first scene discovered in scenes to open when first running game in core initialise
+--------------------------. generalise scene loading to first scene discovered in scenes to open when first running game in core initialise
 --------------------. scripts should be in assets folder
 ----------------------. make the font resizable in the editor through increaing font size in button component, do whats required to do this ----------------------the best way possible whilst also maintaining memory efficiency and safety
 
 . project file reorganisation
-. splitting up editor system into appropriate scripts and within separate editor folder
 . multiple render textures for post processing sort out
 -----------------. ui script components include UI button scripts saved in .scene accordingly
 . on hover and off hover buttons
 -----------------. fix debug console warning gameobject outputs
-. correct full destruction order upon closing program
-. post processing options
+--------------------. post processing options
 . proper custom shader support, may allready be done kinda
-. object children and appropriate behaviour
-. duplicating objects
+---------------------. object children and appropriate behaviour
+-------------------. duplicating objects
 . new objects using full path definition for assets, should only be from the assets folder, only display the file directory from assets folder in editor, do not show full path 
 .fix opening scene file
-. scene transition from within runing game
+
 . scene option to revert to preevious saved version
 . adding new component to bottom of list in inspector view to make more sense
 
 . postprocessing system should be reworked so that the postprocessing ping pong textures should only be used if the bloom postprocessing shader is being used as to not uncessarily. same goes for other postprocessing only the rendertextures that are needed should be created
-. custom postprocessing shader support
+-----------------------. custom postprocessing shader support
 --------------------------.default in core to load first scene in list not hardcoded to simpletestscene
-. remove anything kept for backward compatibility that is not being used, remove any unused legacy code
+
+---------------------.cap framerate
+------------------. diagnostics, framerate
+
+------------------. ui text select different fonts
+
+REAL TODOS
+
+-----------. reorg menu bar buttons
+. reorg files structure
 .proper shader uniforms support and overall proper custom shader support
-.cap framerate
-. diagnostics, framerate
-. reorg menu bar buttons
+. remove anything kept for backward compatibility that is not being used, remove any unused legacy code
+. scene transition from within runing game
+. correct full destruction order upon closing program
+. splitting up editor system into appropriate scripts and within separate editor folder
+.IMGUI uncessary files clearup
+. is it possible to switch back to loading resources before initialising window
+.clean dbug messges
+. clean, remove autos where appropriate, bracketing, simplify, commenting uniform simple 
+
+
 
 EXTRAS :
 . model multiple image texture support
@@ -107,3 +119,4 @@ EXTRAS :
 . more fonts
 .support for more than 8 point lights
 . advanced diagnositics / performance stats
+. undo editor system

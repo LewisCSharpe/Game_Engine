@@ -396,8 +396,10 @@ namespace ENGINE
         ss << "          \"model\": \"" << EscapeString(render->GetModelPath()) << "\",\n";
         ss << "          \"texture\": \"" << EscapeString(render->GetTexturePath()) << "\",\n";
         ss << "          \"shader\": \"" << EscapeString(render->GetShaderName()) << "\",\n";
+        ss << "          \"textureFilter\": \"" << (render->GetTextureFilter() == TextureFilter::Nearest ? "Nearest" : "Linear") << "\",\n";
         ss << "          \"textureTilingEnabled\": " << (render->IsTextureTilingEnabled() ? "true" : "false") << ",\n";
-        ss << "          \"textureTilingScale\": " << WriteVec2(render->GetTextureTilingScale()) << "\n";
+        ss << "          \"textureTilingScale\": " << WriteVec2(render->GetTextureTilingScale()) << ",\n";
+        ss << "          \"disableBackfaceCulling\": " << (render->IsBackfaceCullingDisabled() ? "true" : "false") << "\n";
         ss << "        }";
         return ss.str();
     }
@@ -517,6 +519,12 @@ namespace ENGINE
         std::stringstream ss;
         ss << "        \"UIButtonComponent\": {\n";
         ss << "          \"text\": \"" << EscapeString(button->GetText()) << "\",\n";
+        // Save font path if set
+        std::string fontPath = button->GetFontPath();
+        if (!fontPath.empty())
+        {
+            ss << "          \"fontPath\": \"" << EscapeString(fontPath) << "\",\n";
+        }
         // Save actual font size being used (not stored value)
         ss << "          \"fontSize\": " << button->GetFontSize() << ",\n";
         ss << "          \"color\": " << WriteVec4(button->GetColor()) << ",\n";
@@ -1050,12 +1058,23 @@ namespace ENGINE
                 }
             }
             
+            // Load texture filter (optional, defaults to Linear; Nearest for pixelated objects)
+            std::string textureFilterStr = ExtractStringValue(componentJson, "textureFilter");
+            if (textureFilterStr == "Nearest")
+                render->SetTextureFilter(TextureFilter::Nearest);
+            else
+                render->SetTextureFilter(TextureFilter::Linear);
+
             // Load texture tiling properties (optional, defaults to false and 1,1)
             bool tilingEnabled = ExtractBoolValue(componentJson, "textureTilingEnabled", false);
             std::string tilingScaleStr = ExtractArrayValue(componentJson, "textureTilingScale");
             glm::vec2 tilingScale = tilingScaleStr.empty() ? glm::vec2(1.0f, 1.0f) : ParseVec2(tilingScaleStr);
             render->SetTextureTilingEnabled(tilingEnabled);
             render->SetTextureTilingScale(tilingScale);
+            
+            // Load backface culling property (optional, defaults to false)
+            bool disableBackfaceCulling = ExtractBoolValue(componentJson, "disableBackfaceCulling", false);
+            render->SetDisableBackfaceCulling(disableBackfaceCulling);
         }
         else if (componentType == "CameraComponent")
         {
@@ -1268,6 +1287,13 @@ namespace ENGINE
             int fontSize = ExtractIntValue(componentJson, "fontSize", 0);
             button->SetText(text);
             
+            // Parse font path if present
+            std::string fontPath = ExtractStringValue(componentJson, "fontPath");
+            if (!fontPath.empty())
+            {
+                button->SetFontPath(fontPath);
+            }
+            
             // If fontSize is 0 or not specified, get default from UISystem
             if (fontSize <= 0)
             {
@@ -1323,6 +1349,13 @@ namespace ENGINE
             int fontSize = ExtractIntValue(componentJson, "fontSize", 0);
             text->SetText(textContent);
             
+            // Parse font path if present
+            std::string fontPath = ExtractStringValue(componentJson, "fontPath");
+            if (!fontPath.empty())
+            {
+                text->SetFontPath(fontPath);
+            }
+            
             // If fontSize is 0 or not specified, get default from UISystem
             if (fontSize <= 0)
             {
@@ -1364,6 +1397,12 @@ namespace ENGINE
         std::stringstream ss;
         ss << "        \"UITextComponent\": {\n";
         ss << "          \"text\": \"" << EscapeString(text->GetText()) << "\",\n";
+        // Save font path if set
+        std::string fontPath = text->GetFontPath();
+        if (!fontPath.empty())
+        {
+            ss << "          \"fontPath\": \"" << EscapeString(fontPath) << "\",\n";
+        }
         // Save actual font size being used (not stored value)
         ss << "          \"fontSize\": " << text->GetFontSize() << ",\n";
         ss << "          \"color\": " << WriteVec4(text->GetColor()) << "\n";

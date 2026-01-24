@@ -368,5 +368,40 @@ namespace ENGINE
                 }
             }
         }
+
+        // Cleanup orphaned channels: Check all channels that are marked as in-use
+        // and verify they're still associated with valid, alive components
+        for (int channel = 0; channel < MAX_CHANNELS; ++channel)
+        {
+            if (m_channelInUse[channel])
+            {
+                // Check if channel has a valid owner
+                bool foundOwner = false;
+                
+                for (const auto& gameObject : gameObjects)
+                {
+                    if (!gameObject || !gameObject->IsAlive())
+                        continue;
+                    
+                    auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
+                    if (audioSource && audioSource->GetChannel() == channel)
+                    {
+                        foundOwner = true;
+                        break;
+                    }
+                }
+                
+                // If no valid owner found, stop and free the orphaned channel
+                if (!foundOwner)
+                {
+                    // Stop the channel if it's still playing
+                    if (Mix_Playing(channel) != 0)
+                    {
+                        Mix_HaltChannel(channel);
+                    }
+                    FreeChannel(channel);
+                }
+            }
+        }
     }
 }

@@ -121,7 +121,8 @@ namespace ENGINE
         
         // GameObject duplication
         GameObjectPtr DuplicateGameObject(GameObjectPtr source);
-        
+        GameObjectPtr DuplicateGameObjectRecursive(ScenePtr scene, GameObjectPtr source, GameObjectPtr newParent);
+
         // Helper for hierarchy selection handling
         void HandleGameObjectSelection(GameObjectPtr gameObject);
 

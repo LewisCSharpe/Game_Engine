@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <sstream>
 #include <filesystem>
+#include <cctype>
 
 namespace fs = std::filesystem;
 
@@ -436,6 +437,47 @@ namespace ENGINE
         }
         std::sort(paths.begin(), paths.end());
         return paths;
+    }
+
+    std::vector<std::string> ResourceManager::GetAvailableFontFiles() const
+    {
+        std::vector<std::string> fontFiles;
+        
+        // Get fonts directory path
+        std::string fontsPath = GetAssetPath("fonts");
+        fs::path fontsFsPath(fontsPath);
+        
+        if (!fs::exists(fontsFsPath) || !fs::is_directory(fontsFsPath))
+        {
+            return fontFiles;
+        }
+        
+        // Find all .ttf and .otf files recursively
+        std::vector<std::string> extensions = { ".ttf", ".otf" };
+        for (const auto& entry : fs::recursive_directory_iterator(fontsFsPath))
+        {
+            if (fs::is_regular_file(entry))
+            {
+                std::string filePath = entry.path().string();
+                std::string extension = fs::path(filePath).extension().string();
+                
+                // Convert to lowercase for case-insensitive comparison
+                std::transform(extension.begin(), extension.end(), extension.begin(),
+                    [](unsigned char c) { return std::tolower(c); });
+                
+                if (std::find(extensions.begin(), extensions.end(), extension) != extensions.end())
+                {
+                    // Convert to relative path from asset root
+                    std::string relativePath = fs::relative(filePath, m_assetRoot).string();
+                    // Normalize path separators to forward slashes
+                    std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
+                    fontFiles.push_back(relativePath);
+                }
+            }
+        }
+        
+        std::sort(fontFiles.begin(), fontFiles.end());
+        return fontFiles;
     }
 
     void ResourceManager::UnloadFont(const std::string& path, unsigned int fontSize)

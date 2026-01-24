@@ -16,6 +16,8 @@ namespace ENGINE
         : m_button(std::make_shared<GUIButton>())
         , m_cachedFont(nullptr)
         , m_cachedFontSize(0)
+        , m_fontPath("fonts/Roboto/Roboto-Regular.ttf")  // Default font
+        , m_cachedFontPath("")
         , m_renderScale(0.5f)
         , m_textColor(1.0f, 1.0f, 1.0f, 1.0f)  // White text by default
         , m_scriptTypeName("")
@@ -33,6 +35,7 @@ namespace ENGINE
         
         // Initialize font cache
         m_cachedFontSize = GetFontSize();
+        m_cachedFontPath = m_fontPath;
         UpdateCachedFont();
         
         // Initialize script if set
@@ -147,6 +150,27 @@ namespace ENGINE
             // Old font will be released when oldFont goes out of scope
             // If it was the last reference, ResourceManager can clean it up
         }
+    }
+
+    void UIButtonComponent::SetFontPath(const std::string& fontPath)
+    {
+        if (m_fontPath != fontPath)
+        {
+            // Release old font reference before updating
+            // This allows ResourceManager to clean it up if no other components use it
+            std::shared_ptr<Font> oldFont = m_cachedFont;
+            m_fontPath = fontPath;
+            m_cachedFontPath = fontPath;
+            UpdateCachedFont();
+            
+            // Old font will be released when oldFont goes out of scope
+            // If it was the last reference, ResourceManager can clean it up
+        }
+    }
+
+    const std::string& UIButtonComponent::GetFontPath() const
+    {
+        return m_fontPath;
     }
 
     unsigned int UIButtonComponent::GetFontSize() const
@@ -353,9 +377,11 @@ namespace ENGINE
             return;
         }
 
+        // Use stored font path, or default if empty
+        std::string fontPath = m_cachedFontPath.empty() ? "fonts/Roboto/Roboto-Regular.ttf" : m_cachedFontPath;
+
         // Get font through ResourceManager (cached by ResourceManager)
         auto& resourceManager = ResourceManager::GetInstance();
-        std::string fontPath = "fonts/Roboto/Roboto-Regular.ttf";
         m_cachedFont = resourceManager.GetFont(fontPath, actualFontSize);
         
         if (m_cachedFont && m_cachedFont->IsLoaded())

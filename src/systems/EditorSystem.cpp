@@ -7,6 +7,7 @@
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
 #include "RenderComponent.h"
+#include "Texture.h"
 #include "CameraComponent.h"
 #include "ScriptComponent.h"
 #include "BoxColliderComponent.h"
@@ -854,9 +855,25 @@ namespace ENGINE
     {
         if (ImGui::BeginMenuBar())
         {
-            // Debug: Check if menu bar is rendering
-            // (This will help us verify the menu bar is actually being drawn)
-            if (ImGui::BeginMenu("File"))
+            // Engine menu
+            if (ImGui::BeginMenu("Engine"))
+            {
+                if (ImGui::MenuItem("Exit"))
+                {
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        // Request exit instead of calling Stop() immediately
+                        // This allows the current ImGui frame to complete before shutdown,
+                        // preventing access violations when ImGui tries to clean up menus
+                        core->RequestExit();
+                    }
+                }
+                ImGui::EndMenu();
+            }
+
+            // Scene menu
+            if (ImGui::BeginMenu("Scene"))
             {
                 if (ImGui::MenuItem("New Scene"))
                 {
@@ -993,26 +1010,11 @@ namespace ENGINE
                         }
                     }
                 }
-                ImGui::Separator();
-                if (ImGui::MenuItem("Exit"))
-                {
-                    auto core = m_core.lock();
-                    if (core)
-                    {
-                        // Request exit instead of calling Stop() immediately
-                        // This allows the current ImGui frame to complete before shutdown,
-                        // preventing access violations when ImGui tries to clean up menus
-                        core->RequestExit();
-                    }
-                }
                 ImGui::EndMenu();
             }
 
-            // Post Processing menu
-            RenderPostProcessingMenu();
-
-            // Settings menu
-            if (ImGui::BeginMenu("Settings"))
+            // Rendering menu (formerly Settings)
+            if (ImGui::BeginMenu("Rendering"))
             {
                 if (ImGui::MenuItem("Edit Background"))
                 {
@@ -1024,6 +1026,9 @@ namespace ENGINE
                 }
                 ImGui::EndMenu();
             }
+
+            // Post Processing menu
+            RenderPostProcessingMenu();
 
             // Direct button in menu bar (right-aligned)
             ImGui::SameLine(ImGui::GetWindowWidth() - 100);  // Position near right edge
@@ -2008,6 +2013,28 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
+        // Texture Filter dropdown (Linear = default, mipmaps; Nearest = pixelated)
+        const char* filterLabels[] = { "Linear", "Nearest" };
+        TextureFilter currentFilter = render->GetTextureFilter();
+        int filterIndex = (currentFilter == TextureFilter::Linear) ? 0 : 1;
+        if (ImGui::BeginCombo("Texture Filter", filterLabels[filterIndex]))
+        {
+            for (int i = 0; i < 2; ++i)
+            {
+                bool isSelected = (filterIndex == i);
+                if (ImGui::Selectable(filterLabels[i], isSelected))
+                {
+                    render->SetTextureFilter(i == 0 ? TextureFilter::Linear : TextureFilter::Nearest);
+                    MarkSceneDirty();
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+
         // Shader dropdown
         std::string currentShader = render->GetShaderName();
         if (ImGui::BeginCombo("Shader", currentShader.empty() ? "None" : currentShader.c_str()))
@@ -2063,6 +2090,16 @@ namespace ENGINE
                 render->SetTextureTilingScale(tilingScale);
                 MarkSceneDirty();
             }
+        }
+
+        // Backface Culling control
+        ImGui::Separator();
+        ImGui::Spacing();
+        bool disableBackfaceCulling = render->IsBackfaceCullingDisabled();
+        if (ImGui::Checkbox("Disable Backface Culling", &disableBackfaceCulling))
+        {
+            render->SetDisableBackfaceCulling(disableBackfaceCulling);
+            MarkSceneDirty();
         }
     }
 
@@ -2869,6 +2906,69 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
+        // Font selection
+        auto& resourceManager = ResourceManager::GetInstance();
+        std::string currentFontPath = button->GetFontPath();
+        std::string previewText = currentFontPath.empty() ? "Default" : currentFontPath;
+        
+        if (ImGui::BeginCombo("Font", previewText.c_str()))
+        {
+            // Show "Default" option (empty path)
+            if (ImGui::Selectable("Default", currentFontPath.empty()))
+            {
+                button->SetFontPath("");
+                MarkSceneDirty();
+                
+                // Clean up unused fonts after font change
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto uiSystem = core->GetUISystem();
+                    if (uiSystem)
+                    {
+                        uiSystem->CleanupUnusedFonts();
+                    }
+                }
+            }
+            
+            // Get all available fonts
+            auto fontFiles = resourceManager.GetAvailableFontFiles();
+            
+            // Show all available fonts
+            for (const auto& fontPath : fontFiles)
+            {
+                bool isSelected = (fontPath == currentFontPath);
+                if (ImGui::Selectable(fontPath.c_str(), isSelected))
+                {
+                    button->SetFontPath(fontPath);
+                    MarkSceneDirty();
+                    
+                    // Clean up unused fonts after font change
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        auto uiSystem = core->GetUISystem();
+                        if (uiSystem)
+                        {
+                            uiSystem->CleanupUnusedFonts();
+                        }
+                    }
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            
+            // Show message if no fonts are available
+            if (fontFiles.empty())
+            {
+                ImGui::TextDisabled("No fonts available");
+            }
+            
+            ImGui::EndCombo();
+        }
+
         // Font size
         unsigned int fontSize = button->GetFontSize();
         int fontSizeInt = static_cast<int>(fontSize);
@@ -2935,7 +3035,7 @@ namespace ENGINE
         ImGui::Text("Script:");
         auto& scriptRegistry = ScriptRegistry::GetInstance();
         std::string currentScript = button->GetScriptTypeName();
-        std::string previewText = currentScript.empty() ? "None" : currentScript;
+        previewText = currentScript.empty() ? "None" : currentScript;
         
         if (ImGui::BeginCombo("Button Script", previewText.c_str()))
         {
@@ -2992,6 +3092,69 @@ namespace ENGINE
         {
             text->SetText(std::string(textBuffer));
             MarkSceneDirty();
+        }
+
+        // Font selection
+        auto& resourceManager = ResourceManager::GetInstance();
+        std::string currentFontPath = text->GetFontPath();
+        std::string previewText = currentFontPath.empty() ? "Default" : currentFontPath;
+        
+        if (ImGui::BeginCombo("Font", previewText.c_str()))
+        {
+            // Show "Default" option (empty path)
+            if (ImGui::Selectable("Default", currentFontPath.empty()))
+            {
+                text->SetFontPath("");
+                MarkSceneDirty();
+                
+                // Clean up unused fonts after font change
+                auto core = m_core.lock();
+                if (core)
+                {
+                    auto uiSystem = core->GetUISystem();
+                    if (uiSystem)
+                    {
+                        uiSystem->CleanupUnusedFonts();
+                    }
+                }
+            }
+            
+            // Get all available fonts
+            auto fontFiles = resourceManager.GetAvailableFontFiles();
+            
+            // Show all available fonts
+            for (const auto& fontPath : fontFiles)
+            {
+                bool isSelected = (fontPath == currentFontPath);
+                if (ImGui::Selectable(fontPath.c_str(), isSelected))
+                {
+                    text->SetFontPath(fontPath);
+                    MarkSceneDirty();
+                    
+                    // Clean up unused fonts after font change
+                    auto core = m_core.lock();
+                    if (core)
+                    {
+                        auto uiSystem = core->GetUISystem();
+                        if (uiSystem)
+                        {
+                            uiSystem->CleanupUnusedFonts();
+                        }
+                    }
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            
+            // Show message if no fonts are available
+            if (fontFiles.empty())
+            {
+                ImGui::TextDisabled("No fonts available");
+            }
+            
+            ImGui::EndCombo();
         }
 
         // Font size
@@ -3494,12 +3657,21 @@ namespace ENGINE
         auto scene = core->GetActiveScene();
         if (!scene) return nullptr;
 
-        // Generate unique name
-        std::string uniqueName = MakeUniqueGameObjectName(scene, nullptr, source->GetName() + "_Copy");
+        return DuplicateGameObjectRecursive(scene, source, nullptr);
+    }
 
-        // Create new GameObject
+    GameObjectPtr EditorSystem::DuplicateGameObjectRecursive(ScenePtr scene, GameObjectPtr source, GameObjectPtr newParent)
+    {
+        if (!scene || !source || !source->IsAlive()) return nullptr;
+
+        std::string uniqueName = MakeUniqueGameObjectName(scene, nullptr, source->GetName() + "_Copy");
         auto duplicated = scene->CreateGameObject();
         duplicated->SetName(uniqueName);
+
+        if (newParent)
+        {
+            duplicated->SetParent(newParent);
+        }
 
         // Copy TransformComponent
         if (auto srcTransform = source->GetComponent<TransformComponent>())
@@ -3524,13 +3696,15 @@ namespace ENGINE
             dstRender->SetEditorOnly(srcRender->IsEditorOnly());
             dstRender->SetTextureTilingEnabled(srcRender->IsTextureTilingEnabled());
             dstRender->SetTextureTilingScale(srcRender->GetTextureTilingScale());
+            dstRender->SetTextureFilter(srcRender->GetTextureFilter());
+            dstRender->SetDisableBackfaceCulling(srcRender->IsBackfaceCullingDisabled());
         }
 
         // Copy CameraComponent
         if (auto srcCamera = source->GetComponent<CameraComponent>())
         {
             auto dstCamera = duplicated->AddComponent<CameraComponent>(
-                CameraComponent::STATIC, srcCamera->GetFOV(), 
+                CameraComponent::STATIC, srcCamera->GetFOV(),
                 srcCamera->GetNearPlane(), srcCamera->GetFarPlane()
             );
             dstCamera->SetControlMode(srcCamera->GetControlMode());
@@ -3586,7 +3760,16 @@ namespace ENGINE
             dstPointLight->SetRange(srcPointLight->GetRange());
         }
 
-        return duplicated;  // Duplicate is unparented by default
+        // Recursively duplicate all children, preserving hierarchy and order
+        for (const auto& child : source->GetChildren())
+        {
+            if (child && child->IsAlive())
+            {
+                DuplicateGameObjectRecursive(scene, child, duplicated);
+            }
+        }
+
+        return duplicated;
     }
 
     void EditorSystem::HandleGameObjectSelection(GameObjectPtr gameObject)
