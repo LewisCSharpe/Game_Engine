@@ -109,7 +109,9 @@ REAL TODOS
 . is it possible to switch back to loading resources before initialising window
 .clean dbug messges
 . clean, remove autos where appropriate, bracketing, simplify, commenting uniform simple 
-
+. rmove const functions unles necessary
+. remove any specific uneeded edge case checking
+.clean cmakelists
 
 
 EXTRAS :

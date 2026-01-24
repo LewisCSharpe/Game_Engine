@@ -488,39 +488,46 @@ namespace ENGINE
         m_stopped = true;
         m_running = false;
         
-        // IMPORTANT: Clear all script instances from components BEFORE unloading DLLs
+        std::cout << "=======================================" << std::endl;
+        std::cout << "    ENGINE - Shutting Down Systems" << std::endl;
+        std::cout << "=======================================" << std::endl;
+        
+        // STEP 1: Stop all audio sources and clear channel references BEFORE shutting down audio system
+        // This prevents access violations when AudioSourceComponent::OnDestroy() is called later
+        if (m_audioSystem && m_audioSystem->IsInitialized())
+        {
+            std::cout << "Stopping all audio sources..." << std::endl;
+            // Collect all game objects from active scene and legacy storage
+            std::vector<GameObjectPtr> allGameObjects;
+            if (m_activeScene)
+            {
+                const auto& sceneGameObjects = m_activeScene->GetGameObjects();
+                allGameObjects.insert(allGameObjects.end(), sceneGameObjects.begin(), sceneGameObjects.end());
+            }
+            // Also include legacy game objects
+            allGameObjects.insert(allGameObjects.end(), m_gameObjects.begin(), m_gameObjects.end());
+            
+            m_audioSystem->StopAllAudio(allGameObjects);
+        }
+        
+        // STEP 2: IMPORTANT: Clear all script instances from components BEFORE unloading DLLs
         // This prevents access violations when components are destroyed after DLLs are unloaded
+        std::cout << "Clearing script instances..." << std::endl;
         ClearAllScriptInstances();
         
-        // IMPORTANT: Unload script DLLs BEFORE shutting down Engine API
+        // STEP 3: IMPORTANT: Unload script DLLs BEFORE shutting down Engine API
         // This ensures ScriptRegistry is cleared before DLLs are unloaded,
         // preventing access violations when static destructors run
+        std::cout << "Unloading script DLLs..." << std::endl;
         ScriptLoader::GetInstance().UnloadAllScriptDLLs();
         
-        // Shutdown Engine API
+        // STEP 4: Shutdown Engine API
+        std::cout << "Shutting down Engine API..." << std::endl;
         ENGINE::Engine::Shutdown();
-
-        // Destroy game window if it exists
-        if (m_gameWindowSystem)
-        {
-            SDL_GL_MakeCurrent(nullptr, nullptr);
-            m_gameWindowSystem.reset();
-        }
-
-        // Shutdown audio system
-        if (m_audioSystem)
-        {
-            m_audioSystem->Shutdown();
-        }
-
-        // Shutdown editor system before destroying OpenGL context
-        if (m_editorSystem)
-        {
-            m_editorSystem->Shutdown();
-        }
-
-        // Cleanup UIObjects BEFORE scene cleanup (scene cleanup also clears its UIObjects)
+        
+        // STEP 5: Cleanup UIObjects BEFORE scene cleanup (scene cleanup also clears its UIObjects)
         // This prevents double-cleanup and access violations
+        std::cout << "Cleaning up UIObjects..." << std::endl;
         if (m_uiSystem)
         {
             m_uiSystem->ClearUIObjects();
@@ -535,7 +542,8 @@ namespace ENGINE
         m_uiObjects.clear();
         m_uiObjectsToAdd.clear();
 
-        // Cleanup all game objects (legacy) BEFORE scene cleanup
+        // STEP 6: Cleanup all game objects (legacy) BEFORE scene cleanup
+        std::cout << "Cleaning up GameObjects..." << std::endl;
         for (auto& gameObject : m_gameObjects)
         {
             if (gameObject)
@@ -546,18 +554,149 @@ namespace ENGINE
         m_gameObjects.clear();
         m_gameObjectsToAdd.clear();
 
-        // Cleanup active scene AFTER clearing Core's containers
+        // STEP 7: Cleanup active scene AFTER clearing Core's containers
         // Scene cleanup will clear its own UIObjects container, but we've already cleared Core's references
+        std::cout << "Cleaning up active scene..." << std::endl;
         if (m_activeScene)
         {
             m_activeScene->Cleanup();
         }
-
-        // Shutdown SDL (only once, when engine stops)
+        
+        // STEP 8: Cleanup SceneManager (clear scene registry)
+        std::cout << "Cleaning up SceneManager..." << std::endl;
+        if (m_sceneManager)
+        {
+            m_sceneManager.reset();
+        }
+        
+        // STEP 9: Cleanup ResourceManager unused fonts (before destroying OpenGL contexts)
+        std::cout << "Cleaning up unused resources..." << std::endl;
+        auto& resourceManager = ResourceManager::GetInstance();
+        resourceManager.CleanupUnusedFonts();
+        
+        // STEP 10: CRITICAL: Cleanup OpenGL resources BEFORE destroying OpenGL contexts
+        // All OpenGL resource cleanup must happen while a valid context is still current
+        // Determine which context to use for cleanup (prefer editor window, fallback to game window)
+        std::shared_ptr<WindowSystem> cleanupContext = nullptr;
+        if (m_windowSystem && m_windowSystem->GetGLContext())
+        {
+            cleanupContext = m_windowSystem;
+        }
+        else if (m_gameWindowSystem && m_gameWindowSystem->GetGLContext())
+        {
+            cleanupContext = m_gameWindowSystem;
+        }
+        
+        if (cleanupContext)
+        {
+            // Make the context current for cleanup operations
+            SDL_GL_MakeCurrent(cleanupContext->GetWindow(), cleanupContext->GetGLContext());
+            
+            // Cleanup PostProcessingSystem (OpenGL resources: framebuffers, textures, VAOs)
+            std::cout << "Cleaning up PostProcessingSystem..." << std::endl;
+            if (m_postProcessingSystem && m_postProcessingSystem->IsInitialized())
+            {
+                m_postProcessingSystem->Cleanup();
+            }
+            
+            // Cleanup UISystem (OpenGL resources: fonts, textures, VAOs)
+            std::cout << "Cleaning up UISystem..." << std::endl;
+            if (m_uiSystem && m_uiSystem->IsInitialized())
+            {
+                m_uiSystem->Cleanup();
+            }
+            
+            // Cleanup RenderSystem resources (render textures, shadow maps)
+            std::cout << "Cleaning up RenderSystem resources..." << std::endl;
+            if (m_renderSystem)
+            {
+                // Cleanup render texture
+                auto renderTexture = m_renderSystem->GetRenderTexture();
+                if (renderTexture)
+                {
+                    renderTexture->Cleanup();
+                }
+                
+                // Cleanup shadow maps (they're managed internally, but we need to ensure they're cleaned up)
+                // Shadow maps are cleaned up when SetShadowEnabled(false) is called
+                m_renderSystem->SetShadowEnabled(false);
+            }
+            
+            // Unbind any remaining OpenGL state
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glBindVertexArray(0);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            
+            // Flush OpenGL commands to ensure cleanup is complete
+            glFlush();
+            glFinish();
+        }
+        else
+        {
+            // No valid context available, but still try to cleanup (may fail silently)
+            std::cout << "Warning: No valid OpenGL context for cleanup, attempting cleanup anyway..." << std::endl;
+            if (m_postProcessingSystem && m_postProcessingSystem->IsInitialized())
+            {
+                m_postProcessingSystem->Cleanup();
+            }
+            if (m_uiSystem && m_uiSystem->IsInitialized())
+            {
+                m_uiSystem->Cleanup();
+            }
+            if (m_renderSystem)
+            {
+                auto renderTexture = m_renderSystem->GetRenderTexture();
+                if (renderTexture)
+                {
+                    renderTexture->Cleanup();
+                }
+                m_renderSystem->SetShadowEnabled(false);
+            }
+        }
+        
+        // STEP 11: Shutdown editor system (ImGui/OpenGL) before destroying OpenGL context
+        std::cout << "Shutting down EditorSystem..." << std::endl;
+        if (m_editorSystem)
+        {
+            m_editorSystem->Shutdown();
+        }
+        
+        // STEP 12: Shutdown audio system
+        std::cout << "Shutting down AudioSystem..." << std::endl;
+        if (m_audioSystem)
+        {
+            m_audioSystem->Shutdown();
+        }
+        
+        // STEP 13: Destroy game window if it exists (this will destroy its OpenGL context)
+        std::cout << "Destroying game window..." << std::endl;
+        if (m_gameWindowSystem)
+        {
+            // Make sure we're not using the game window context anymore
+            SDL_GL_MakeCurrent(nullptr, nullptr);
+            m_gameWindowSystem.reset();
+        }
+        
+        // STEP 14: Destroy editor window (this will destroy its OpenGL context)
+        // The WindowSystem destructor will handle cleanup, but we ensure it's done explicitly
+        std::cout << "Destroying editor window..." << std::endl;
+        if (m_windowSystem)
+        {
+            // Make sure we're not using the editor window context anymore
+            SDL_GL_MakeCurrent(nullptr, nullptr);
+            // WindowSystem destructor will clean up the window and context
+            m_windowSystem.reset();
+        }
+        
+        // STEP 15: Shutdown SDL (only once, when engine stops)
+        // This must be called AFTER all SDL subsystems (audio, video) are shut down
+        std::cout << "Shutting down SDL..." << std::endl;
         SDL_Quit();
 
         std::cout << "=======================================" << std::endl;
-        std::cout << "Engine stopped" << std::endl;
+        std::cout << "Engine stopped successfully" << std::endl;
+        std::cout << "=======================================" << std::endl;
     }
 
     void Core::CalculateDeltaTime()

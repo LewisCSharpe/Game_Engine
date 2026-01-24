@@ -1503,12 +1503,35 @@ namespace ENGINE
         {
             if (value[i] == '\\' && i + 1 < value.length())
             {
-                if (value[i + 1] == '"') { result += '"'; i++; }
-                else if (value[i + 1] == '\\') { result += '\\'; i++; }
-                else if (value[i + 1] == 'n') { result += '\n'; i++; }
-                else if (value[i + 1] == 'r') { result += '\r'; i++; }
-                else if (value[i + 1] == 't') { result += '\t'; i++; }
-                else result += value[i];
+                if (value[i + 1] == '"')
+                {
+                    result += '"';
+                    i++;
+                }
+                else if (value[i + 1] == '\\')
+                {
+                    result += '\\';
+                    i++;
+                }
+                else if (value[i + 1] == 'n')
+                {
+                    result += '\n';
+                    i++;
+                }
+                else if (value[i + 1] == 'r')
+                {
+                    result += '\r';
+                    i++;
+                }
+                else if (value[i + 1] == 't')
+                {
+                    result += '\t';
+                    i++;
+                }
+                else
+                {
+                    result += value[i];
+                }
             }
             else
             {

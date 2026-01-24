@@ -75,8 +75,10 @@ namespace ENGINE
             relativePath = pathStr.substr(7); // Remove "assets\" or "assets/"
         }
         // If path is exactly "assets", return asset root directly
-        else if (pathStr == "assets") {
-            if (!m_assetRoot.empty() && std::filesystem::exists(m_assetRoot)) {
+        else if (pathStr == "assets")
+        {
+            if (!m_assetRoot.empty() && std::filesystem::exists(m_assetRoot))
+            {
                 return std::filesystem::absolute(m_assetRoot).string();
             }
         }
@@ -670,19 +672,23 @@ namespace ENGINE
                 std::filesystem::path canonicalPath = std::filesystem::canonical(fsPath);
                 return canonicalPath.string();
             }
-            else {
+            else
+            {
                 // Path doesn't exist, try absolute path instead
                 std::filesystem::path absolutePath = std::filesystem::absolute(fsPath);
                 return absolutePath.string();
             }
         }
-        catch (const std::filesystem::filesystem_error&) {
+        catch (const std::filesystem::filesystem_error&)
+        {
             // If filesystem operations fail, use absolute path
-            try {
+            try
+            {
                 std::filesystem::path absolutePath = std::filesystem::absolute(fsPath);
                 return absolutePath.string();
             }
-            catch (const std::filesystem::filesystem_error&) {
+            catch (const std::filesystem::filesystem_error&)
+            {
                 // Keep as-is if both fail
                 return fsPath.string();
             }

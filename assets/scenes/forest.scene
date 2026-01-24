@@ -130,7 +130,7 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeave.obj",
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
           "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
