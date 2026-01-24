@@ -8,11 +8,11 @@ namespace ENGINE
     /**
      * @brief Scene class that loads from .scene files instead of hardcoded Setup()
      */
-    class EditorScene : public Scene
+    class LoadedScene : public Scene
     {
     public:
-        EditorScene(CoreWeakPtr core, const std::string& sceneFilePath);
-        virtual ~EditorScene() = default;
+        LoadedScene(CoreWeakPtr core, const std::string& sceneFilePath);
+        virtual ~LoadedScene() = default;
 
         virtual void Setup() override;
         virtual void Update(float deltaTime) override;

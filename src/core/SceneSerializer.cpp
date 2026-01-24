@@ -1,5 +1,5 @@
 #include "SceneSerializer.h"
-#include "EditorScene.h"
+#include "LoadedScene.h"
 #include "EditorSystem.h"
 #include "UISystem.h"
 #include "GameObject.h"
@@ -40,11 +40,11 @@ namespace ENGINE
             return false;
         }
 
-        // Resolve the file path using ResourceManager
+        // file path resolved by resource manager
         auto& resourceManager = ResourceManager::GetInstance();
         std::string resolvedPath = resourceManager.ResolvePath(filepath);
         
-        // Ensure the directory exists
+        // ensure the directory exists
         std::filesystem::path pathObj(resolvedPath);
         std::filesystem::path dir = pathObj.parent_path();
         if (!dir.empty() && !std::filesystem::exists(dir))
@@ -59,12 +59,12 @@ namespace ENGINE
             return false;
         }
 
-        // Write JSON header
+        // JSON header
         file << "{\n";
         file << "  \"version\": \"1.0\",\n";
         file << "  \"gameObjects\": [\n";
 
-        // Write GameObjects
+        // Gamobject writing
         const auto& gameObjects = scene->GetGameObjects();
         bool firstGameObject = true;
         for (const auto& gameObject : gameObjects)
@@ -171,10 +171,8 @@ namespace ENGINE
 
     ScenePtr SceneSerializer::DeserializeScene(const std::string& filepath, CoreWeakPtr core)
     {
-        // Create EditorScene with the filepath
-        // Don't populate it here - let EditorScene::Setup() do it after SetActiveScene()
-        // This prevents GameObjects from being cleared when SetActiveScene() clears Core's GameObjects
-        auto scene = std::make_shared<EditorScene>(core, filepath);
+        // Create LoadedScene with the filepath, populated by LoadedScene::Setup()
+        auto scene = std::make_shared<LoadedScene>(core, filepath);
         return scene;
     }
 
@@ -186,7 +184,6 @@ namespace ENGINE
             return false;
         }
 
-        // Resolve the file path using ResourceManager
         auto& resourceManager = ResourceManager::GetInstance();
         std::string resolvedPath = resourceManager.ResolvePath(filepath);
         
@@ -232,7 +229,6 @@ namespace ENGINE
 
         bool firstComponent = true;
 
-        // TransformComponent
         auto transform = gameObject->GetComponent<TransformComponent>();
         if (transform)
         {
@@ -241,7 +237,6 @@ namespace ENGINE
             ss << WriteTransformComponent(transform);
         }
 
-        // RenderComponent
         auto render = gameObject->GetComponent<RenderComponent>();
         if (render)
         {
@@ -250,7 +245,6 @@ namespace ENGINE
             ss << WriteRenderComponent(render);
         }
 
-        // CameraComponent
         auto camera = gameObject->GetComponent<CameraComponent>();
         if (camera)
         {
@@ -259,7 +253,6 @@ namespace ENGINE
             ss << WriteCameraComponent(camera);
         }
 
-        // ScriptComponent
         auto script = gameObject->GetComponent<ScriptComponent>();
         if (script)
         {
@@ -268,7 +261,6 @@ namespace ENGINE
             ss << WriteScriptComponent(script);
         }
 
-        // ShaderUniformComponent
         auto uniforms = gameObject->GetComponent<ShaderUniformComponent>();
         if (uniforms)
         {
@@ -277,7 +269,6 @@ namespace ENGINE
             ss << WriteShaderUniformComponent(uniforms);
         }
 
-        // BoxColliderComponent
         auto boxCollider = gameObject->GetComponent<BoxColliderComponent>();
         if (boxCollider)
         {
@@ -286,7 +277,6 @@ namespace ENGINE
             ss << WriteBoxColliderComponent(boxCollider);
         }
 
-        // RigidbodyComponent
         auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
         if (rigidbody)
         {
@@ -295,7 +285,6 @@ namespace ENGINE
             ss << WriteRigidbodyComponent(rigidbody);
         }
 
-        // PointLightComponent
         auto pointLight = gameObject->GetComponent<PointLightComponent>();
         if (pointLight)
         {
@@ -304,7 +293,6 @@ namespace ENGINE
             ss << WritePointLightComponent(pointLight);
         }
 
-        // AudioSourceComponent
         auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
         if (audioSource)
         {
@@ -313,7 +301,6 @@ namespace ENGINE
             ss << WriteAudioSourceComponent(audioSource);
         }
 
-        // AudioListenerComponent
         auto audioListener = gameObject->GetComponent<AudioListenerComponent>();
         if (audioListener)
         {
@@ -331,13 +318,11 @@ namespace ENGINE
     {
         std::stringstream ss;
         ss << "    {\n";
-        // Save the actual UIObject name instead of hardcoding "UIObject"
         ss << "      \"name\": \"" << EscapeString(uiObject->GetName()) << "\",\n";
         ss << "      \"components\": {\n";
 
         bool firstComponent = true;
 
-        // UITransformComponent
         auto transform = uiObject->GetComponent<UITransformComponent>();
         if (transform)
         {
@@ -346,7 +331,6 @@ namespace ENGINE
             ss << WriteUITransformComponent(transform);
         }
 
-        // UIButtonComponent
         auto button = uiObject->GetComponent<UIButtonComponent>();
         if (button)
         {
@@ -355,7 +339,6 @@ namespace ENGINE
             ss << WriteUIButtonComponent(button);
         }
 
-        // UITextComponent
         auto text = uiObject->GetComponent<UITextComponent>();
         if (text)
         {
@@ -364,7 +347,6 @@ namespace ENGINE
             ss << WriteUITextComponent(text);
         }
 
-        // ScriptComponent
         auto script = uiObject->GetComponent<ScriptComponent>();
         if (script)
         {
@@ -495,12 +477,9 @@ namespace ENGINE
     std::string SceneSerializer::WriteUITransformComponent(std::shared_ptr<UITransformComponent> transform)
     {
         std::stringstream ss;
-        // Position is calculated from anchor + offset, so we don't need to save it
-        // Save size and anchor information only
         ss << "        \"UITransformComponent\": {\n";
         ss << "          \"size\": " << WriteVec2(transform->GetSize()) << ",\n";
         
-        // Write anchor information (required for positioning)
         auto anchor = transform->GetAnchor();
         const char* anchorNames[] = {
             "TopLeft", "TopCenter", "TopRight",
@@ -508,7 +487,6 @@ namespace ENGINE
             "BottomLeft", "BottomCenter", "BottomRight"
         };
         ss << "          \"anchor\": \"" << anchorNames[static_cast<int>(anchor)] << "\",\n";
-        // Save normalized offset for consistency across different window sizes
         ss << "          \"anchorOffset\": " << WriteVec2(transform->GetNormalizedAnchorOffset()) << "\n";
         ss << "        }";
         return ss.str();
@@ -519,20 +497,17 @@ namespace ENGINE
         std::stringstream ss;
         ss << "        \"UIButtonComponent\": {\n";
         ss << "          \"text\": \"" << EscapeString(button->GetText()) << "\",\n";
-        // Save font path if set
         std::string fontPath = button->GetFontPath();
         if (!fontPath.empty())
         {
             ss << "          \"fontPath\": \"" << EscapeString(fontPath) << "\",\n";
         }
-        // Save actual font size being used (not stored value)
         ss << "          \"fontSize\": " << button->GetFontSize() << ",\n";
         ss << "          \"color\": " << WriteVec4(button->GetColor()) << ",\n";
         ss << "          \"hoverColor\": " << WriteVec4(button->GetHoverColor()) << ",\n";
         ss << "          \"pressedColor\": " << WriteVec4(button->GetPressedColor()) << ",\n";
         ss << "          \"textColor\": " << WriteVec4(button->GetTextColor());
         
-        // Save script type if set
         std::string scriptType = button->GetScriptTypeName();
         if (!scriptType.empty())
         {
@@ -581,7 +556,6 @@ namespace ENGINE
 
     bool SceneSerializer::ParseScene(const std::string& json, ScenePtr scene, CoreWeakPtr core)
     {
-        // Simple JSON parsing - extract gameObjects array
         size_t gameObjectsStart = json.find("\"gameObjects\":");
         if (gameObjectsStart == std::string::npos)
         {
@@ -687,19 +661,16 @@ namespace ENGINE
                 auto postProcessingSystem = corePtr->GetPostProcessingSystem();
                 if (postProcessingSystem)
                 {
-                    // Extract enabled state
                     bool enabled = ExtractBoolValue(json.substr(postProcessingStart), "enabled", false);
                     
-                    // Extract shader name
                     std::string shaderName = ExtractStringValue(json.substr(postProcessingStart), "shader");
                     
-                    // Extract parameters - only load the three valid parameters
+                    // Extract parameters, only load the three valid parameters
                     size_t parametersStart = json.find("\"parameters\":", postProcessingStart);
                     if (parametersStart != std::string::npos)
                     {
                         std::string paramsSection = json.substr(parametersStart);
                         
-                        // Only extract the three valid parameters: blurPasses, blurDistance, gamma
                         float blurPasses = ExtractFloatValue(paramsSection, "blurPasses", 10.0f);
                         float blurDistance = ExtractFloatValue(paramsSection, "blurDistance", 2.5f);
                         float gamma = ExtractFloatValue(paramsSection, "gamma", 1.0f);
@@ -709,7 +680,6 @@ namespace ENGINE
                         postProcessingSystem->SetParameter("gamma", gamma);
                     }
                     
-                    // Set shader and enabled state (shader must be set first to auto-enable)
                     if (!shaderName.empty())
                     {
                         postProcessingSystem->SetPostProcessingShader(shaderName);
@@ -729,10 +699,8 @@ namespace ENGINE
                 auto renderSystem = corePtr->GetRenderSystem();
                 if (renderSystem)
                 {
-                    // Extract enabled state
                     bool enabled = ExtractBoolValue(json.substr(shadowSettingsStart), "enabled", false);
                     
-                    // Extract resolution
                     int resolution = ExtractIntValue(json.substr(shadowSettingsStart), "resolution", 2048);
                     
                     // Clamp resolution to reasonable values
@@ -745,7 +713,6 @@ namespace ENGINE
                         resolution = 8192;
                     }
                     
-                    // Set shadow settings
                     renderSystem->SetShadowResolution(resolution);
                     renderSystem->SetShadowEnabled(enabled);
                 }
@@ -794,7 +761,6 @@ namespace ENGINE
 
         // Parse each component
         std::vector<std::pair<std::string, std::string>> components;
-        // We start inside the components object (after the opening {), so depth = 1
         int depth = 1;
         size_t compStart = 0;
         std::string currentKey;
@@ -807,7 +773,6 @@ namespace ENGINE
             
             if (c == '"' && depth == 1)
             {
-                // Check if this is the start of a key (not inside a string value)
                 if (!inKey)
                 {
                     // Start of a key
@@ -848,7 +813,6 @@ namespace ENGINE
             }
         }
 
-        // First, check if GameObject will have a RigidbodyComponent
         bool willHaveRigidbody = false;
         for (const auto& [compType, compJson] : components)
         {
@@ -863,7 +827,7 @@ namespace ENGINE
         for (const auto& [compType, compJson] : components)
         {
             // Pass willHaveRigidbody flag to ParseComponent for TransformComponent
-            // Note: We always set position from file on load/reload (physics will take over in game mode)
+            // always set position from file on load/reload, physics will take over in game mode
             if (compType == "TransformComponent")
             {
                 ParseTransformComponent(compJson, gameObject, willHaveRigidbody);
@@ -882,11 +846,8 @@ namespace ENGINE
         // Create UIObject first (constructor generates unique default name)
         auto uiObject = scene->CreateUIObject();
         
-        // Extract name from JSON
         std::string name = ExtractStringValue(jsonObj, "name");
         
-        // Only generate name from button text if name is truly empty (not if it's "UIObject" which might be a valid name)
-        // This prevents "ButtonButton" issue when button text is "Button"
         if (name.empty())
         {
             // Try to extract button text to create a unique name
@@ -900,10 +861,8 @@ namespace ENGINE
                 }
                 // If no button text found, keep the auto-generated name from constructor
             }
-            // If name is still empty, keep the auto-generated name
         }
         
-        // Set the name (either from JSON or generated from button text, or keep auto-generated)
         if (!name.empty())
         {
             uiObject->SetName(name);
@@ -924,8 +883,6 @@ namespace ENGINE
             return false;
         }
 
-        // Parse each component (similar to GameObject)
-        // We start inside the components object (after the opening {), so depth = 1
         std::vector<std::pair<std::string, std::string>> components;
         int depth = 1;
         size_t compStart = 0;
@@ -939,7 +896,6 @@ namespace ENGINE
             
             if (c == '"' && depth == 1)
             {
-                // Check if this is the start of a key (not inside a string value)
                 if (!inKey)
                 {
                     // Start of a key
@@ -991,15 +947,9 @@ namespace ENGINE
 
     void SceneSerializer::ParseTransformComponent(const std::string& componentJson, GameObjectPtr gameObject, bool willHaveRigidbody)
     {
-        // TransformComponent is added by default in CreateGameObject, so get existing one
+        // TransformComponent is added by default in CreateGameObject so get existing one
         auto transform = gameObject->GetComponent<TransformComponent>();
-        if (!transform)
-        {
-            // Fallback: add if somehow missing (shouldn't happen)
-            transform = gameObject->AddComponent<TransformComponent>();
-        }
         
-        // Extract array values directly from JSON
         std::string posStr = ExtractArrayValue(componentJson, "position");
         std::string rotStr = ExtractArrayValue(componentJson, "rotation");
         std::string scaleStr = ExtractArrayValue(componentJson, "scale");
@@ -1007,15 +957,9 @@ namespace ENGINE
         glm::vec3 rot = ParseVec3(rotStr);
         glm::vec3 scale = ParseVec3(scaleStr);
         
-        // CRITICAL: Always set position from file when loading/reloading scene
-        // This ensures:
-        // 1. Initial position is set correctly from scene file
-        // 2. Editor reload restores saved positions
-        // Physics system will take over position control when game mode starts
-        // The physics system only updates position during game mode, not in editor
+        // position always set position from file when loading/reloading scene
         transform->SetPosition(pos);
         
-        // Always set rotation and scale (these aren't controlled by physics)
         transform->SetRotation(rot);
         transform->SetScale(scale);
     }
@@ -1024,8 +968,6 @@ namespace ENGINE
     {
         if (componentType == "TransformComponent")
         {
-            // This should not be called directly - use ParseTransformComponent instead
-            // But keep this for backwards compatibility
             ParseTransformComponent(componentJson, gameObject, false);
         }
         else if (componentType == "RenderComponent")
@@ -1045,7 +987,6 @@ namespace ENGINE
             if (!shader.empty())
             {
                 render->SetShaderName(shader);
-                // Load shader from ResourceManager
                 auto core = gameObject->GetCore();
                 if (core)
                 {
@@ -1058,21 +999,21 @@ namespace ENGINE
                 }
             }
             
-            // Load texture filter (optional, defaults to Linear; Nearest for pixelated objects)
+            // Load texture filter 
             std::string textureFilterStr = ExtractStringValue(componentJson, "textureFilter");
             if (textureFilterStr == "Nearest")
                 render->SetTextureFilter(TextureFilter::Nearest);
             else
                 render->SetTextureFilter(TextureFilter::Linear);
 
-            // Load texture tiling properties (optional, defaults to false and 1,1)
+            // load texture tiling 
             bool tilingEnabled = ExtractBoolValue(componentJson, "textureTilingEnabled", false);
             std::string tilingScaleStr = ExtractArrayValue(componentJson, "textureTilingScale");
             glm::vec2 tilingScale = tilingScaleStr.empty() ? glm::vec2(1.0f, 1.0f) : ParseVec2(tilingScaleStr);
             render->SetTextureTilingEnabled(tilingEnabled);
             render->SetTextureTilingScale(tilingScale);
             
-            // Load backface culling property (optional, defaults to false)
+            // load backface culling 
             bool disableBackfaceCulling = ExtractBoolValue(componentJson, "disableBackfaceCulling", false);
             render->SetDisableBackfaceCulling(disableBackfaceCulling);
         }
@@ -1085,7 +1026,6 @@ namespace ENGINE
             camera->SetFOV(fov);
             camera->SetNearFar(nearPlane, farPlane);
             
-            // Set aspect ratio and update vectors
             auto core = gameObject->GetCore();
             if (core)
             {
@@ -1110,7 +1050,7 @@ namespace ENGINE
             std::string shaderName = ExtractStringValue(componentJson, "shaderName");
             uniforms->SetShaderName(shaderName);
             
-            // Set up dynamic uniform for Lava shader
+            // Set up dynamic uniform for Lava shader, hardcoded for now
             if (shaderName == "Lava")
             {
                 auto core = gameObject->GetCore();
@@ -1140,7 +1080,6 @@ namespace ENGINE
             float mass = ExtractFloatValue(componentJson, "mass", 1.0f);
             bool useGravity = ExtractBoolValue(componentJson, "useGravity", true);
             
-            // Extract initial velocity (optional, defaults to 0,0,0)
             std::string initialVelStr = ExtractArrayValue(componentJson, "initialVelocity");
             glm::vec3 initialVelocity(0.0f, 0.0f, 0.0f);
             if (!initialVelStr.empty())
@@ -1148,7 +1087,6 @@ namespace ENGINE
                 initialVelocity = ParseVec3(initialVelStr);
             }
             
-            // Extract restitution and friction (optional, use default values from constructor)
             float restitution = ExtractFloatValue(componentJson, "restitution", 0.3f);
             float friction = ExtractFloatValue(componentJson, "friction", 0.2f);
             
@@ -1162,11 +1100,9 @@ namespace ENGINE
         {
             auto pointLight = gameObject->AddComponent<PointLightComponent>();
             
-            // Extract color (optional, defaults to white)
             std::string colorStr = ExtractArrayValue(componentJson, "color");
             glm::vec3 color = colorStr.empty() ? glm::vec3(1.0f, 1.0f, 1.0f) : ParseVec3(colorStr);
             
-            // Extract amounts and intensity (optional, use default values)
             float diffuseAmount = ExtractFloatValue(componentJson, "diffuseAmount", 1.0f);
             float specularAmount = ExtractFloatValue(componentJson, "specularAmount", 1.0f);
             float intensity = ExtractFloatValue(componentJson, "intensity", 1.0f);
@@ -1208,19 +1144,12 @@ namespace ENGINE
     {
         if (componentType == "UITransformComponent")
         {
-            // UITransformComponent is added by default in CreateUIObject, so get existing one
             auto transform = uiObject->GetComponent<UITransformComponent>();
-            if (!transform)
-            {
-                // Fallback: add if somehow missing (shouldn't happen)
-                transform = uiObject->AddComponent<UITransformComponent>();
-            }
             
-            // Parse size (always required)
             glm::vec2 size = ParseVec2(ExtractArrayValue(componentJson, "size"));
             transform->SetSize(size);
             
-            // Parse anchor (required - editor always sets this)
+            // parse anchor 
             std::string anchorStr = ExtractStringValue(componentJson, "anchor");
             UITransformComponent::Anchor anchor = UITransformComponent::Anchor::BottomLeft;  // Default fallback
             
@@ -1234,18 +1163,17 @@ namespace ENGINE
             else if (anchorStr == "BottomCenter") anchor = UITransformComponent::Anchor::BottomCenter;
             else if (anchorStr == "BottomRight") anchor = UITransformComponent::Anchor::BottomRight;
             
-            // Parse anchor offset (required - editor always sets this)
+            // parse anchor offset 
             std::string offsetStr = ExtractArrayValue(componentJson, "anchorOffset");
             glm::vec2 anchorOffset = offsetStr.empty() ? glm::vec2(0.0f, 0.0f) : ParseVec2(offsetStr);
             
-            // Get current window/viewport size for restoring anchor state
+            // get current window/viewport size for restoring anchor state
             auto core = uiObject->GetCore();
             if (core)
             {
-                int currentWidth = 1280;  // Default fallback
-                int currentHeight = 720;   // Default fallback
+                int currentWidth = 1280;  // degfault fallback
+                int currentHeight = 720; 
                 
-                // Get current window/viewport size
                 auto windowSystem = core->GetWindowSystem();
                 if (windowSystem)
                 {
@@ -1253,7 +1181,6 @@ namespace ENGINE
                     currentHeight = windowSystem->GetHeight();
                 }
                 
-                // In editor mode, prefer viewport size if available
                 if (core->IsEditorMode())
                 {
                     auto editorSystem = core->GetEditorSystem();
@@ -1269,14 +1196,6 @@ namespace ENGINE
                     }
                 }
                 
-                // Ensure we have valid dimensions
-                if (currentWidth <= 0 || currentHeight <= 0)
-                {
-                    currentWidth = 1280;
-                    currentHeight = 720;
-                }
-                
-                // Restore anchor state with saved offset
                 transform->RestoreAnchorState(anchor, anchorOffset, currentWidth, currentHeight);
             }
         }
@@ -1287,14 +1206,12 @@ namespace ENGINE
             int fontSize = ExtractIntValue(componentJson, "fontSize", 0);
             button->SetText(text);
             
-            // Parse font path if present
             std::string fontPath = ExtractStringValue(componentJson, "fontPath");
             if (!fontPath.empty())
             {
                 button->SetFontPath(fontPath);
             }
             
-            // If fontSize is 0 or not specified, get default from UISystem
             if (fontSize <= 0)
             {
                 auto core = uiObject->GetCore();
@@ -1307,17 +1224,16 @@ namespace ENGINE
                     }
                     else
                     {
-                        fontSize = 32;  // Fallback default
+                        fontSize = 32;  // defaulky
                     }
                 }
                 else
                 {
-                    fontSize = 32;  // Fallback default
+                    fontSize = 32; 
                 }
             }
             button->SetFontSize(static_cast<unsigned int>(fontSize));
             
-            // Parse colors (editor always saves these)
             std::string colorStr = ExtractArrayValue(componentJson, "color");
             glm::vec4 color = colorStr.empty() ? glm::vec4(0.3f, 0.3f, 0.7f, 1.0f) : ParseVec4(colorStr);
             button->SetColor(color);
@@ -1330,12 +1246,11 @@ namespace ENGINE
             glm::vec4 pressedColor = pressedColorStr.empty() ? glm::vec4(0.2f, 0.2f, 0.6f, 1.0f) : ParseVec4(pressedColorStr);
             button->SetPressedColor(pressedColor);
             
-            // Parse text color (editor always saves this)
             std::string textColorStr = ExtractArrayValue(componentJson, "textColor");
             glm::vec4 textColor = textColorStr.empty() ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : ParseVec4(textColorStr);
             button->SetTextColor(textColor);
             
-            // Parse script type if present
+
             std::string scriptType = ExtractStringValue(componentJson, "scriptType");
             if (!scriptType.empty())
             {
@@ -1349,14 +1264,13 @@ namespace ENGINE
             int fontSize = ExtractIntValue(componentJson, "fontSize", 0);
             text->SetText(textContent);
             
-            // Parse font path if present
+
             std::string fontPath = ExtractStringValue(componentJson, "fontPath");
             if (!fontPath.empty())
             {
                 text->SetFontPath(fontPath);
             }
             
-            // If fontSize is 0 or not specified, get default from UISystem
             if (fontSize <= 0)
             {
                 auto core = uiObject->GetCore();
@@ -1369,17 +1283,16 @@ namespace ENGINE
                     }
                     else
                     {
-                        fontSize = 32;  // Fallback default
+                        fontSize = 32;  // defaulky
                     }
                 }
                 else
                 {
-                    fontSize = 32;  // Fallback default
+                    fontSize = 32;  
                 }
             }
             text->SetFontSize(static_cast<unsigned int>(fontSize));
             
-            // Parse color (editor always saves this)
             std::string colorStr = ExtractArrayValue(componentJson, "color");
             glm::vec4 color = colorStr.empty() ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : ParseVec4(colorStr);
             text->SetColor(color);
@@ -1397,13 +1310,12 @@ namespace ENGINE
         std::stringstream ss;
         ss << "        \"UITextComponent\": {\n";
         ss << "          \"text\": \"" << EscapeString(text->GetText()) << "\",\n";
-        // Save font path if set
+
         std::string fontPath = text->GetFontPath();
         if (!fontPath.empty())
         {
             ss << "          \"fontPath\": \"" << EscapeString(fontPath) << "\",\n";
         }
-        // Save actual font size being used (not stored value)
         ss << "          \"fontSize\": " << text->GetFontSize() << ",\n";
         ss << "          \"color\": " << WriteVec4(text->GetColor()) << "\n";
         ss << "        }";
@@ -1414,7 +1326,6 @@ namespace ENGINE
     {
         glm::vec3 result(0.0f);
         // Find array pattern [x, y, z] with optional whitespace
-        // Allow spaces: [ -5, 0, 0 ] or [-5,0,0] or [ -5,0,0 ]
         std::regex vec3Regex(R"(\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\])");
         std::smatch match;
         if (std::regex_search(json, match, vec3Regex))
@@ -1451,7 +1362,6 @@ namespace ENGINE
     glm::vec4 SceneSerializer::ParseVec4(const std::string& json)
     {
         glm::vec4 result(0.0f);
-        // Allow optional whitespace: [ x, y, z, w ] or [x,y,z,w] or [ x,y,z,w ]
         std::regex vec4Regex(R"(\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\])");
         std::smatch match;
         if (std::regex_search(json, match, vec4Regex))
@@ -1480,7 +1390,6 @@ namespace ENGINE
         size_t valueEnd = json.find(']', valueStart);
         if (valueEnd == std::string::npos) return "";
 
-        // Return the array including brackets: [x, y, z]
         return json.substr(valueStart, valueEnd - valueStart + 1);
     }
 
@@ -1550,21 +1459,17 @@ namespace ENGINE
         size_t valueStart = keyPos + searchKey.length();
         // Skip whitespace
         while (valueStart < json.length() && (json[valueStart] == ' ' || json[valueStart] == '\t'))
+        {
             valueStart++;
+        }
 
         size_t valueEnd = valueStart;
-        while (valueEnd < json.length() && 
-               json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
+        while (valueEnd < json.length() && json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
+        {
             valueEnd++;
+        }
 
-        try
-        {
-            return std::stof(json.substr(valueStart, valueEnd - valueStart));
-        }
-        catch (...)
-        {
-            return defaultValue;
-        }
+        return std::stof(json.substr(valueStart, valueEnd - valueStart));
     }
 
     int SceneSerializer::ExtractIntValue(const std::string& json, const std::string& key, int defaultValue)
@@ -1575,21 +1480,17 @@ namespace ENGINE
 
         size_t valueStart = keyPos + searchKey.length();
         while (valueStart < json.length() && (json[valueStart] == ' ' || json[valueStart] == '\t'))
+        {
             valueStart++;
+        }
 
         size_t valueEnd = valueStart;
-        while (valueEnd < json.length() && 
-               json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
+        while (valueEnd < json.length() && json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
+        {
             valueEnd++;
+        }
 
-        try
-        {
-            return std::stoi(json.substr(valueStart, valueEnd - valueStart));
-        }
-        catch (...)
-        {
-            return defaultValue;
-        }
+        return std::stoi(json.substr(valueStart, valueEnd - valueStart));
     }
 
     bool SceneSerializer::ExtractBoolValue(const std::string& json, const std::string& key, bool defaultValue)
@@ -1600,12 +1501,15 @@ namespace ENGINE
 
         size_t valueStart = keyPos + searchKey.length();
         while (valueStart < json.length() && (json[valueStart] == ' ' || json[valueStart] == '\t'))
+        {
             valueStart++;
+        }
 
         size_t valueEnd = valueStart;
-        while (valueEnd < json.length() && 
-               json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')
+        while (valueEnd < json.length() && json[valueEnd] != ',' && json[valueEnd] != '}' && json[valueEnd] != '\n')    
+        {
             valueEnd++;
+        }
 
         std::string valueStr = json.substr(valueStart, valueEnd - valueStart);
         if (valueStr == "true") return true;

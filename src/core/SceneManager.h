@@ -2,9 +2,6 @@
 
 #include "Core.h"
 #include "Scene.h"
-#include "PostProcessingSystem.h"
-#include "RenderSystem.h"
-#include "WindowSystem.h"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -31,7 +28,6 @@ namespace ENGINE
         void LoadScene(const std::string& sceneName);
         std::string GetCurrentSceneName() const { return m_currentSceneName; }
         ScenePtr GetCurrentScene() const { return m_currentScene; }
-        std::string GetActiveSceneName() const { return m_currentSceneName; }
 
         // Core access
         std::shared_ptr<Core> GetCore() const { return m_core; }
@@ -58,7 +54,6 @@ namespace ENGINE
             return;
         }
 
-        // Create scene directly with Core weak pointer
         auto scene = std::make_shared<T>(CoreWeakPtr(m_core), std::forward<Args>(args)...);
         m_sceneRegistry[sceneName] = scene;
         std::cout << "SceneManager: Registered scene: " << sceneName << std::endl;

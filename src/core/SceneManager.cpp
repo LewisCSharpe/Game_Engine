@@ -42,7 +42,6 @@ namespace ENGINE
     void SceneManager::SetInitialScene(const std::string& sceneName)
     {
         m_initialSceneName = sceneName;
-        // If scene is already registered, load it immediately
         if (m_core && m_sceneRegistry.find(sceneName) != m_sceneRegistry.end())
         {
             LoadScene(sceneName);

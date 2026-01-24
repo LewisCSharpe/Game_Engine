@@ -21,17 +21,17 @@ namespace ENGINE
         virtual ~Scene();
 
         // Scene lifecycle
-        virtual void Setup() = 0;  // Override to set up scene GameObjects (called after resources are loaded)
-        void Start();              // Start all GameObjects in the scene
-        virtual void Update(float deltaTime);  // Can be overridden for scene-specific update logic
-        virtual void UpdateUI(float deltaTime);  // Called even when paused - override for UI updates
+        virtual void Setup() = 0;
+        void Start();
+        virtual void Update(float deltaTime);
+        virtual void UpdateUI(float deltaTime);
         void Draw();
-        void Cleanup();            // Clean up all GameObjects
+        void Cleanup();
         
         // Scene state management
-        virtual void Reset();       // Reset scene state without destroying GameObjects (for restarting)
-        void Restart();             // Reset then start the scene (full restart)
-        void Reload();              // Cleanup and re-setup the scene (recreates GameObjects with original state)
+        virtual void Reset();
+        void Restart();
+        void Reload();
 
         // GameObject management
         GameObjectPtr CreateGameObject();
@@ -47,9 +47,7 @@ namespace ENGINE
         void RemoveDeadUIObjects();
         std::string GenerateUniqueUIObjectName() const;
         
-        // UI anchor system - update UI positions when window resizes
         void UpdateUIAnchors(int windowWidth, int windowHeight);
-        // Recalculate anchor offsets from current positions (useful when switching window contexts)
         void RecalculateUIAnchors(int windowWidth, int windowHeight);
 
         // Queries
@@ -59,26 +57,19 @@ namespace ENGINE
         template<typename T>
         std::vector<GameObjectPtr> GetGameObjectsWithComponent() const;
 
-        // Core access
         std::shared_ptr<Core> GetCore() const { return m_core.lock(); }
         CoreWeakPtr GetWeakCore() const { return m_core; }
 
-        // Scene state
         bool IsActive() const { return m_active; }
         void SetActive(bool active) { m_active = active; }
         bool IsSetup() const { return m_setup; }
-        void MarkSetupComplete() { m_setup = true; }  // Made public for SceneSerializer
+        void MarkSetupComplete() { m_setup = true; }
         
-        // Background color
         const glm::vec4& GetBackgroundColor() const { return m_backgroundColor; }
         void SetBackgroundColor(const glm::vec4& color) { m_backgroundColor = color; }
         
     protected:
-
-    protected:
         std::weak_ptr<Core> m_core;
-        // Note: GameObjects are now managed by Core, not in Scene
-        // Scenes add GameObjects to Core via Core::AddGameObject()
         // UIObjects are stored in Scene and loaded into UISystem by Core
         std::vector<UIObjectPtr> m_uiObjects;
         bool m_active = false;
@@ -94,7 +85,6 @@ namespace ENGINE
         static_assert(std::is_base_of<Component, T>::value, "T must be derived from Component");
         
         std::vector<GameObjectPtr> result;
-        // Use GetGameObjects() which returns Core's GameObjects
         const auto& gameObjects = GetGameObjects();
         for (const auto& gameObject : gameObjects)
         {

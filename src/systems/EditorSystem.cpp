@@ -22,7 +22,7 @@
 #include "PostProcessingSystem.h"
 #include "UISystem.h"
 #include "SceneSerializer.h"
-#include "EditorScene.h"
+#include "LoadedScene.h"
 #include "SceneManager.h"
 #include "ResourceManager.h"
 #include "ScriptRegistry.h"
@@ -508,11 +508,11 @@ namespace ENGINE
                         {
                             core->SetActiveScene(scene);
                             m_currentSceneFilePath = filePath;
-                            // Update EditorScene file path if it's an EditorScene
-                            auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
-                            if (editorScene)
+                            // Update LoadedScene file path if it's a LoadedScene
+                            auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
+                            if (loadedScene)
                             {
-                                editorScene->SetSceneFilePath(filePath);
+                                loadedScene->SetSceneFilePath(filePath);
                             }
                             m_sceneIsDirty = false;
                             // Clear selections when loading new scene
@@ -572,11 +572,11 @@ namespace ENGINE
                         if (SceneSerializer::SerializeScene(scene, filePath))
                         {
                             m_currentSceneFilePath = filePath;
-                            // Update EditorScene file path if it's an EditorScene
-                            auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
-                            if (editorScene)
+                            // Update LoadedScene file path if it's a LoadedScene
+                            auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
+                            if (loadedScene)
                             {
-                                editorScene->SetSceneFilePath(filePath);
+                                loadedScene->SetSceneFilePath(filePath);
                             }
                             m_sceneIsDirty = false;
                             // Check if we should run game after save
@@ -632,11 +632,11 @@ namespace ENGINE
                         if (SceneSerializer::SerializeScene(scene, filePath))
                         {
                             m_currentSceneFilePath = filePath;
-                            // Update EditorScene file path if it's an EditorScene
-                            auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
-                            if (editorScene)
+                            // Update LoadedScene file path if it's a LoadedScene
+                            auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
+                            if (loadedScene)
                             {
-                                editorScene->SetSceneFilePath(filePath);
+                                loadedScene->SetSceneFilePath(filePath);
                             }
                             m_sceneIsDirty = false;
                             
@@ -653,7 +653,7 @@ namespace ENGINE
                             else if (m_pendingNewScene)
                             {
                                 // Create new scene after save
-                                auto newScene = std::make_shared<EditorScene>(core->GetWeakCore(), "");
+                                auto newScene = std::make_shared<LoadedScene>(core->GetWeakCore(), "");
                                 core->SetActiveScene(newScene);
                                 newScene->Setup();
                                 m_currentSceneFilePath = "";
@@ -760,7 +760,7 @@ namespace ENGINE
                                 else if (m_pendingNewScene)
                                 {
                                     // Create new scene after save
-                                    auto newScene = std::make_shared<EditorScene>(core->GetWeakCore(), "");
+                                    auto newScene = std::make_shared<LoadedScene>(core->GetWeakCore(), "");
                                     core->SetActiveScene(newScene);
                                     newScene->Setup();
                                     m_currentSceneFilePath = "";
@@ -807,7 +807,7 @@ namespace ENGINE
                     auto core = m_core.lock();
                     if (core)
                     {
-                        auto newScene = std::make_shared<EditorScene>(core->GetWeakCore(), "");
+                        auto newScene = std::make_shared<LoadedScene>(core->GetWeakCore(), "");
                         core->SetActiveScene(newScene);
                         newScene->Setup();
                         m_currentSceneFilePath = "";
@@ -889,8 +889,8 @@ namespace ENGINE
                         auto core = m_core.lock();
                         if (core)
                         {
-                            // Create empty EditorScene
-                            auto newScene = std::make_shared<EditorScene>(core->GetWeakCore(), "");
+                            // Create empty LoadedScene
+                            auto newScene = std::make_shared<LoadedScene>(core->GetWeakCore(), "");
                             core->SetActiveScene(newScene);
                             newScene->Setup();  // Setup will be empty for new scene
                             m_currentSceneFilePath = "";
@@ -935,13 +935,13 @@ namespace ENGINE
                         auto scene = core->GetActiveScene();
                         if (scene)
                         {
-                            // Try to get file path from EditorScene if current path is empty
+                            // Try to get file path from LoadedScene if current path is empty
                             if (m_currentSceneFilePath.empty())
                             {
-                                auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
-                                if (editorScene && !editorScene->GetSceneFilePath().empty())
+                                auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
+                                if (loadedScene && !loadedScene->GetSceneFilePath().empty())
                                 {
-                                    m_currentSceneFilePath = editorScene->GetSceneFilePath();
+                                    m_currentSceneFilePath = loadedScene->GetSceneFilePath();
                                 }
                             }
                             
@@ -978,17 +978,17 @@ namespace ENGINE
                     }
                     else
                     {
-                        // Try to get from EditorScene
+                        // Try to get from LoadedScene
                         auto core = m_core.lock();
                         if (core)
                         {
                             auto scene = core->GetActiveScene();
                             if (scene)
                             {
-                                auto editorScene = std::dynamic_pointer_cast<EditorScene>(scene);
-                                if (editorScene && !editorScene->GetSceneFilePath().empty())
+                                auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
+                                if (loadedScene && !loadedScene->GetSceneFilePath().empty())
                                 {
-                                    strncpy_s(m_fileDialogBuffer, editorScene->GetSceneFilePath().c_str(), sizeof(m_fileDialogBuffer) - 1);
+                                    strncpy_s(m_fileDialogBuffer, loadedScene->GetSceneFilePath().c_str(), sizeof(m_fileDialogBuffer) - 1);
                                     m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
                                 }
                                 else

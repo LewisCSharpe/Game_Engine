@@ -3,7 +3,7 @@
 #include "UIObject.h"
 #include "Scene.h"
 #include "SceneManager.h"
-#include "EditorScene.h"
+#include "LoadedScene.h"
 #include "SceneSerializer.h"
 #include "ResourceLoader.h"
 #include "ResourceManager.h"
@@ -138,10 +138,10 @@ namespace ENGINE
             std::cout << "No scenes found in ResourceManager, creating blank scene" << std::endl;
         }
         
-        auto editorScene = std::make_shared<EditorScene>(weak_from_this(), defaultScenePath);
-        SetActiveScene(editorScene);
-        editorScene->Setup();
-        editorScene->Start();
+        auto loadedScene = std::make_shared<LoadedScene>(weak_from_this(), defaultScenePath);
+        SetActiveScene(loadedScene);
+        loadedScene->Setup();
+        loadedScene->Start();
         ProcessPendingGameObjects();
         if (m_editorSystem)
         {
@@ -652,10 +652,10 @@ namespace ENGINE
         
         if (sceneFilePath.empty() && m_activeScene)
         {
-            auto editorScene = std::dynamic_pointer_cast<EditorScene>(m_activeScene);
-            if (editorScene)
+            auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(m_activeScene);
+            if (loadedScene)
             {
-                sceneFilePath = editorScene->GetSceneFilePath();
+                sceneFilePath = loadedScene->GetSceneFilePath();
             }
         }
         

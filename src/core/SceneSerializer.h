@@ -34,14 +34,14 @@ namespace ENGINE
         // Serialize scene to JSON file
         static bool SerializeScene(ScenePtr scene, const std::string& filepath);
 
-        // Deserialize scene from JSON file (creates EditorScene)
+        // Deserialize scene from JSON file creates LoadedScene
         static ScenePtr DeserializeScene(const std::string& filepath, CoreWeakPtr core);
         
         // Populate an existing scene from JSON file
         static bool PopulateSceneFromFile(ScenePtr scene, const std::string& filepath);
 
     private:
-        // Helper methods for JSON writing
+        // JSON writing
         static std::string WriteGameObject(GameObjectPtr gameObject);
         static std::string WriteUIObject(UIObjectPtr uiObject);
         static std::string WriteComponent(ComponentPtr component);
@@ -63,7 +63,7 @@ namespace ENGINE
         static std::string WriteVec4(const glm::vec4& vec);
         static std::string EscapeString(const std::string& str);
 
-        // Helper methods for JSON parsing
+        // JSON parsing
         static bool ParseScene(const std::string& json, ScenePtr scene, CoreWeakPtr core);
         static GameObjectPtr ParseGameObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core, std::string& outParentName);
         static bool ParseUIObject(const std::string& jsonObj, ScenePtr scene, CoreWeakPtr core);

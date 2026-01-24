@@ -114,23 +114,10 @@ REAL TODOS
 .clean cmakelists
 . change name of editor scene to LoadedScene as it is used for editor and game modes
 . remove '...' from all debug outputs, remove ' - ' from debug outputs, remove '!' from debug outputs
+. commentin headers with appropriate definitions
+.api clean and fix up
 
 variable not declared on same line int viewportWidth, viewportHeight;
-
-redunant backups
-if (m_editorMode && m_editorSystem)
-{
-    int viewportWidth, viewportHeight;
-    m_editorSystem->GetSceneViewSize(viewportWidth, viewportHeight);
-    if (viewportWidth > 0 && viewportHeight > 0)
-    {
-        m_activeScene->UpdateUIAnchors(viewportWidth, viewportHeight);
-    }
-    else
-    {
-        m_activeScene->UpdateUIAnchors(currentWidth, currentHeight);
-    }
-}
 
 
 EXTRAS :
