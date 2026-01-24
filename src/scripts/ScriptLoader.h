@@ -78,8 +78,6 @@ namespace ENGINE
         // Internal DLL handle type
 #ifdef _WIN32
         using DLLHandle = HMODULE;
-#else
-        using DLLHandle = void*;
 #endif
 
         struct LoadedDLL

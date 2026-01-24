@@ -5,9 +5,6 @@
 #include <iostream>
 #include <algorithm>
 
-// Include stb_truetype - this should be in external/include/stb_truetype/stb_truetype.h
-// If not available, download it from https://github.com/nothings/stb/blob/master/stb_truetype.h
-// Place it in: external/include/stb_truetype/stb_truetype.h
 #define STB_TRUETYPE_IMPLEMENTATION
 #include <stb_truetype/stb_truetype.h>
 
@@ -24,9 +21,10 @@ namespace ENGINE
 
     Font::~Font()
     {
-        // Textures are managed by shared_ptr, so no manual cleanup needed
+        // Textures are managed by shared_ptr so no manual cleanup needed
         m_characters.clear();
-        // Clear font data to free memory
+
+        // clear font data to free memory
         m_fontData.clear();
         m_fontData.shrink_to_fit();
     }
@@ -37,7 +35,6 @@ namespace ENGINE
         m_loaded = false;
         m_characters.clear();
 
-        // Resolve font path using ResourceManager
         auto& resourceManager = ResourceManager::GetInstance();
         std::string resolvedPath = resourceManager.ResolvePath(fontPath);
         m_fontPath = resolvedPath;
@@ -46,7 +43,7 @@ namespace ENGINE
         std::ifstream file(resolvedPath, std::ios::binary | std::ios::ate);
         if (!file.is_open())
         {
-            std::cerr << "Font::Load: Failed to open font file: " << fontPath << " (resolved: " << resolvedPath << ")" << std::endl;
+            std::cerr << "Font::Load: Failed to open font file: " << fontPath << " (path : " << resolvedPath << ")" << std::endl;
             return false;
         }
 
@@ -60,7 +57,7 @@ namespace ENGINE
             return false;
         }
 
-        // Parse font info using stb_truetype
+        // parse font info using stb_truetype
         stbtt_fontinfo fontInfo;
         if (!stbtt_InitFont(&fontInfo, m_fontData.data(), stbtt_GetFontOffsetForIndex(m_fontData.data(), 0)))
         {
@@ -68,7 +65,7 @@ namespace ENGINE
             return false;
         }
 
-        // Get font metrics
+        // font metrics
         int ascent, descent, lineGap;
         stbtt_GetFontVMetrics(&fontInfo, &ascent, &descent, &lineGap);
         float scale = stbtt_ScaleForPixelHeight(&fontInfo, static_cast<float>(m_fontSize));
@@ -77,13 +74,13 @@ namespace ENGINE
         m_descender = static_cast<int>(descent * scale);
         m_lineHeight = static_cast<int>((ascent - descent + lineGap) * scale);
 
-        // Load ASCII characters (32-126 covers most printable characters)
+        // Load ASCII characters
         LoadCharacters();
 
-        // Clear font data after loading characters to free memory
-        // The font data is cached in ResourceManager, so we don't need to keep a copy
+        // clear font data after loading characters to free memory
+        // the font data is cached in ResourceManager 
         m_fontData.clear();
-        m_fontData.shrink_to_fit();  // Release memory back to system
+        m_fontData.shrink_to_fit();  // release memory back to system
 
         m_loaded = true;
         std::cout << "Font loaded: " << fontPath << " (Size: " << m_fontSize << "px)" << std::endl;
@@ -97,7 +94,6 @@ namespace ENGINE
         m_characters.clear();
         m_fontPath = fontPath;
 
-        // Use provided font data (no file I/O needed)
         m_fontData = fontData;
 
         if (m_fontData.empty())
@@ -106,7 +102,6 @@ namespace ENGINE
             return false;
         }
 
-        // Parse font info using stb_truetype
         stbtt_fontinfo fontInfo;
         if (!stbtt_InitFont(&fontInfo, m_fontData.data(), stbtt_GetFontOffsetForIndex(m_fontData.data(), 0)))
         {
@@ -114,7 +109,6 @@ namespace ENGINE
             return false;
         }
 
-        // Get font metrics
         int ascent, descent, lineGap;
         stbtt_GetFontVMetrics(&fontInfo, &ascent, &descent, &lineGap);
         float scale = stbtt_ScaleForPixelHeight(&fontInfo, static_cast<float>(m_fontSize));
@@ -123,14 +117,10 @@ namespace ENGINE
         m_descender = static_cast<int>(descent * scale);
         m_lineHeight = static_cast<int>((ascent - descent + lineGap) * scale);
 
-        // Load ASCII characters (32-126 covers most printable characters)
-        // This generates textures on-demand
         LoadCharacters();
 
-        // Clear font data after loading characters to free memory
-        // The font data is cached in ResourceManager, so we don't need to keep a copy
         m_fontData.clear();
-        m_fontData.shrink_to_fit();  // Release memory back to system
+        m_fontData.shrink_to_fit();
 
         m_loaded = true;
         std::cout << "Font textures generated from cached data: " << fontPath << " (Size: " << m_fontSize << "px)" << std::endl;
@@ -139,7 +129,6 @@ namespace ENGINE
 
     void Font::LoadCharacters()
     {
-        // Load ASCII characters (32-126 covers most printable characters)
         for (unsigned char c = 32; c < 127; ++c)
         {
             LoadCharacter(c);
@@ -156,11 +145,9 @@ namespace ENGINE
 
         float scale = stbtt_ScaleForPixelHeight(&fontInfo, static_cast<float>(m_fontSize));
 
-        // Get character metrics first
         int advanceWidth, leftSideBearing;
         stbtt_GetCodepointHMetrics(&fontInfo, c, &advanceWidth, &leftSideBearing);
 
-        // Get glyph bitmap
         int width, height, xoff, yoff;
         unsigned char* bitmap = stbtt_GetCodepointBitmap(&fontInfo, 0, scale, c, &width, &height, &xoff, &yoff);
 
@@ -168,7 +155,7 @@ namespace ENGINE
         
         if (!bitmap || width == 0 || height == 0)
         {
-            // Character doesn't exist or has no bitmap (like space)
+            // Character doesn't exist or has no bitmap e.g space " "
             character.size = glm::ivec2(0, 0);
             character.bearing = glm::ivec2(0, 0);
             character.advance = static_cast<unsigned int>(advanceWidth * scale);
@@ -181,20 +168,19 @@ namespace ENGINE
             return;
         }
 
-        // Convert bitmap to RGBA (stb_truetype outputs grayscale)
-        // Add 2-pixel padding around each glyph to prevent edge artifacts when filtering
+        // add 2 pixel padding around each to prevent edge artifacats
         int padding = 1;
         int paddedWidth = width + padding * 2;
         int paddedHeight = height + padding * 2;
-        std::vector<unsigned char> rgbaData(paddedWidth * paddedHeight * 4, 0); // Initialize to transparent
+        std::vector<unsigned char> rgbaData(paddedWidth * paddedHeight * 4, 0); // init to transparent
         
-        // Copy bitmap data with padding, flipping vertically
+        // copy bitmap data with paddding, flipping vertically
         for (int y = 0; y < height; ++y)
         {
             for (int x = 0; x < width; ++x)
             {
                 int srcIdx = y * width + x;
-                // Flip vertically and add padding offset
+                // fip vertically and add padding offset
                 int dstY = (height - 1 - y) + padding;
                 int dstX = x + padding;
                 int dstIdx = dstY * paddedWidth + dstX;
@@ -202,11 +188,11 @@ namespace ENGINE
                 rgbaData[dstIdx * 4 + 0] = 255; // R
                 rgbaData[dstIdx * 4 + 1] = 255; // G
                 rgbaData[dstIdx * 4 + 2] = 255; // B
-                rgbaData[dstIdx * 4 + 3] = bitmap[srcIdx]; // A (use grayscale value as alpha)
+                rgbaData[dstIdx * 4 + 3] = bitmap[srcIdx]; // A ,using greyscale value
             }
         }
 
-        // Update size to include padding
+        // update size to include padding
         width = paddedWidth;
         height = paddedHeight;
         
@@ -218,40 +204,29 @@ namespace ENGINE
         character.texture = std::make_shared<Texture>(glm::ivec2(width, height));
         character.texture->UploadData(rgbaData.data(), width, height);
         
-        // Force texture creation first (this uploads data to GPU)
         GLuint texId = character.texture->id();
         
-        // Clear texture pixel data after upload to save memory
-        // The texture data is now on the GPU, so we don't need to keep it in RAM
+        // clear texture pixel data after upload to gpu
         character.texture->ClearData();
-        
-        // Clear local bitmap data after uploading to GPU to save memory
         rgbaData.clear();
         rgbaData.shrink_to_fit();
         
-        // Override texture parameters for font rendering to prevent artifacts
+        // setup render to use linear filtering and edge clamping to avoid edge character arfacts
         glBindTexture(GL_TEXTURE_2D, texId);
-        // Use linear filtering for smooth text (no mipmaps to avoid edge artifacts)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        // Clamp to edge to prevent edge artifacts from filtering outside glyph bounds
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        // Clear any mipmaps that might have been generated
-        // Note: We can't actually delete mipmaps, but we can ensure they're not used
         glBindTexture(GL_TEXTURE_2D, 0);
 
-        // Set character metrics
-        // xoff is the horizontal offset from current position to left edge of bitmap
-        // yoff is the vertical offset from baseline to top of bitmap (positive = above baseline)
+        // xoff : horizontal offset from current position to left edge 
+        // yoff : is the vertical offset from baseline to top 
         character.size = glm::ivec2(width, height);
         character.bearing = glm::ivec2(xoff, yoff);
-        // Store advance in pixels (already scaled)
         character.advance = static_cast<unsigned int>(advanceWidth * scale);
 
         m_characters[c] = character;
 
-        // Free the bitmap
         stbtt_FreeBitmap(bitmap, nullptr);
     }
 
@@ -273,7 +248,7 @@ namespace ENGINE
             const Character* ch = GetCharacter(text[i]);
             if (ch)
             {
-                // Advance is already in pixels, just apply render scale
+                // spacing is allready done, just apply render scale
                 width += ch->advance * scale;
             }
         }

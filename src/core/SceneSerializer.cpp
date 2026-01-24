@@ -137,7 +137,7 @@ namespace ENGINE
         }
         file << "  },\n";
         
-        // Write shadow settings
+        // write shadow settings
         file << "  \"shadowSettings\": {\n";
         if (core)
         {
@@ -702,16 +702,6 @@ namespace ENGINE
                     bool enabled = ExtractBoolValue(json.substr(shadowSettingsStart), "enabled", false);
                     
                     int resolution = ExtractIntValue(json.substr(shadowSettingsStart), "resolution", 2048);
-                    
-                    // Clamp resolution to reasonable values
-                    if (resolution < 256)
-                    {
-                        resolution = 256;
-                    }
-                    else if (resolution > 8192)
-                    {
-                        resolution = 8192;
-                    }
                     
                     renderSystem->SetShadowResolution(resolution);
                     renderSystem->SetShadowEnabled(enabled);

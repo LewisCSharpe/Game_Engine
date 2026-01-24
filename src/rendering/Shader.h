@@ -20,13 +20,6 @@ namespace ENGINE
         ~Shader();
         void Use();
 
-        /*void SetUniformMatrix(const std::string& _name, glm::mat4 _value);
-        void SetUniformVec4(const std::string& _name, glm::vec4 _value);
-        void SetUniformVec3(const std::string& _name, glm::vec3 _value);
-        void SetUniformVec2(const std::string& _name, glm::vec2 _value);
-        void SetUniformFloat(const std::string& _name, float _value);
-        void SetUniformInt(const std::string& _name, int _value);*/
-
         void SetUniform(const std::string& name, const glm::mat4& value);
         void SetUniform(const std::string& name, const glm::vec4& value);
         void SetUniform(const std::string& name, const glm::vec3& value);

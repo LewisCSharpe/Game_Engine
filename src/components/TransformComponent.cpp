@@ -30,7 +30,7 @@ namespace ENGINE
 
     glm::mat4 TransformComponent::GetRotationMatrix() const
     {
-        // Apply rotations in order: Yaw (Y), Pitch (X), Roll (Z) for local space behavior
+        // Apply rotations in order : Yaw (Y), Pitch (X), Roll (Z) for local space behavior
         glm::mat4 rotation = glm::mat4(1.0f);
         rotation = glm::rotate(rotation, glm::radians(m_rotation.y), glm::vec3(0, 1, 0));  // Yaw
         rotation = glm::rotate(rotation, glm::radians(m_rotation.x), glm::vec3(1, 0, 0));  // Pitch
@@ -56,18 +56,18 @@ namespace ENGINE
             return parentTransform->GetModelMatrix() * localMatrix;
         }
         
-        return localMatrix;  // No parent, local is world
+        return localMatrix;  // if no parent use world
     }
 
     glm::vec3 TransformComponent::GetWorldPosition() const
     {
         glm::mat4 worldMatrix = GetModelMatrix();
-        return glm::vec3(worldMatrix[3]);  // Extract translation from matrix
+        return glm::vec3(worldMatrix[3]); 
     }
 
     glm::vec3 TransformComponent::GetWorldRotation() const
     {
-        // Extract rotation from world matrix by removing scale
+        // get rotation from world matrix by removing scale
         glm::mat4 worldMatrix = GetModelMatrix();
         glm::vec3 col0 = glm::vec3(worldMatrix[0]);
         glm::vec3 col1 = glm::vec3(worldMatrix[1]);
@@ -79,7 +79,7 @@ namespace ENGINE
         if (scale.y > 0.0001f) col1 /= scale.y;
         if (scale.z > 0.0001f) col2 /= scale.z;
         
-        // Convert rotation matrix to Euler angles
+        // convert rotation matrix to Euler angles
         glm::mat3 rotMat = glm::mat3(col0, col1, col2);
         float sy = sqrt(rotMat[0][0] * rotMat[0][0] + rotMat[1][0] * rotMat[1][0]);
         bool singular = sy < 1e-6;
@@ -164,7 +164,7 @@ namespace ENGINE
 
     void TransformComponent::SetScale(const glm::vec3& scale)
     {
-        // Validate and clamp scale values to prevent zero or negative values
+        // validate and clamp scalle values to prevent xero or negative values
         const float minScale = 0.001f;
         m_scale.x = (scale.x < minScale) ? minScale : scale.x;
         m_scale.y = (scale.y < minScale) ? minScale : scale.y;
@@ -173,7 +173,7 @@ namespace ENGINE
 
     void TransformComponent::SetScale(float scale)
     {
-        // Validate and clamp scale value
+        /// validate and clamp scalle values to prevent xero or negative values
         const float minScale = 0.001f;
         float clampedScale = (scale < minScale) ? minScale : scale;
         m_scale = glm::vec3(clampedScale);

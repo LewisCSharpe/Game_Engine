@@ -14,13 +14,13 @@ int main()
         // Create Core instance with initial parameters, asset directiory
         auto core = ENGINE::Core::Create("Game Engine Editor", 1280, 720, "assets");
         
-        // Initialize Core (sets up all systems and loads initial scene)
+        // Initialize Core : sets up all systems and loads initial scene
         core->Initialize();
         
-        // Start the main loop
+        // start the main loop
         core->Run();
         
-        // Stop the engine
+        // stop the engine
         core->Stop();
     }
     catch (const std::exception& e)

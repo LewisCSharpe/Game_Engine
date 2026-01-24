@@ -36,6 +36,6 @@ namespace ENGINE
         float m_diffuseAmount = 1.0f;
         float m_specularAmount = 1.0f;
         float m_intensity = 1.0f;
-        float m_range = 10.0f;  // Light range/falloff distance (default 10 units)
+        float m_range = 10.0f;  // Light range/falloff distance 
     };
 }

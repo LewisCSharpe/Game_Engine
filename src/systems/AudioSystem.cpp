@@ -29,14 +29,12 @@ namespace ENGINE
             return true;
         }
 
-        // Initialize SDL_mixer for MP3 support
+        // initialize SDL_mixer for MP3 support
         int audioFlags = MIX_INIT_MP3;
         int initialized = Mix_Init(audioFlags);
         if ((initialized & audioFlags) != audioFlags)
         {
             std::cerr << "AudioSystem: Failed to initialize SDL_mixer MP3 support: " << Mix_GetError() << std::endl;
-            std::cerr << "AudioSystem: Requested MP3 support but got: " << initialized << std::endl;
-            std::cerr << "AudioSystem: MP3 decoder library (libmpg123) may not be available" << std::endl;
             return false;
         }
         
@@ -49,8 +47,8 @@ namespace ENGINE
             return false;
         }
 
-        // Allocate channels for multiple simultaneous audio playback
-        Mix_AllocateChannels(MAX_CHANNELS);
+        // allocate channels for multiple audio playback
+        Mix_AllocateChannels(MAX_CHANNELS); // 32 channels
 
         m_initialized = true;
         std::cout << "AudioSystem: Initialized (MP3 support, " << MAX_CHANNELS << " channels)" << std::endl;
@@ -91,19 +89,21 @@ namespace ENGINE
         for (const auto& gameObject : gameObjects)
         {
             if (!gameObject || !gameObject->IsAlive())
-                continue;
+            {
+                continue; // skip dead or deleted gameobjects
+            }
 
             auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
             if (audioSource)
             {
                 audioSource->SetChannel(-1);
-                audioSource->SetLastLoopState(false);  // Reset loop state tracking
+                audioSource->SetLastLoopState(false);  // reset loop state trackiing
                 audioSource->ClearPlayRequest();
                 audioSource->ClearStopRequest();
             }
         }
 
-        // Reset all channel tracking
+        // reset all channel tracking
         for (int i = 0; i < MAX_CHANNELS; ++i)
         {
             m_channelInUse[i] = false;
@@ -118,7 +118,9 @@ namespace ENGINE
         for (const auto& gameObject : gameObjects)
         {
             if (!gameObject || !gameObject->IsAlive())
+            {
                 continue;
+            }
 
             auto listener = gameObject->GetComponent<AudioListenerComponent>();
             if (listener)
@@ -130,8 +132,7 @@ namespace ENGINE
         return positions;
     }
 
-    float AudioSystem::CalculateProximityVolume(const glm::vec3& sourcePos, const glm::vec3& listenerPos,
-        float radius, float falloffGradient, float baseVolume) const
+    float AudioSystem::CalculateProximityVolume(const glm::vec3& sourcePos, const glm::vec3& listenerPos, float radius, float falloffGradient, float baseVolume) const
     {
         // Calculate distance
         float distance = glm::length(sourcePos - listenerPos);
@@ -142,11 +143,11 @@ namespace ENGINE
             return 0.0f;
         }
 
-        // Calculate normalized distance (0.0 at center, 1.0 at radius)
+        // calculate normalized distance (0.0 at center, 1.0 at radius)
         float normalizedDistance = distance / radius;
 
-        // Apply falloff gradient: (1.0 - normalizedDistance)^falloffGradient
-        // This gives linear falloff when gradient = 1.0, sharper falloff when > 1.0
+        // apply falloff gradient: (1.0 - normalizedDistance) ^ falloffGradient
+        // linear falloff = 1.0, harsher falloff curve > 1.0
         float volumeFactor = std::pow(1.0f - normalizedDistance, falloffGradient);
 
         return baseVolume * volumeFactor;
@@ -162,7 +163,7 @@ namespace ENGINE
                 return i;
             }
         }
-        return -1;  // No free channels
+        return -1;  // no free channels
     }
 
     void AudioSystem::FreeChannel(int channel)
@@ -180,7 +181,7 @@ namespace ENGINE
             return;
         }
 
-        // Convert volume (0.0-1.0) to SDL_mixer volume (0-128)
+        // convert volume (0.0 - 1.0) to SDL_mixer volume (0 - 128)
         int sdlVolume = static_cast<int>(calculatedVolume * 128.0f);
         sdlVolume = std::clamp(sdlVolume, 0, 128);
 
@@ -207,7 +208,7 @@ namespace ENGINE
             return false;
         }
 
-        // If proximity is enabled, require at least one listener
+        // if proximity is enabled require at least one listener
         if (audioSource->GetUseProximity() && listenerPositions.empty())
         {
             return false;
@@ -229,8 +230,7 @@ namespace ENGINE
         int loops = audioSource->GetLoop() ? -1 : 0;  // -1 = infinite loop, 0 = play once
         if (Mix_PlayChannel(channel, chunk, loops) == -1)
         {
-            std::cerr << "AudioSystem: Failed to play audio on channel " << channel 
-                      << ": " << Mix_GetError() << std::endl;
+            std::cerr << "AudioSystem: Failed to play audio on channel " << channel << ": " << Mix_GetError() << std::endl;
             FreeChannel(channel);
             return false;
         }
@@ -271,27 +271,30 @@ namespace ENGINE
             return;
         }
 
-        // Get all listener positions
         std::vector<glm::vec3> listenerPositions = GetListenerPositions(gameObjects);
 
-        // Process all AudioSourceComponents
+        // Process all audioSourceComponents
         for (const auto& gameObject : gameObjects)
         {
             if (!gameObject || !gameObject->IsAlive())
+            {
                 continue;
+            }
 
             auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
             if (!audioSource)
+            {
                 continue;
+            }
 
-            // Handle stop requests
+            // handle stop requests
             if (audioSource->GetStopRequested())
             {
                 StopAudioSource(audioSource);
                 audioSource->ClearStopRequest();
             }
 
-            // Handle play requests - restart audio if already playing (for collision sounds, etc.)
+            // handle play requests, restart audio if already playing 
             bool playRequested = audioSource->GetPlayRequested();
             if (playRequested && audioSource->IsPlaying())
             {
@@ -299,18 +302,18 @@ namespace ENGINE
             }
             audioSource->ClearPlayRequest();
 
-            // Check if audio needs to be started (play-on-start or manual Play() call)
+            // check if audio needs to be started (play on start or manual Play() call)
             if (audioSource->GetAudio() && audioSource->GetChannel() < 0)
             {
                 bool shouldPlay = false;
                 
-                // Check if play-on-start was triggered (only once, not every frame)
+                // check play on start, only once at start
                 if (audioSource->GetPlayOnStart() && !audioSource->GetPlayOnStartTriggered())
                 {
                     shouldPlay = true;
                     audioSource->SetPlayOnStartTriggered(true);
                 }
-                // Check for manual Play() call
+                // play call
                 if (playRequested)
                 {
                     shouldPlay = true;
@@ -322,7 +325,7 @@ namespace ENGINE
                 }
             }
 
-            // Check if loop state changed while playing - need to restart with new loop setting
+            // check if loop state changed while playing 
             if (audioSource->IsPlaying() && audioSource->GetLoop() != audioSource->GetLastLoopState())
             {
                 StopAudioSource(audioSource);
@@ -330,10 +333,10 @@ namespace ENGINE
                 audioSource->SetLastLoopState(audioSource->GetLoop());
             }
 
-            // Update volume for playing sources
+            // update volume for playing sources
             if (audioSource->IsPlaying())
             {
-                // If proximity is enabled but no listeners exist, stop the audio
+                // if proximity is enabled but no listeners exist, stop the audio as wont be heard
                 if (audioSource->GetUseProximity() && listenerPositions.empty())
                 {
                     StopAudioSource(audioSource);
@@ -342,7 +345,7 @@ namespace ENGINE
 
                 float calculatedVolume = audioSource->GetVolume();
 
-                // Calculate proximity-based volume if enabled
+                // proximity-based volume
                 if (audioSource->GetUseProximity())
                 {
                     glm::vec3 sourcePos = audioSource->GetPosition();
@@ -352,14 +355,13 @@ namespace ENGINE
                         sourcePos, nearestListenerPos,
                         audioSource->GetRadius(),
                         audioSource->GetFalloffGradient(),
-                        audioSource->GetVolume()
-                    );
+                        audioSource->GetVolume() );
                 }
 
                 // Update SDL_mixer volume
                 UpdateSourceVolume(audioSource, calculatedVolume);
 
-                // Check if channel stopped playing (for non-looping sounds)
+                // check if channel has stopped to free it
                 if (!audioSource->GetLoop() && Mix_Playing(audioSource->GetChannel()) == 0)
                 {
                     FreeChannel(audioSource->GetChannel());
@@ -369,19 +371,19 @@ namespace ENGINE
             }
         }
 
-        // Cleanup orphaned channels: Check all channels that are marked as in-use
-        // and verify they're still associated with valid, alive components
+        // unused channel cleanup
         for (int channel = 0; channel < MAX_CHANNELS; ++channel)
         {
             if (m_channelInUse[channel])
             {
-                // Check if channel has a valid owner
                 bool foundOwner = false;
                 
                 for (const auto& gameObject : gameObjects)
                 {
                     if (!gameObject || !gameObject->IsAlive())
+                    {
                         continue;
+                    }
                     
                     auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
                     if (audioSource && audioSource->GetChannel() == channel)
@@ -391,10 +393,9 @@ namespace ENGINE
                     }
                 }
                 
-                // If no valid owner found, stop and free the orphaned channel
+                // If no valid owner found, stop and free chanel for use
                 if (!foundOwner)
                 {
-                    // Stop the channel if it's still playing
                     if (Mix_Playing(channel) != 0)
                     {
                         Mix_HaltChannel(channel);

@@ -7,7 +7,6 @@ namespace ENGINE
     /**
      * @brief Base class for GameObject and UIObject
      * Allows Component to work with both types
-     * Note: enable_shared_from_this is on GameObject/UIObject, not here
      */
     class Entity
     {

@@ -36,7 +36,6 @@ namespace ENGINE
     void UITransformComponent::SetPosition(const glm::vec2& position)
     {
         m_position = position;
-        // Update offset if anchor is already set
         if (m_anchorWindowWidth > 0 && m_anchorWindowHeight > 0)
         {
             glm::vec2 anchorPoint = CalculateAnchorPoint(m_anchor, m_anchorWindowWidth, m_anchorWindowHeight);
@@ -48,36 +47,36 @@ namespace ENGINE
     {
         if (m_anchorWindowWidth <= 0 || m_anchorWindowHeight <= 0)
         {
-            return m_anchorOffset;  // No normalization possible
+            return m_anchorOffset;  
         }
         
-        // Determine anchor type
+        // determine anchor type
         bool isCenterAnchor = (m_anchor == Anchor::Center);
         bool isTopBottomCenter = (m_anchor == Anchor::TopCenter || m_anchor == Anchor::BottomCenter);
         bool isLeftRightCenter = (m_anchor == Anchor::LeftCenter || m_anchor == Anchor::RightCenter);
         
-        // Normalize offset to reference size
+        // normalize offset to reference size
         float scaleX = static_cast<float>(REFERENCE_WIDTH) / static_cast<float>(m_anchorWindowWidth);
         float scaleY = static_cast<float>(REFERENCE_HEIGHT) / static_cast<float>(m_anchorWindowHeight);
         
         if (isCenterAnchor)
         {
-            // Center: normalize both
+            // Center normalize both
             return glm::vec2(m_anchorOffset.x * scaleX, m_anchorOffset.y * scaleY);
         }
         else if (isTopBottomCenter)
         {
-            // Top/Bottom center: normalize X only
+            // Top/Bottom center normalize X only
             return glm::vec2(m_anchorOffset.x * scaleX, m_anchorOffset.y);
         }
         else if (isLeftRightCenter)
         {
-            // Left/Right center: normalize Y only
+            // Left/Right center normalize Y only
             return glm::vec2(m_anchorOffset.x, m_anchorOffset.y * scaleY);
         }
         else
         {
-            // Corner anchors: no normalization (pixel offset)
+            // Corner anchors no normalization (pixel offset)
             return m_anchorOffset;
         }
     }
@@ -88,7 +87,7 @@ namespace ENGINE
         m_anchorWindowWidth = windowWidth;
         m_anchorWindowHeight = windowHeight;
         
-        // Calculate offset from anchor point (in pixels)
+        // calculate offset from anchor point in pixels
         glm::vec2 anchorPoint = CalculateAnchorPoint(anchor, windowWidth, windowHeight);
         m_anchorOffset = m_position - anchorPoint;
     }
@@ -100,17 +99,15 @@ namespace ENGINE
             return;
         }
         
-        // If anchor was never set, set it now
         if (m_anchorWindowWidth <= 0 || m_anchorWindowHeight <= 0)
         {
             SetAnchor(m_anchor, windowWidth, windowHeight);
             return;
         }
         
-        // Calculate new anchor point
         glm::vec2 newAnchorPoint = CalculateAnchorPoint(m_anchor, windowWidth, windowHeight);
         
-        // Determine if this is a center anchor (scales proportionally) or edge anchor (maintains pixel distance)
+        // determine if this is a center anchor = scales proportionally  .  or edge anchor maintains pixel distance
         bool isCenterAnchor = (m_anchor == Anchor::Center);
         bool isTopBottomCenter = (m_anchor == Anchor::TopCenter || m_anchor == Anchor::BottomCenter);
         bool isLeftRightCenter = (m_anchor == Anchor::LeftCenter || m_anchor == Anchor::RightCenter);
@@ -119,31 +116,26 @@ namespace ENGINE
         
         if (isCenterAnchor)
         {
-            // Center: scale both X and Y proportionally
+            // center scale both X and Y proportionally
             float scaleX = static_cast<float>(windowWidth) / static_cast<float>(m_anchorWindowWidth);
             float scaleY = static_cast<float>(windowHeight) / static_cast<float>(m_anchorWindowHeight);
             scaledOffset = glm::vec2(m_anchorOffset.x * scaleX, m_anchorOffset.y * scaleY);
         }
         else if (isTopBottomCenter)
         {
-            // Top/Bottom center: scale X proportionally, maintain Y pixel distance
+            // Top/Bottom center scale X proportionally, maintain Y pixel distance
             float scaleX = static_cast<float>(windowWidth) / static_cast<float>(m_anchorWindowWidth);
             scaledOffset = glm::vec2(m_anchorOffset.x * scaleX, m_anchorOffset.y);
         }
         else if (isLeftRightCenter)
         {
-            // Left/Right center: maintain X pixel distance, scale Y proportionally
+            // Left/Right center maintain X pixel distance, scale Y proportionally
             float scaleY = static_cast<float>(windowHeight) / static_cast<float>(m_anchorWindowHeight);
             scaledOffset = glm::vec2(m_anchorOffset.x, m_anchorOffset.y * scaleY);
         }
-        // For corner anchors (TopLeft, TopRight, BottomLeft, BottomRight), use offset directly (no scaling)
         
         // Update position
         m_position = newAnchorPoint + scaledOffset;
-        
-        // Note: We do NOT update m_anchorWindowWidth/Height here
-        // The stored window size should remain the original size when anchor was set
-        // This allows proper scaling when switching between different window sizes
     }
 
     glm::vec2 UITransformComponent::CalculateAnchorPoint(Anchor anchor, int windowWidth, int windowHeight) const
@@ -201,7 +193,6 @@ namespace ENGINE
             return;
         }
         
-        // Recalculate offset from current position
         glm::vec2 anchorPoint = CalculateAnchorPoint(m_anchor, windowWidth, windowHeight);
         m_anchorOffset = m_position - anchorPoint;
         m_anchorWindowWidth = windowWidth;
@@ -215,16 +206,13 @@ namespace ENGINE
             return;
         }
         
-        // Restore anchor state
-        // The offset saved is normalized to REFERENCE_SIZE (except corner anchors which are pixels)
-        // We restore with reference size as the anchor window size
+        // te offset saved is normlized to REFERENCE_SIZE (except corner anchors which are pixels)
+        // restore with reference size as the anchor window size
         m_anchor = anchor;
         m_anchorOffset = offset;
         m_anchorWindowWidth = REFERENCE_WIDTH;
         m_anchorWindowHeight = REFERENCE_HEIGHT;
         
-        // Now update position to current window size
-        // This will properly scale the offset based on anchor type
         UpdatePositionFromAnchor(windowWidth, windowHeight);
     }
 }

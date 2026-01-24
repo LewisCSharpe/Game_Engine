@@ -19,11 +19,10 @@ namespace ENGINE
 {
     ResourceManager::ResourceManager()
     {
-        // Hardcode asset root path - assets directory is at project root
-        // CMake copies assets to output directory, so use relative path
         m_assetRoot = std::filesystem::path("assets");
         // Convert to absolute path if it exists, otherwise keep relative
-        if (std::filesystem::exists(m_assetRoot)) {
+        if (std::filesystem::exists(m_assetRoot)) 
+        {
             m_assetRoot = std::filesystem::absolute(m_assetRoot);
         }
         std::cout << "Asset root set to: " << m_assetRoot.string() << std::endl;
@@ -38,8 +37,9 @@ namespace ENGINE
     void ResourceManager::SetAssetRoot(const std::string& path)
     {
         m_assetRoot = std::filesystem::path(path);
-        // Convert to absolute path if it exists
-        if (std::filesystem::exists(m_assetRoot)) {
+        // Convert to absolute path if it exists, otherwise keep relative
+        if (std::filesystem::exists(m_assetRoot)) 
+        {
             m_assetRoot = std::filesystem::absolute(m_assetRoot);
         }
         std::cout << "Asset root set to: " << m_assetRoot.string() << std::endl;
@@ -47,7 +47,8 @@ namespace ENGINE
 
     std::string ResourceManager::GetAssetPath(const std::string& relativePath) const
     {
-        if (m_assetRoot.empty()) {
+        if (m_assetRoot.empty()) 
+        {
             return relativePath;
         }
 
@@ -57,24 +58,27 @@ namespace ENGINE
 
     std::string ResourceManager::ResolvePath(const std::string& path) const
     {
-        // Use filesystem::path to handle path operations
+        //filesystem::path to handle path operations
         std::filesystem::path fsPath(path);
 
-        // If path is already absolute, return it
-        if (fsPath.is_absolute()) {
-            if (std::filesystem::exists(fsPath)) {
+        // If path is already absolute, return it as its resolved
+        if (fsPath.is_absolute()) 
+        {
+            if (std::filesystem::exists(fsPath)) 
+            {
                 return std::filesystem::absolute(fsPath).string();
             }
             return fsPath.string();
         }
 
-        // Strip "assets\" or "assets/" prefix if present (paths may come with this prefix)
+        // strip "assets\" prefix
         std::string pathStr = path;
         std::string relativePath = pathStr;
-        if (pathStr.find("assets\\") == 0 || pathStr.find("assets/") == 0) {
-            relativePath = pathStr.substr(7); // Remove "assets\" or "assets/"
+        if (pathStr.find("assets\\") == 0 || pathStr.find("assets/") == 0) 
+        {
+            relativePath = pathStr.substr(7); // Remove both : assets\ or assets/
         }
-        // If path is exactly "assets", return asset root directly
+        // if path is exactly "assets", return asset root directly
         else if (pathStr == "assets")
         {
             if (!m_assetRoot.empty() && std::filesystem::exists(m_assetRoot))
@@ -84,9 +88,11 @@ namespace ENGINE
         }
 
         // Try with asset root (definitive asset path)
-        if (!m_assetRoot.empty()) {
+        if (!m_assetRoot.empty()) 
+        {
             std::filesystem::path fullPath = m_assetRoot / relativePath;
-            if (std::filesystem::exists(fullPath)) {
+            if (std::filesystem::exists(fullPath)) 
+            {
                 return std::filesystem::absolute(fullPath).string();
             }
         }
@@ -172,9 +178,7 @@ namespace ENGINE
         }
         catch (const std::exception& e)
         {
-            std::cerr << "ResourceManager: Failed to load texture: " << resolvedPath
-                << " (normalized: " << storagePath << ")"
-                << " - " << e.what() << std::endl;
+            std::cerr << "ResourceManager: Failed to load texture: " << resolvedPath << " (normalized: " << storagePath << ")"  << " - " << e.what() << std::endl;
             return nullptr;
         }
     }
@@ -211,8 +215,7 @@ namespace ENGINE
     std::string ResourceManager::GenerateColorTextureName(const glm::vec4& color) const
     {
         char buffer[64];
-        snprintf(buffer, sizeof(buffer), "color_%.2f_%.2f_%.2f_%.2f",
-            color.r, color.g, color.b, color.a);
+        snprintf(buffer, sizeof(buffer), "color_%.2f_%.2f_%.2f_%.2f", color.r, color.g, color.b, color.a);
         return std::string(buffer);
     }
 
@@ -231,7 +234,6 @@ namespace ENGINE
         // Store the name for debugging
         m_colorTextureNames[key] = GenerateColorTextureName(color);
 
-        // Color textures are cached silently (no output needed)
         return texture;
     }
 
@@ -250,14 +252,14 @@ namespace ENGINE
 
     std::shared_ptr<Shader> ResourceManager::GetShader(const std::string& name)
     {
-        // Check regular shaders first
+        // check regular shaders first
         auto it = m_shaders.find(name);
         if (it != m_shaders.end())
         {
             return it->second;
         }
 
-        // Check post-processing shaders
+        // check post-processing shaders
         auto postIt = m_postProcessingShaders.find(name);
         if (postIt != m_postProcessingShaders.end())
         {
@@ -287,13 +289,11 @@ namespace ENGINE
     void ResourceManager::RegisterShader(const std::string& name, std::shared_ptr<Shader> shader)
     {
         m_shaders[name] = shader;
-        // Shader registration is silent (output happens during discovery)
     }
 
     void ResourceManager::RegisterPostProcessingShader(const std::string& name, std::shared_ptr<Shader> shader)
     {
         m_postProcessingShaders[name] = shader;
-        // Post-processing shader registration is silent (output happens during discovery)
     }
 
     bool ResourceManager::IsPostProcessingShader(const std::string& name) const
@@ -347,7 +347,6 @@ namespace ENGINE
     {
         std::string storagePath = NormalizeStoragePath(path);
         m_fontDataCache[storagePath] = FontData(storagePath, fontData);
-        // Font data caching is silent (output happens during discovery)
     }
 
     bool ResourceManager::HasFontData(const std::string& path) const
@@ -364,7 +363,7 @@ namespace ENGINE
         {
             return it->second;
         }
-        return FontData(); // Return empty FontData if not found
+        return FontData(); // return empty if not found
     }
 
     void ResourceManager::ClearFontData()
@@ -376,11 +375,10 @@ namespace ENGINE
     {
         std::string fontKey = GenerateFontKey(path, fontSize);
 
-        // Check if font with textures is already cached
+        // Check if font texture allready cached
         auto it = m_fonts.find(fontKey);
         if (it != m_fonts.end())
         {
-            // Don't spam console - fonts are cached and reused efficiently
             return it->second;
         }
 
@@ -388,12 +386,12 @@ namespace ENGINE
         {
             auto font = std::make_shared<Font>();
             
-            // Try to use cached font data first (faster, no file I/O)
+            // try to use cached font data first
             std::string storagePath = NormalizeStoragePath(path);
             auto fontDataIt = m_fontDataCache.find(storagePath);
             if (fontDataIt != m_fontDataCache.end())
             {
-                // Use cached font data to generate textures on-demand
+                // Use cached font data to generate textures on demand
                 if (!font->LoadFromData(fontDataIt->second.path, fontDataIt->second.data, fontSize))
                 {
                     std::cerr << "ResourceManager: Failed to load font from cached data: " << path << " (size: " << fontSize << ")" << std::endl;
@@ -411,14 +409,12 @@ namespace ENGINE
             }
 
             m_fonts[fontKey] = font;
-            // Font texture generation is silent (happens on-demand)
+            // font texture generation happens on demand
             return font;
         }
         catch (const std::exception& e)
         {
-            std::cerr << "ResourceManager: Failed to load font: " << path
-                << " (size: " << fontSize << ")"
-                << " - " << e.what() << std::endl;
+            std::cerr << "ResourceManager: Failed to load font: " << path << " (size: " << fontSize << ")" << " - " << e.what() << std::endl;
             return nullptr;
         }
     }
@@ -432,7 +428,6 @@ namespace ENGINE
     std::vector<std::string> ResourceManager::GetAllFontPaths() const
     {
         std::vector<std::string> paths;
-        // Return cached font data paths (the source files)
         for (const auto& pair : m_fontDataCache)
         {
             paths.push_back(pair.first);
@@ -454,8 +449,8 @@ namespace ENGINE
             return fontFiles;
         }
         
-        // Find all .ttf and .otf files recursively
-        std::vector<std::string> extensions = { ".ttf", ".otf" };
+        // find all .ttf files recursively
+        std::vector<std::string> extensions = { ".ttf" };
         for (const auto& entry : fs::recursive_directory_iterator(fontsFsPath))
         {
             if (fs::is_regular_file(entry))
@@ -463,21 +458,20 @@ namespace ENGINE
                 std::string filePath = entry.path().string();
                 std::string extension = fs::path(filePath).extension().string();
                 
-                // Convert to lowercase for case-insensitive comparison
-                std::transform(extension.begin(), extension.end(), extension.begin(),
-                    [](unsigned char c) { return std::tolower(c); });
+                // case insenaitive conversion
+                std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return std::tolower(c); });
                 
                 if (std::find(extensions.begin(), extensions.end(), extension) != extensions.end())
                 {
-                    // Convert to relative path from asset root
                     std::string relativePath = fs::relative(filePath, m_assetRoot).string();
-                    // Normalize path separators to forward slashes
+                    // normalise path
                     std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
                     fontFiles.push_back(relativePath);
                 }
             }
         }
         
+
         std::sort(fontFiles.begin(), fontFiles.end());
         return fontFiles;
     }
@@ -495,16 +489,13 @@ namespace ENGINE
 
     void ResourceManager::CleanupUnusedFonts()
     {
-        // Remove fonts that are only referenced by ResourceManager (use_count == 1)
-        // This means no components are using them anymore
+        // Remove fonts that no components are using for memory efficiency
         auto it = m_fonts.begin();
         while (it != m_fonts.end())
         {
-            // use_count() includes our own reference, so if it's 1, only we have it
-            if (it->second.use_count() == 1)
+            if (it->second.use_count() == 1) // includes own reference
             {
-                // Font will be destroyed when removed from map, which will clean up textures
-                // and font data
+                // font will be destroyed which will clean up textures as well
                 it = m_fonts.erase(it);
             }
             else
@@ -532,6 +523,7 @@ namespace ENGINE
         {
             std::cout << "  " << path << std::endl;
         }
+
         for (const auto& [key, texture] : m_colorTextures)
         {
             auto nameIt = m_colorTextureNames.find(key);
@@ -547,6 +539,7 @@ namespace ENGINE
         {
             std::cout << "  " << name << " (regular)" << std::endl;
         }
+
         auto postProcessingShaderNames = GetPostProcessingShaderNames();
         for (const auto& name : postProcessingShaderNames)
         {
@@ -611,13 +604,12 @@ namespace ENGINE
 
     void ResourceManager::AddScenePath(const std::string& scenePath)
     {
-        // All scenes are in assets/scenes folder, so normalize to "scenes/SceneName.scene" format
         std::string normalizedPath = scenePath;
         
         // Normalize path separators
         std::replace(normalizedPath.begin(), normalizedPath.end(), '\\', '/');
         
-        // Extract filename if path contains directory info
+        // extract filename to remove directory info
         std::filesystem::path pathObj(normalizedPath);
         std::string filename = pathObj.filename().string();
         
@@ -627,22 +619,20 @@ namespace ENGINE
             filename += ".scene";
         }
         
-        // Store in simple format: "scenes/SceneName.scene"
+        // store in simnple format: "scenes/name.scene"
         normalizedPath = "scenes/" + filename;
         
-        // Check if path already exists
+        // check if path already exists
         for (const auto& existing : m_scenePaths)
         {
             if (existing == normalizedPath)
             {
-                return;  // Already exists
+                return; 
             }
         }
         
-        // Add the normalized path and sort
         m_scenePaths.push_back(normalizedPath);
         std::sort(m_scenePaths.begin(), m_scenePaths.end());
-        // Scene path addition is silent
     }
 
     void ResourceManager::RefreshScenePaths()
@@ -650,7 +640,7 @@ namespace ENGINE
         // Clear existing scene paths
         m_scenePaths.clear();
         
-        // Re-discover scene files using ResourceLoader
+        // rediscover paths
         auto& resourceLoader = ResourceLoader::GetInstance();
         std::string scenesPath = GetAssetPath("scenes");
         resourceLoader.LoadScenes(scenesPath);
@@ -662,13 +652,14 @@ namespace ENGINE
     {
         if (path.empty()) return path;
 
-        // Use filesystem::path to handle path normalization
         std::filesystem::path fsPath(path);
 
-        // Try to make path canonical (remove .. and .)
-        // Only call canonical if the path exists to avoid exceptions
-        try {
-            if (std::filesystem::exists(fsPath)) {
+        // Try to make path canonical, avoiding any backtracking /...
+        try 
+        {
+            if (std::filesystem::exists(fsPath)) 
+            {
+                // Only call canonical if the path exists to avoid exceptions
                 std::filesystem::path canonicalPath = std::filesystem::canonical(fsPath);
                 return canonicalPath.string();
             }
@@ -681,7 +672,7 @@ namespace ENGINE
         }
         catch (const std::filesystem::filesystem_error&)
         {
-            // If filesystem operations fail, use absolute path
+            // if filesysem operations fail, use absolute path
             try
             {
                 std::filesystem::path absolutePath = std::filesystem::absolute(fsPath);
@@ -689,7 +680,6 @@ namespace ENGINE
             }
             catch (const std::filesystem::filesystem_error&)
             {
-                // Keep as-is if both fail
                 return fsPath.string();
             }
         }
@@ -715,9 +705,7 @@ namespace ENGINE
         }
         catch (const std::exception& e)
         {
-            std::cerr << "ResourceManager: Failed to load audio: " << resolvedPath
-                << " (normalized: " << storagePath << ")"
-                << " - " << e.what() << std::endl;
+            std::cerr << "ResourceManager: Failed to load audio: " << resolvedPath << " (normalized: " << storagePath << ")" << " - " << e.what() << std::endl;
             return nullptr;
         }
     }

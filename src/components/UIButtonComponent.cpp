@@ -30,28 +30,26 @@ namespace ENGINE
 
     void UIButtonComponent::OnStart()
     {
-        // Sync transform to button on start
         SyncTransformToButton();
         
-        // Initialize font cache
+        // initialize font cache
         m_cachedFontSize = GetFontSize();
         m_cachedFontPath = m_fontPath;
         UpdateCachedFont();
         
-        // Initialize script if set
+        // initialize script if set
         UpdateScriptInstance();
     }
 
     void UIButtonComponent::OnUpdate(float deltaTime)
     {
-        // Get Entity parent and cast to UIObject
         auto parent = GetParent().lock();
         if (!parent)
         {
             return;
         }
 
-        // Get UITransformComponent - parent should be UIObject
+        // Get UITransformComponent, parent should be UIObject
         auto uiObject = std::dynamic_pointer_cast<UIObject>(parent);
         if (!uiObject)
         {
@@ -61,7 +59,6 @@ namespace ENGINE
         auto transform = uiObject->GetComponent<UITransformComponent>();
         if (transform)
         {
-            // Sync transform to button position/size
             SyncTransformToButton();
         }
 
@@ -76,8 +73,7 @@ namespace ENGINE
                 m_button->Update(inputManager.get(), windowSystem->GetWidth(), windowSystem->GetHeight());
             }
         }
-        
-        // Update script if it exists
+
         if (m_scriptInstance)
         {
             m_scriptInstance->OnUpdate(deltaTime);
@@ -86,15 +82,12 @@ namespace ENGINE
 
     void UIButtonComponent::OnDraw()
     {
-        // Drawing is handled by UISystem, which will call Render on the GUIButton
-        // This method can be used for additional drawing if needed
+        // Drawing is handled by UISystem
     }
 
     void UIButtonComponent::OnDestroy()
     {
         // Cleanup script instance
-        // Check if script instance is still valid before calling OnDestroy
-        // (DLL may have been unloaded, making the vtable invalid)
         if (m_scriptInstance)
         {
             try
@@ -103,12 +96,12 @@ namespace ENGINE
             }
             catch (...)
             {
-                // DLL may have been unloaded, ignore errors during cleanup
+                // DLL may have been unloaded ignore errors during cleanup
             }
             m_scriptInstance.reset();
         }
         
-        // Cleanup handled by GUIButton destructor
+        // cleanup handled by guiButton destructor
     }
 
     void UIButtonComponent::SetText(const std::string& text)
@@ -142,13 +135,12 @@ namespace ENGINE
         if (m_cachedFontSize != fontSize)
         {
             // Release old font reference before updating
-            // This allows ResourceManager to clean it up if no other components use it
+            // this allows resourceManager to clean it up if no other components use it
             std::shared_ptr<Font> oldFont = m_cachedFont;
             m_cachedFontSize = fontSize;
             UpdateCachedFont();
             
-            // Old font will be released when oldFont goes out of scope
-            // If it was the last reference, ResourceManager can clean it up
+            // old font should be released when oldFont goes out of scope
         }
     }
 
@@ -157,14 +149,13 @@ namespace ENGINE
         if (m_fontPath != fontPath)
         {
             // Release old font reference before updating
-            // This allows ResourceManager to clean it up if no other components use it
+            // this allows resourceManager to clean it up if no other components use it
             std::shared_ptr<Font> oldFont = m_cachedFont;
             m_fontPath = fontPath;
             m_cachedFontPath = fontPath;
             UpdateCachedFont();
             
-            // Old font will be released when oldFont goes out of scope
-            // If it was the last reference, ResourceManager can clean it up
+            // old font should be released when oldFont goes out of scope
         }
     }
 
@@ -178,10 +169,9 @@ namespace ENGINE
         if (m_button)
         {
             unsigned int fontSize = m_button->GetFontSize();
-            // Return actual font size (default if 0)
             if (fontSize == 0)
             {
-                // Get default from UISystem
+                // get default font size from uisystem
                 auto parent = GetParent().lock();
                 if (parent)
                 {
@@ -199,18 +189,16 @@ namespace ENGINE
                         }
                     }
                 }
-                return 32;  // Fallback default
             }
             return fontSize;
         }
-        return 32;  // Fallback default
     }
 
     unsigned int UIButtonComponent::GetStoredFontSize() const
     {
         if (m_button)
         {
-            return m_button->GetFontSize();  // Returns stored value (0 if using default)
+            return m_button->GetFontSize();  // retuns stored value (0 if using default)
         }
         return 0;
     }
@@ -312,7 +300,6 @@ namespace ENGINE
 
     void UIButtonComponent::SyncTransformToButton()
     {
-        // Get Entity parent and cast to UIObject
         auto parent = GetParent().lock();
         if (!parent)
         {
@@ -325,11 +312,9 @@ namespace ENGINE
             return;
         }
 
-        // Get UITransformComponent
         auto transform = uiObject->GetComponent<UITransformComponent>();
         if (transform && m_button)
         {
-            // Sync position and size from transform to button
             m_button->SetPosition(transform->GetPosition());
             m_button->SetSize(transform->GetSize());
         }
@@ -337,7 +322,6 @@ namespace ENGINE
 
     void UIButtonComponent::UpdateCachedFont()
     {
-        // Get UISystem to access font path and default font
         auto parent = GetParent().lock();
         if (!parent)
         {
@@ -362,17 +346,15 @@ namespace ENGINE
             return;
         }
 
-        // Get actual font size (use default if 0)
         unsigned int actualFontSize = m_cachedFontSize;
         if (actualFontSize == 0)
         {
             actualFontSize = uiSystem->GetFontSize();
         }
 
-        // If fontSize is 0 (and default is also 0), use default font
         if (actualFontSize == 0)
         {
-            m_cachedFont = nullptr;  // Will use UISystem default
+            m_cachedFont = nullptr;  // will use UISystem default
             m_renderScale = 0.5f;
             return;
         }
@@ -380,7 +362,7 @@ namespace ENGINE
         // Use stored font path, or default if empty
         std::string fontPath = m_cachedFontPath.empty() ? "fonts/Roboto/Roboto-Regular.ttf" : m_cachedFontPath;
 
-        // Get font through ResourceManager (cached by ResourceManager)
+        // Get font through resourceManager 
         auto& resourceManager = ResourceManager::GetInstance();
         m_cachedFont = resourceManager.GetFont(fontPath, actualFontSize);
         
@@ -390,7 +372,7 @@ namespace ENGINE
         }
         else
         {
-            // Fallback to default font
+            // fallback to default font
             m_cachedFont = nullptr;
             m_renderScale = 0.5f;
         }
@@ -407,7 +389,6 @@ namespace ENGINE
 
     void UIButtonComponent::UpdateScriptInstance()
     {
-        // Destroy old instance if it exists
         if (m_scriptInstance)
         {
             try
@@ -416,12 +397,12 @@ namespace ENGINE
             }
             catch (...)
             {
-                // DLL may have been unloaded, ignore errors during cleanup
+                // DLL may have been unloaded ignore errors during cleanup
             }
             m_scriptInstance.reset();
         }
 
-        // Clear old callbacks
+        // clear old callbacks
         if (m_button)
         {
             m_button->SetOnClick(nullptr);
@@ -437,7 +418,7 @@ namespace ENGINE
                 m_scriptInstance = registry.CreateScript(m_scriptTypeName);
                 if (m_scriptInstance)
                 {
-                    // Get UIObject parent and set reference
+                    // get uiObject parent and set reference
                     auto parent = GetParent();
                     auto parentPtr = parent.lock();
                     if (parentPtr)
@@ -452,7 +433,7 @@ namespace ENGINE
                             // Wire up button callbacks to script methods
                             if (m_button)
                             {
-                                // Create lambda that calls script's OnClick
+                                // calls scripts OnClick
                                 m_button->SetOnClick([this]() {
                                     if (m_scriptInstance)
                                     {
@@ -460,7 +441,7 @@ namespace ENGINE
                                     }
                                 });
                                 
-                                // Create lambda that calls script's OnRelease
+                                // calls scripts OnRelease
                                 m_button->SetOnRelease([this]() {
                                     if (m_scriptInstance)
                                     {

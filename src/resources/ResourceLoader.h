@@ -30,7 +30,6 @@ namespace ENGINE
         void LoadPostProcessingShaders(const std::string& postProcessingShadersPath);
         void LoadFonts(const std::string& fontsPath);
         void LoadScenes(const std::string& scenesPath);
-        void LoadScripts(const std::string& scriptsPath);
         void LoadAudio(const std::string& audioPath);
 
         // Stats
@@ -48,10 +47,8 @@ namespace ENGINE
         ~ResourceLoader() = default;
 
         // Helper methods
-        std::vector<std::string> FindFiles(const std::filesystem::path& directory,
-            const std::vector<std::string>& extensions);
-        std::vector<std::string> FindFilesNonRecursive(const std::filesystem::path& directory,
-            const std::vector<std::string>& extensions);
+        std::vector<std::string> FindFiles(const std::filesystem::path& directory, const std::vector<std::string>& extensions);
+        std::vector<std::string> FindFilesNonRecursive(const std::filesystem::path& directory, const std::vector<std::string>& extensions);
         bool TryLoadShaderPair(const std::string& vsPath, bool isPostProcessing = false);
 
         // Stats only - not storing resources

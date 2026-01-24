@@ -116,8 +116,18 @@ REAL TODOS
 . remove '...' from all debug outputs, remove ' - ' from debug outputs, remove '!' from debug outputs
 . commentin headers with appropriate definitions
 .api clean and fix up
+. set model solid color in rendercomponent
+. remove const, static and constexpr where it is not needed, do not need the compiler optimization
+. remove size_t where not require use int instead if appropriate
+. is generate color key hash necessary and can it be simplified
+. api clean and rework, rename to ENGINE::API::function
+. get web references for getting C++ api implemented
 
 variable not declared on same line int viewportWidth, viewportHeight;
+
+
+GAME:
+rotating light to show shadows moving n stuff
 
 
 EXTRAS :

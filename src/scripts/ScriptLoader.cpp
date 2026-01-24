@@ -30,8 +30,6 @@ namespace ENGINE
         
 #ifdef _WIN32
         const std::string scriptExtension = ".dll";
-#else
-        const std::string scriptExtension = ".so";  // .dylib for macOS if needed
 #endif
 
         for (const auto& entry : fs::recursive_directory_iterator(scriptsPath))
@@ -64,14 +62,6 @@ namespace ENGINE
             std::cerr << "Failed to load DLL: " << dllPath << " (Error: " << GetLastError() << ")" << std::endl;
             return false;
         }
-#else
-        DLLHandle handle = dlopen(dllPath.c_str(), RTLD_LAZY);
-        if (!handle)
-        {
-            const char* error = dlerror();
-            std::cerr << "Failed to load shared library: " << dllPath << " (Error: " << (error ? error : "unknown") << ")" << std::endl;
-            return false;
-        }
 #endif
 
         auto& scriptRegistry = ScriptRegistry::GetInstance();
@@ -86,8 +76,6 @@ namespace ENGINE
             std::cerr << "Failed to register scripts from DLL: " << dllPath << std::endl;
 #ifdef _WIN32
             FreeLibrary(handle);
-#else
-            dlclose(handle);
 #endif
             return false;
         }
@@ -143,8 +131,6 @@ namespace ENGINE
 
 #ifdef _WIN32
         FreeLibrary(it->second.handle);
-#else
-        dlclose(it->second.handle);
 #endif
 
         m_loadedDLLs.erase(it);
@@ -186,8 +172,6 @@ namespace ENGINE
         
 #ifdef _WIN32
         RegisterScriptsFunc registerFunc = (RegisterScriptsFunc)GetProcAddress(handle, "RegisterScripts");
-#else
-        RegisterScriptsFunc registerFunc = (RegisterScriptsFunc)dlsym(handle, "RegisterScripts");
 #endif
         
         if (!registerFunc)
@@ -208,8 +192,6 @@ namespace ENGINE
         
 #ifdef _WIN32
         RegisterEngineAPIFunc registerFunc = (RegisterEngineAPIFunc)GetProcAddress(handle, "RegisterEngineAPI");
-#else
-        RegisterEngineAPIFunc registerFunc = (RegisterEngineAPIFunc)dlsym(handle, "RegisterEngineAPI");
 #endif
         
         if (registerFunc)

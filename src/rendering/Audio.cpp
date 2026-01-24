@@ -7,8 +7,7 @@ namespace ENGINE
     Audio::Audio(const std::string& path)
         : m_path(path)
     {
-        // Use Mix_LoadWAV which can load MP3 files (if MP3 support is initialized)
-        // This allows multiple simultaneous playback via channels
+        // Mix_LoadWAV allows multiple simultaneous playback via channels
         m_chunk = Mix_LoadWAV(path.c_str());
         if (!m_chunk)
         {

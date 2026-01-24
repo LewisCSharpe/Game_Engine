@@ -36,9 +36,7 @@ namespace ENGINE
 
     void RenderComponent::OnDraw()
     {
-        // This would be called by a RenderSystem
-        // For now, we'll just note that drawing happens
-        // std::cout << "RenderComponent::OnDraw() called" << std::endl;
+        // handled by rendersystem
     }
 
     void RenderComponent::OnDestroy()
@@ -51,7 +49,7 @@ namespace ENGINE
     void RenderComponent::SetModel(const std::string& modelPath)
     {
         m_modelPath = modelPath;
-        // Use ResourceManager to load and cache the model
+        // use ResourceManager to load and cache the model
         m_model = ResourceManager::GetInstance().GetModel(modelPath);
 
         if (m_model)
@@ -67,7 +65,7 @@ namespace ENGINE
     void RenderComponent::SetTexture(const std::string& texturePath)
     {
         m_texturePath = texturePath;
-        // Use ResourceManager to load and cache the texture
+        // use ResourceManager to load and cache the texture
         m_texture = ResourceManager::GetInstance().GetTexture(texturePath);
 
         if (m_texture)
@@ -83,7 +81,7 @@ namespace ENGINE
     void RenderComponent::SetColor(const glm::vec4& color)
     {
         m_color = color;
-        // Use ResourceManager to create and cache the color texture
+        // use ResourceManager to create and cache the color texture
         m_texture = ResourceManager::GetInstance().CreateColorTexture(color);
 
         if (m_texture)
@@ -93,7 +91,7 @@ namespace ENGINE
                 << ")" << std::endl;
         }
 
-        // Check if color has transparency
+        // check if color has transparency
         if (color.a < 1.0f)
         {
             m_transparent = true;
@@ -112,21 +110,20 @@ namespace ENGINE
             auto& resourceManager = ResourceManager::GetInstance();
             if (resourceManager.IsPostProcessingShader(shaderName))
             {
-                std::cerr << "RenderComponent: Cannot use post-processing shader '" << shaderName 
-                          << "' in RenderComponent. Post-processing shaders can only be used in PostProcessingSystem." << std::endl;
+                std::cerr << "RenderComponent: Cannot use post-processing shader for renercomponent" << std::endl;
                 return;
             }
         }
         m_shaderName = shaderName;
         
-        // Resolve shader object from name
+        // resolve shader object from name
         if (!shaderName.empty())
         {
             auto& resourceManager = ResourceManager::GetInstance();
             m_shader = resourceManager.GetShader(shaderName);
             if (!m_shader)
             {
-                std::cerr << "RenderComponent: Shader '" << shaderName << "' not found!" << std::endl;
+                std::cerr << "RenderComponent: shader '" << shaderName << "' not found" << std::endl;
             }
         }
         else

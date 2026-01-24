@@ -7,15 +7,7 @@ namespace ENGINE
     GameObject::GameObject(CoreWeakPtr core, const std::string& name) : m_core(core)
     {
         // Use provided name, or generate default if empty
-        if (name.empty())
-        {
-            // This should not happen if called from Scene::CreateGameObject, but provide fallback
-            m_name = "GameObject";
-        }
-        else
-        {
-            m_name = name;
-        }
+        m_name = name;
     }
 
     GameObject::~GameObject()
@@ -65,7 +57,7 @@ namespace ENGINE
         {
             if (child && child->IsAlive())
             {
-                child->SetParent(nullptr);  // Unparent before destroying
+                child->SetParent(nullptr);  // unparent before destroying
                 child->OnDestroy();
                 child->Kill();
             }
@@ -73,7 +65,7 @@ namespace ENGINE
         m_children.clear();
         m_parent.reset();
         
-        // Destroy all components
+        // dstroy all components
         for (auto& [typeId, component] : m_components)
         {
             component->OnDestroy();
@@ -87,7 +79,6 @@ namespace ENGINE
         
         m_alive = false;
         
-        // Notify parent to remove this child
         if (auto parent = m_parent.lock())
         {
             try
@@ -100,7 +91,7 @@ namespace ENGINE
             }
         }
         
-        // Recursively kill all children
+        // recursively kill all children
         std::vector<GameObjectPtr> childrenCopy = m_children;
         for (auto& child : childrenCopy)
         {
@@ -114,16 +105,13 @@ namespace ENGINE
 
     void GameObject::SetParent(GameObjectPtr parent)
     {
-        // Prevent invalid parenting
+        // prevent invalid parenting
         if (parent.get() == this || (parent && IsChildOf(parent)))
         {
             return;
         }
 
-        // Store old parent for potential revert
         auto oldParent = m_parent.lock();
-
-        // Remove from old parent
         if (oldParent)
         {
             try
@@ -137,10 +125,10 @@ namespace ENGINE
             }
         }
 
-        // Set new parent
+        // set new parent
         m_parent = parent;
 
-        // Add to new parent's children list
+        // add to new parents children list
         if (parent)
         {
             // Check if already a child
@@ -156,7 +144,7 @@ namespace ENGINE
                 catch (const std::exception& e)
                 {
                     std::cerr << "Error adding child to parent: " << e.what() << std::endl;
-                    m_parent = oldParent;  // Revert on error
+                    m_parent = oldParent;  // revert to old parent on error
                 }
             }
         }
@@ -168,7 +156,8 @@ namespace ENGINE
 
         m_children.erase(
             std::remove_if(m_children.begin(), m_children.end(),
-                [child](const GameObjectPtr& ptr) { 
+                [child](const GameObjectPtr& ptr) 
+                { 
                     return ptr.get() == child.get() || !ptr || !ptr->IsAlive();
                 }),
             m_children.end()

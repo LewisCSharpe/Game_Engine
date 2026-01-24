@@ -12,7 +12,6 @@ namespace ENGINE
 
     /**
      * @brief Audio source component for playing audio files
-     * Similar to Unity's AudioSource component
      */
     class AudioSourceComponent : public Component
     {
@@ -58,7 +57,6 @@ namespace ENGINE
         bool GetLastLoopState() const;
         void SetLastLoopState(bool state);
 
-        // Internal use by AudioSystem
         std::shared_ptr<Audio> GetAudio() const { return m_audio; }
 
     private:
@@ -67,13 +65,13 @@ namespace ENGINE
         float m_volume = 1.0f;  // 0.0 to 1.0
         bool m_loop = false;
         bool m_playOnStart = false;
-        bool m_useProximity = true;  // Default to proximity-based audio
-        float m_radius = 10.0f;  // Hearing radius for proximity audio
-        float m_falloffGradient = 1.0f;  // Volume falloff curve (1.0 = linear, >1.0 = sharp falloff)
-        int m_channel = -1;  // SDL_mixer channel (-1 if not playing)
-        bool m_playOnStartTriggered = false;  // Track if play-on-start has already been executed
-        bool m_playRequested = false;  // Flag to request playback (set by Play(), cleared by AudioSystem)
-        bool m_stopRequested = false;  // Flag to request stopping (set by Stop(), cleared by AudioSystem)
-        bool m_lastLoopState = false;  // Track previous loop state to detect changes
+        bool m_useProximity = true;  
+        float m_radius = 10.0f; 
+        float m_falloffGradient = 1.0f;  
+        int m_channel = -1; 
+        bool m_playOnStartTriggered = false; 
+        bool m_playRequested = false;  
+        bool m_stopRequested = false; 
+        bool m_lastLoopState = false;  
     };
 }

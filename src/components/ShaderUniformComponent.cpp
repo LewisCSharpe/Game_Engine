@@ -13,7 +13,6 @@ namespace ENGINE
     template<typename T>
     void ShaderUniformComponent::SetUniform(const std::string& uniformName, const T& value)
     {
-        // This will be specialized for each type
     }
 
     template<typename T>
@@ -27,13 +26,13 @@ namespace ENGINE
     {
         if (!shader) return;
 
-        // Apply static uniforms
+        // apply static uniforms
         for (auto& [name, value] : m_staticUniforms)
         {
             ApplyUniform(shader, name, value);
         }
 
-        // Apply dynamic uniforms
+        // apply dynamic uniforms
         for (auto& [name, setter] : m_dynamicUniforms)
         {
             setter(shader);

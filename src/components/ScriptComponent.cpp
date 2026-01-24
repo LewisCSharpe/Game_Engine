@@ -58,7 +58,7 @@ namespace ENGINE
             }
             catch (...)
             {
-                // DLL may have been unloaded, ignore errors during cleanup
+                // ignore errors on destroy because its fine i think
             }
             m_scriptInstance.reset();
         }
@@ -75,12 +75,12 @@ namespace ENGINE
             }
             catch (...)
             {
-                // DLL may have been unloaded, ignore errors during cleanup
+                // ignore errors on cleanup because its fine i think
             }
             m_scriptInstance.reset();
         }
 
-        // Create new instance if script type name is set
+        // create new instance if script type name is set
         if (!m_scriptTypeName.empty())
         {
             auto& registry = ScriptRegistry::GetInstance();
@@ -94,12 +94,12 @@ namespace ENGINE
                     auto parentPtr = parent.lock();
                     if (parentPtr)
                     {
-                        // Try GameObject first
+                        // gamobject
                         if (auto gameObject = std::dynamic_pointer_cast<GameObject>(parentPtr))
                         {
                             m_scriptInstance->SetGameObject(gameObject);
                         }
-                        // Then try UIObject
+                        // uiObject
                         else if (auto uiObject = std::dynamic_pointer_cast<UIObject>(parentPtr))
                         {
                             m_scriptInstance->SetUIObject(uiObject);

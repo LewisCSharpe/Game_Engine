@@ -25,20 +25,19 @@ namespace ENGINE
             return false;
         }
 
-        // Cleanup existing resources if any
         Cleanup();
 
         m_width = width;
         m_height = height;
 
-        // Generate framebuffer
+        // generate framebuffer
         glGenFramebuffers(1, &m_fbo);
         glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
 
-        // Create color texture attachment
+        // create color texture attachment
         m_colorTexture = std::make_shared<Texture>(glm::ivec2(width, height));
         
-        // Attach color texture to framebuffer
+        // attach color texture to framebuffer
         glFramebufferTexture2D(
             GL_FRAMEBUFFER,
             GL_COLOR_ATTACHMENT0,
@@ -47,7 +46,7 @@ namespace ENGINE
             0
         );
 
-        // Generate and attach depth renderbuffer
+        // generate and attach depth renderbuffer
         glGenRenderbuffers(1, &m_rbo);
         glBindRenderbuffer(GL_RENDERBUFFER, m_rbo);
         glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
@@ -58,11 +57,11 @@ namespace ENGINE
             m_rbo
         );
 
-        // Check framebuffer completeness
+        // check framebuffer completeness
         GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
         if (status != GL_FRAMEBUFFER_COMPLETE)
         {
-            std::cerr << "RenderTexture: Framebuffer not complete! Status: 0x" << std::hex << status << std::dec << std::endl;
+            std::cerr << "RenderTexture: Framebuffer not complete" << std::endl;
             Cleanup();
             return false;
         }
@@ -99,15 +98,13 @@ namespace ENGINE
             return;
         }
 
-        // Only recreate if dimensions actually changed (or texture is invalid)
-        // This prevents unnecessary recreation and logging every frame
+        // Only recreate if dimensions actually changed 
+        // prevents unnecessary recreation and logging every frame
         if (m_valid && m_width == width && m_height == height)
         {
-            return;  // Already correct size, no need to recreate
+            return;  
         }
 
-        // Always recreate to handle context switches
-        // OpenGL resources need to be recreated when switching contexts
         Create(width, height);
     }
 

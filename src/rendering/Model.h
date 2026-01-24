@@ -24,7 +24,6 @@ namespace ENGINE
         GLsizei vertex_count() const;
         GLuint vao_id();
         
-        // Invalidate VAO/VBO (useful after context switch)
         void InvalidateVAO();
 
     private:

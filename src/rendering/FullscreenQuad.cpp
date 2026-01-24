@@ -22,34 +22,31 @@ namespace ENGINE
             return;
         }
 
-        // Fullscreen quad vertices (in NDC space: -1 to 1)
-        // Position (x, y) and texture coordinates (u, v)
+        // Fullscreen quad vertices
         float quadVertices[] = {
-            // Positions   // TexCoords
-            -1.0f,  1.0f,  0.0f, 1.0f,  // Top-left
-            -1.0f, -1.0f,  0.0f, 0.0f,  // Bottom-left
-             1.0f, -1.0f,  1.0f, 0.0f,  // Bottom-right
+            -1.0f,  1.0f,  0.0f, 1.0f,  
+            -1.0f, -1.0f,  0.0f, 0.0f, 
+             1.0f, -1.0f,  1.0f, 0.0f,  
 
-            -1.0f,  1.0f,  0.0f, 1.0f,  // Top-left
-             1.0f, -1.0f,  1.0f, 0.0f,  // Bottom-right
-             1.0f,  1.0f,  1.0f, 1.0f   // Top-right
+            -1.0f,  1.0f,  0.0f, 1.0f,  
+             1.0f, -1.0f,  1.0f, 0.0f,  
+             1.0f,  1.0f,  1.0f, 1.0f   
         };
 
-        // Generate and bind VAO
+        // VAO
         glGenVertexArrays(1, &m_vao);
         glBindVertexArray(m_vao);
 
-        // Generate and bind VBO
+        // VBO
         glGenBuffers(1, &m_vbo);
         glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
         glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
 
-        // Set vertex attributes
-        // Position attribute (location 0)
+        // vertex attributes
         glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
         glEnableVertexAttribArray(0);
 
-        // Texture coordinate attribute (location 1)
+        // tex coords
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
         glEnableVertexAttribArray(1);
 
@@ -69,27 +66,29 @@ namespace ENGINE
             return;
         }
 
-        // Clear any previous errors
-        while (glGetError() != GL_NO_ERROR) {}
+        while (glGetError() != GL_NO_ERROR) 
+        {
+
+        }
         
         glBindVertexArray(m_vao);
         
-        // Check for errors after VAO bind
+        // Bind errors check
         GLenum error = glGetError();
         if (error != GL_NO_ERROR)
         {
-            std::cerr << "FullscreenQuad: OpenGL error after VAO bind: 0x" << std::hex << error << std::dec << std::endl;
+            std::cerr << "FullscreenQuad: OpenGL error after VAO bind" << std::endl;
             glBindVertexArray(0);
             return;
         }
         
         glDrawArrays(GL_TRIANGLES, 0, 6);
         
-        // Check for errors after draw
+        // Draw errors check
         error = glGetError();
         if (error != GL_NO_ERROR)
         {
-            std::cerr << "FullscreenQuad: OpenGL error after glDrawArrays: 0x" << std::hex << error << std::dec << std::endl;
+            std::cerr << "FullscreenQuad: OpenGL error after glDrawArrays" << std::endl;
         }
         
         glBindVertexArray(0);

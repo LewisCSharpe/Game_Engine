@@ -6,8 +6,7 @@
 namespace ENGINE
 {
     /**
-     * @brief Audio class for loading and storing audio files
-     * Wraps SDL_mixer's Mix_Chunk for MP3 files (supports multiple simultaneous playback)
+     * @brief Audio class for loading and storing audio files using SDL_Mixer
      */
     class Audio
     {
@@ -15,11 +14,10 @@ namespace ENGINE
         Audio(const std::string& path);
         ~Audio();
 
-        // Delete copy constructor and assignment operator (Mix_Chunk is not copyable)
+        // delete copy constructor and assignment operator as Mix_Chunk is not copyable
         Audio(const Audio&) = delete;
         Audio& operator=(const Audio&) = delete;
 
-        // Get the SDL_mixer chunk
         Mix_Chunk* GetChunk() const { return m_chunk; }
 
         // Check if audio is valid

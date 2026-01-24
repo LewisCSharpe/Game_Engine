@@ -13,8 +13,6 @@ namespace ENGINE
 
     /**
      * @brief Text component for UIObjects
-     * Displays text without button functionality
-     * Editable through editor and ready for scripting support
      */
     class UITextComponent : public Component
     {

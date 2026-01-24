@@ -64,9 +64,8 @@ namespace UserScriptRegistration
     {
         if (registry)
         {
-            registry->RegisterScript(name, []() {
-                return std::make_shared<ScriptType>();
-            });
+            registry->RegisterScript(name, []() 
+                { return std::make_shared<ScriptType>(); });
         }
     }
 }

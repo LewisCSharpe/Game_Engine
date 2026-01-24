@@ -7,8 +7,6 @@ namespace ENGINE
 {
     /**
      * @brief 2D Transform component for UI positioning and sizing
-     * Uses screen-space coordinates with bottom-left origin
-     * Supports anchoring to maintain relative positions on window resize
      */
     class UITransformComponent : public Component
     {

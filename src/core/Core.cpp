@@ -109,7 +109,7 @@ namespace ENGINE
 
         m_physicsSystem->Initialize(weak_from_this());
 
-        // Editor system created after core fully constructed
+        // editor system created after core fully constructed
         if (m_editorMode)
         {
             m_editorSystem = std::make_shared<EditorSystem>(weak_from_this());
@@ -156,7 +156,6 @@ namespace ENGINE
     {
         if (m_started) return;
 
-        // Setup active scene if available
         if (m_activeScene && m_initialized)
         {
             // Setup scene now that resources are loaded
@@ -204,7 +203,7 @@ namespace ENGINE
         }
         m_gameObjectsToAdd.clear();
 
-        // Start all newly added game objects
+        // start all newly added game objects
         for (auto& gameObject : m_gameObjects)
         {
             gameObject->Start();
@@ -313,8 +312,8 @@ namespace ENGINE
             }
             else if (m_inputManager && m_inputManager->GetQuit())
             {
-                // Quit flag set from input
-                // In game mode quit to editor
+                // quit flag set from input
+                // in game mode quit to editor
                 shouldClose = true;
                 std::cout << "Quit requested in game mode, returning to editor" << std::endl;
             }
@@ -394,7 +393,7 @@ namespace ENGINE
         std::cout << "    ENGINE - Shutting Down Systems" << std::endl;
         std::cout << "=======================================" << std::endl;
         
-        // Full system shutdown, in safe correct order
+        // full system shutdown, in safe correct order
 
         if (m_audioSystem && m_audioSystem->IsInitialized())
         {
@@ -461,7 +460,7 @@ namespace ENGINE
         auto& resourceManager = ResourceManager::GetInstance();
         resourceManager.CleanupUnusedFonts();
         
-        // Cleanup OpenGL resources before destroying OpenGL contexts
+        // Cleanup opengl resources before destroying OpenGL contexts
         std::shared_ptr<WindowSystem> cleanupContext = nullptr;
         if (m_windowSystem && m_windowSystem->GetGLContext())
         {
@@ -500,7 +499,7 @@ namespace ENGINE
                 m_renderSystem->SetShadowEnabled(false);
             }
             
-            // Unbind any remaining OpenGL state
+            // Unbind any remaining opengl state
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             glBindVertexArray(0);
             glActiveTexture(GL_TEXTURE0);

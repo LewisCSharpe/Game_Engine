@@ -18,7 +18,6 @@ namespace ENGINE
 
     /**
      * @brief Button component for UIObjects
-     * Wraps GUIButton functionality and uses UITransformComponent for positioning
      */
     class UIButtonComponent : public Component
     {

@@ -16,7 +16,7 @@ namespace ENGINE
         , m_halfExtents(halfExtents)
         , m_isTrigger(false)
     {
-        // Ensure half-extents are positive
+        // ensure half extents are positive
         m_halfExtents.x = std::max(0.001f, m_halfExtents.x);
         m_halfExtents.y = std::max(0.001f, m_halfExtents.y);
         m_halfExtents.z = std::max(0.001f, m_halfExtents.z);
@@ -24,7 +24,7 @@ namespace ENGINE
 
     void BoxColliderComponent::SetHalfExtents(const glm::vec3& halfExtents)
     {
-        // Ensure half-extents are positive
+        // ensure half extents are positive
         m_halfExtents.x = std::max(0.001f, halfExtents.x);
         m_halfExtents.y = std::max(0.001f, halfExtents.y);
         m_halfExtents.z = std::max(0.001f, halfExtents.z);
@@ -51,10 +51,9 @@ namespace ENGINE
             return m_centerOffset;
         }
 
-        // Get world position
         glm::vec3 worldPos = transform->GetPosition();
         
-        // Apply rotation to center offset
+        // apply rotation to center ofset
         glm::mat4 rotationMatrix = transform->GetRotationMatrix();
         glm::vec3 rotatedOffset = glm::vec3(rotationMatrix * glm::vec4(m_centerOffset, 1.0f));
         
@@ -66,17 +65,13 @@ namespace ENGINE
         auto transform = GetTransform();
         if (!transform)
         {
-            // Default axes if no transform
             axisX = glm::vec3(1.0f, 0.0f, 0.0f);
             axisY = glm::vec3(0.0f, 1.0f, 0.0f);
             axisZ = glm::vec3(0.0f, 0.0f, 1.0f);
             return;
         }
 
-        // Get rotation matrix and extract axes
         glm::mat4 rotationMatrix = transform->GetRotationMatrix();
-        
-        // Columns of rotation matrix are the rotated basis vectors
         axisX = glm::normalize(glm::vec3(rotationMatrix[0]));
         axisY = glm::normalize(glm::vec3(rotationMatrix[1]));
         axisZ = glm::normalize(glm::vec3(rotationMatrix[2]));
@@ -90,7 +85,7 @@ namespace ENGINE
             return m_halfExtents;
         }
 
-        // Scale half-extents by transform scale
+        // scale halfextents by transform scale
         glm::vec3 scale = transform->GetScale();
         return glm::vec3(
             m_halfExtents.x * scale.x,
@@ -107,7 +102,7 @@ namespace ENGINE
         glm::vec3 axisX, axisY, axisZ;
         GetWorldAxes(axisX, axisY, axisZ);
         
-        // Calculate corner offsets in world space
+        // calcuulate corner offsets in world space
         glm::vec3 offsets[8] = {
             -axisX * worldHalfExtents.x - axisY * worldHalfExtents.y - axisZ * worldHalfExtents.z,
             +axisX * worldHalfExtents.x - axisY * worldHalfExtents.y - axisZ * worldHalfExtents.z,
@@ -119,7 +114,7 @@ namespace ENGINE
             -axisX * worldHalfExtents.x + axisY * worldHalfExtents.y + axisZ * worldHalfExtents.z
         };
         
-        // Add center to each offset
+        // add center to each offset
         for (int i = 0; i < 8; ++i)
         {
             corners[i] = center + offsets[i];

@@ -12,7 +12,6 @@
 #include "ScriptComponent.h"
 #include "BoxColliderComponent.h"
 #include "RigidbodyComponent.h"
-#include "PlayerControllerComponent.h"
 #include "InputComponent.h"
 #include "ShaderUniformComponent.h"
 #include "PointLightComponent.h"
@@ -2573,7 +2572,6 @@ namespace ENGINE
         auto script = gameObject->GetComponent<ScriptComponent>();
         auto boxCollider = gameObject->GetComponent<BoxColliderComponent>();
         auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
-        auto playerController = gameObject->GetComponent<PlayerControllerComponent>();
         auto input = gameObject->GetComponent<InputComponent>();
         auto uniforms = gameObject->GetComponent<ShaderUniformComponent>();
         auto pointLight = gameObject->GetComponent<PointLightComponent>();
@@ -2672,23 +2670,6 @@ namespace ENGINE
                 }
                 ImGui::PopID();
                 RenderRigidbodyInspector(rigidbody);
-            }
-        }
-
-        // PlayerController Component
-        if (playerController)
-        {
-            if (ImGui::CollapsingHeader("PlayerController Component"))
-            {
-                ImGui::PushID("PlayerControllerComponent");
-                if (ImGui::Button("Remove Component", ImVec2(-1, 0)))
-                {
-                    RemoveComponentFromGameObject(gameObject, "PlayerControllerComponent");
-                    ImGui::PopID();
-                    return;
-                }
-                ImGui::PopID();
-                ImGui::Text("PlayerController Component");
             }
         }
 
@@ -2793,7 +2774,6 @@ namespace ENGINE
                 {"ScriptComponent", script != nullptr},
                 {"BoxColliderComponent", boxCollider != nullptr},
                 {"RigidbodyComponent", rigidbody != nullptr},
-                {"PlayerControllerComponent", playerController != nullptr},
                 {"InputComponent", input != nullptr},
                 {"ShaderUniformComponent", uniforms != nullptr},
                 {"PointLightComponent", pointLight != nullptr},
@@ -3302,10 +3282,6 @@ namespace ENGINE
         {
             gameObject->AddComponent<RigidbodyComponent>();
         }
-        else if (componentType == "PlayerControllerComponent")
-        {
-            gameObject->AddComponent<PlayerControllerComponent>();
-        }
         else if (componentType == "InputComponent")
         {
             gameObject->AddComponent<InputComponent>();
@@ -3356,10 +3332,6 @@ namespace ENGINE
         else if (componentType == "RigidbodyComponent")
         {
             gameObject->RemoveComponent<RigidbodyComponent>();
-        }
-        else if (componentType == "PlayerControllerComponent")
-        {
-            gameObject->RemoveComponent<PlayerControllerComponent>();
         }
         else if (componentType == "InputComponent")
         {

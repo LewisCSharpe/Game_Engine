@@ -24,13 +24,12 @@ namespace ENGINE
 
     void AudioSourceComponent::OnStart()
     {
-        // Load audio if path is set
         if (!m_audioPath.empty() && !m_audio)
         {
             SetAudioPath(m_audioPath);
         }
 
-        // Play on start if enabled
+        // play on start if enabled
         if (m_playOnStart && m_audio)
         {
             Play();
@@ -39,8 +38,7 @@ namespace ENGINE
 
     void AudioSourceComponent::OnDestroy()
     {
-        // Immediately stop audio if channel is assigned
-        // This ensures audio stops even if component is removed from GameObject
+        // stop audio on destroy
         if (m_channel >= 0)
         {
             Mix_HaltChannel(m_channel);
@@ -78,8 +76,6 @@ namespace ENGINE
 
     void AudioSourceComponent::SetLoop(bool loop)
     {
-        // If audio is not currently playing, update last loop state immediately
-        // This prevents false loop state change detection when audio starts next time
         if (!IsPlaying())
         {
             m_lastLoopState = loop;
@@ -124,10 +120,8 @@ namespace ENGINE
 
     bool AudioSourceComponent::IsPlaying() const
     {
-        // Check if channel is valid and actually playing in SDL_mixer
         if (m_channel >= 0)
         {
-            // Verify the channel is still playing (handles case where audio was stopped externally)
             return (Mix_Playing(m_channel) != 0);
         }
         return false;

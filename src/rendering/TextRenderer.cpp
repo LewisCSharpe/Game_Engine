@@ -31,11 +31,10 @@ namespace ENGINE
     {
         // Quad for character rendering
         float vertices[] = {
-            // Position (x, y) and texture coordinates (u, v)
-            0.0f, 0.0f, 0.0f, 0.0f,  // Bottom-left
-            1.0f, 0.0f, 1.0f, 0.0f,  // Bottom-right
-            1.0f, 1.0f, 1.0f, 1.0f,  // Top-right
-            0.0f, 1.0f, 0.0f, 1.0f   // Top-left
+            0.0f, 0.0f, 0.0f, 0.0f,  
+            1.0f, 0.0f, 1.0f, 0.0f,  
+            1.0f, 1.0f, 1.0f, 1.0f,  
+            0.0f, 1.0f, 0.0f, 1.0f  
         };
 
         unsigned int indices[] = {
@@ -55,11 +54,9 @@ namespace ENGINE
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
-        // Position attribute (location 0)
         glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
         glEnableVertexAttribArray(0);
 
-        // Texture coordinate attribute (location 1)
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
         glEnableVertexAttribArray(1);
 
@@ -67,8 +64,7 @@ namespace ENGINE
         glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
-    void TextRenderer::RenderText(const std::string& text, const glm::vec2& position, float scale,
-                                  const glm::vec4& color, int screenWidth, int screenHeight, std::shared_ptr<Shader> shader)
+    void TextRenderer::RenderText(const std::string& text, const glm::vec2& position, float scale, const glm::vec4& color, int screenWidth, int screenHeight, std::shared_ptr<Shader> shader)
     {
         if (!m_initialized)
         {
@@ -80,15 +76,14 @@ namespace ENGINE
             return;
         }
 
-        // Set up shader once for all characters
         shader->Use();
         shader->SetUniform("uScreenSize", glm::vec2(screenWidth, screenHeight));
         shader->SetUniform("uColor", color);
         shader->SetUniform("uUseTexture", true);
 
-        // Bind VAO once (it remembers the VBO and EBO bindings)
+        // Bind VAO 
         glBindVertexArray(m_vao);
-        glBindBuffer(GL_ARRAY_BUFFER, m_vbo); // Bind VBO to ensure it's active
+        glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
 
         float x = position.x;
         float y = position.y;
@@ -102,45 +97,41 @@ namespace ENGINE
                 continue;
             }
 
-            // Calculate character position
-            // bearing.x (xoff) is horizontal offset from current position to left edge of bitmap
-            // bearing.y (yoff) is vertical offset from baseline to top of bitmap (positive = above baseline)
-            // The baseline is the y position passed in
-            // Quad bottom = baseline - (yoff + height), Quad top = baseline - yoff
+            // Calculate character position using horizontal and vertical offset
             float xpos = x + ch->bearing.x * scale;
-            float ypos = y - (ch->bearing.y + ch->size.y) * scale; // Bottom of quad relative to baseline
+            float ypos = y - (ch->bearing.y + ch->size.y) * scale;
 
             float w = ch->size.x * scale;
             float h = ch->size.y * scale;
 
-            // Skip rendering if character has no size (like space)
+            // if no size then skip render, e.g. space character
             if (w > 0 && h > 0 && ch->texture)
             {
-                // Update quad vertices for this character
-                float vertices[] = {
-                    xpos,     ypos,     0.0f, 0.0f,  // Bottom-left
-                    xpos + w, ypos,     1.0f, 0.0f,  // Bottom-right
-                    xpos + w, ypos + h, 1.0f, 1.0f,  // Top-right
-                    xpos,     ypos + h, 0.0f, 1.0f   // Top-left
+                float vertices[] = 
+                {
+                    xpos,     ypos,     0.0f, 0.0f,// bottom left
+                    xpos + w, ypos,     1.0f, 0.0f,// bottom right
+                    xpos + w, ypos + h, 1.0f, 1.0f,// top right
+                    xpos,     ypos + h, 0.0f, 1.0f // top left
                 };
 
-                // Update VBO data for this character
+                // Update VBO 
                 glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
 
-                // Bind character texture to texture unit 0
+                // bind character texture 
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, ch->texture->id());
                 shader->SetUniform("uTexture", 0); // Set texture unit 0
 
-                // Render quad
+                // Render
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
             }
 
-            // Advance to next character (advance is already in pixels, just scale it)
+            // advance to next charcter
             x += ch->advance * scale;
         }
 
-        // Unbind everything after rendering all characters
+        // unbind everything after rendering all characters
         glBindVertexArray(0);
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindTexture(GL_TEXTURE_2D, 0);

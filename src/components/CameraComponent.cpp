@@ -9,7 +9,7 @@ namespace ENGINE
 {
     CameraComponent::CameraComponent()
         : m_type(STATIC),
-        m_controlMode(ROTATION),  // Default to ROTATION mode for backwards compatibility
+        m_controlMode(ROTATION),
         m_lookAt(0.0f, 0.0f, 0.0f),
         m_upVector(0.0f, 1.0f, 0.0f),
         m_fov(45.0f),
@@ -21,14 +21,12 @@ namespace ENGINE
         m_moveSpeed(5.0f),
         m_lookSensitivity(0.1f)
     {
-        // Don't call UpdateVectors() in constructor - TransformComponent may not be set yet
-        // UpdateVectors() will be called in OnStart() or OnUpdate()
         UpdateProjection();
     }
 
     CameraComponent::CameraComponent(CameraType type, float fov, float nearPlane, float farPlane)
         : m_type(type),
-        m_controlMode(ROTATION),  // Default to ROTATION mode for backwards compatibility
+        m_controlMode(ROTATION), 
         m_lookAt(0.0f, 0.0f, 0.0f),
         m_upVector(0.0f, 1.0f, 0.0f),
         m_fov(fov),
@@ -45,48 +43,26 @@ namespace ENGINE
 
     void CameraComponent::OnStart()
     {
-        // Initialize vectors once TransformComponent is available
         UpdateVectors();
         
-        // Automatically add RenderComponent with camera arrow for editor visualization
+        // automatically add rendercmponent with camera arrow for editor visualization
         auto parent = GetParent().lock();
         if (parent)
         {
             auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
             if (gameObject)
             {
-                // Check if RenderComponent with camera arrow already exists
                 auto existingRender = gameObject->GetComponent<RenderComponent>();
                 
-                // Only add camera arrow if no RenderComponent exists, or if existing one is not the camera arrow
-                if (!existingRender || existingRender->GetModelPath() != "models/engineObjects/cameraArrow.obj")
+                // Add RenderComponent with camera arrow model, marked as editor-only
+                auto renderComp = gameObject->AddComponent<RenderComponent>("models/engineObjects/cameraArrow.obj");
+                if (renderComp)
                 {
-                    // Add RenderComponent with camera arrow model, marked as editor-only
-                    auto renderComp = gameObject->AddComponent<RenderComponent>("models/engineObjects/cameraArrow.obj");
-                    if (renderComp)
-                    {
-                        renderComp->SetEditorOnly(true);
-                        // Explicitly load the model immediately to ensure it's available for rendering
-                        // This handles cases where OnStart() might not be called immediately
-                        renderComp->SetModel("models/engineObjects/cameraArrow.obj");
-                        // Set plain white texture by default
-                        renderComp->SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
-                    }
-                }
-                else
-                {
-                    // Ensure existing camera arrow RenderComponent is marked as editor-only
-                    existingRender->SetEditorOnly(true);
-                    // Ensure the model is loaded
-                    if (!existingRender->GetModel())
-                    {
-                        existingRender->SetModel("models/engineObjects/cameraArrow.obj");
-                    }
-                    // Set plain white texture by default if not already set
-                    if (existingRender->GetTexturePath().empty())
-                    {
-                        existingRender->SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
-                    }
+                    // does not rnder in the game window, only visible in editor
+                    renderComp->SetEditorOnly(true);
+                    renderComp->SetModel("models/engineObjects/cameraArrow.obj");
+                    // Plain white texture
+                    renderComp->SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
                 }
             }
         }
@@ -94,20 +70,16 @@ namespace ENGINE
 
     void CameraComponent::OnUpdate(float deltaTime)
     {
-        // Update vectors every frame to ensure they're current with TransformComponent position
-        // Camera update logic would go here
-        // For example, follow camera logic
         UpdateVectors();
     }
 
     glm::mat4 CameraComponent::GetViewMatrix() const
     {
-        // Always get fresh position from TransformComponent (never cached)
         glm::vec3 position = GetPosition();
         
         if (m_controlMode == ROTATION)
         {
-            // Rotation-based mode: Use TransformComponent rotation to determine orientation
+            // Rotation based camera uses object transform to aim camera
             auto parent = GetParent().lock();
             if (parent)
             {
@@ -117,16 +89,13 @@ namespace ENGINE
                     auto transform = gameObject->GetComponent<TransformComponent>();
                     if (transform)
                     {
-                        // Get direction vectors directly from transform's rotation matrix
-                        // This ensures consistency with the actual rotation being applied
+                        // Get direction vectors directly from transform
                         glm::vec3 forward = transform->GetForward();
                         glm::vec3 up = transform->GetUp();
                         
-                        // Calculate target point in front of camera
                         glm::vec3 target = position + forward;
                         
-                        // Use the transform's up vector (which accounts for roll)
-                        // Fallback to world up if needed
+                        // Use the transforms up vector accounting for roll
                         if (glm::length(up) > 0.001f)
                         {
                             return glm::lookAt(position, target, up);
@@ -138,20 +107,16 @@ namespace ENGINE
                     }
                 }
             }
-            // Fallback if no TransformComponent
-            return glm::lookAt(position, position + glm::vec3(0.0f, 0.0f, -1.0f), m_upVector);
         }
         else
         {
-            // LOOK_AT mode: Use lookAt target position
+            // LOOK_AT mode: camera is directed at point in space regardles of objects tranform
             return glm::lookAt(position, m_lookAt, m_upVector);
         }
     }
 
     glm::vec3 CameraComponent::GetPosition() const
     {
-        // Get position from parent GameObject's TransformComponent
-        // Always query fresh - never cache the position
         auto parent = GetParent().lock();
         if (parent)
         {
@@ -161,18 +126,15 @@ namespace ENGINE
                 auto transform = gameObject->GetComponent<TransformComponent>();
                 if (transform)
                 {
-                    // Return all three components (x, y, z) from TransformComponent
                     return transform->GetPosition();
                 }
             }
         }
-        // Fallback: return default position if no TransformComponent
-        return glm::vec3(0.0f, 0.0f, 10.0f);
     }
 
     void CameraComponent::Move(const glm::vec3& movement)
     {
-        // Move by modifying parent GameObject's TransformComponent
+        // move by modifying parent gameObject TransformComponent
         auto parent = GetParent().lock();
         if (parent)
         {
@@ -198,7 +160,6 @@ namespace ENGINE
     {
         if (m_controlMode == ROTATION)
         {
-            // ROTATION mode: Modify TransformComponent rotation directly
             auto parent = GetParent().lock();
             if (parent)
             {
@@ -208,11 +169,10 @@ namespace ENGINE
                     auto transform = gameObject->GetComponent<TransformComponent>();
                     if (transform)
                     {
-                        // Apply rotation changes using local space rotation API (scaled by sensitivity)
-                        transform->RotateYaw(yaw * m_lookSensitivity);   // Yaw rotates around local Y axis
-                        transform->RotatePitch(pitch * m_lookSensitivity); // Pitch rotates around local X axis
+                        transform->RotateYaw(yaw * m_lookSensitivity);  
+                        transform->RotatePitch(pitch * m_lookSensitivity); 
                         
-                        // Constrain pitch to prevent gimbal lock
+                        // constrain pitch to prevent gimbal lock
                         float currentPitch = transform->GetPitch();
                         if (currentPitch > 89.0f)
                         {
@@ -223,7 +183,6 @@ namespace ENGINE
                             transform->SetPitch(-89.0f);
                         }
                         
-                        // Update vectors to reflect the new rotation
                         UpdateVectors();
                     }
                 }
@@ -231,11 +190,10 @@ namespace ENGINE
         }
         else
         {
-            // LOOK_AT mode: Update internal yaw/pitch (for compatibility, but TransformComponent rotation takes precedence in ROTATION mode)
+            // LOOK_AT mode
             m_yaw += yaw * m_lookSensitivity;
             m_pitch += pitch * m_lookSensitivity;
 
-            // Constrain pitch
             if (m_pitch > 89.0f) m_pitch = 89.0f;
             if (m_pitch < -89.0f) m_pitch = -89.0f;
 
@@ -255,12 +213,10 @@ namespace ENGINE
 
     void CameraComponent::UpdateVectors()
     {
-        // Always get fresh position from TransformComponent (never use cached values)
         glm::vec3 position = GetPosition();
         
         if (m_controlMode == ROTATION)
         {
-            // Rotation-based mode: Get direction vectors directly from TransformComponent
             auto parent = GetParent().lock();
             if (parent)
             {
@@ -270,30 +226,19 @@ namespace ENGINE
                     auto transform = gameObject->GetComponent<TransformComponent>();
                     if (transform)
                     {
-                        // Get direction vectors directly from transform's rotation matrix
-                        // This ensures we use the exact same rotation that's applied to the transform
                         m_forward = transform->GetForward();
                         m_right = transform->GetRight();
                         m_up = transform->GetUp();
                         
-                        // Update internal yaw/pitch for compatibility (derived from rotation)
                         glm::vec3 rotation = transform->GetRotation();
                         m_pitch = rotation.x;
                         m_yaw = rotation.y;
                     }
                 }
-                else
-                {
-                    // Fallback: use default forward
-                    m_forward = glm::vec3(0.0f, 0.0f, -1.0f);
-                    m_right = glm::normalize(glm::cross(m_forward, m_upVector));
-                    m_up = glm::normalize(glm::cross(m_right, m_forward));
-                }
             }
         }
         else
         {
-            // LOOK_AT mode: Calculate forward from position to lookAt target
             glm::vec3 direction = m_lookAt - position;
             float length = glm::length(direction);
             
@@ -301,17 +246,14 @@ namespace ENGINE
             {
                 m_forward = glm::normalize(direction);
                 
-                // Re-calculate right and up vectors based on forward and upVector
                 m_right = glm::normalize(glm::cross(m_forward, m_upVector));
                 m_up = glm::normalize(glm::cross(m_right, m_forward));
-                
-                // Update yaw and pitch for compatibility with Rotate() method
+
                 m_pitch = glm::degrees(asin(m_forward.y));
                 m_yaw = glm::degrees(atan2(m_forward.z, m_forward.x)) - 90.0f;
             }
             else
             {
-                // Position and lookAt are too close, use default forward
                 m_forward = glm::vec3(0.0f, 0.0f, -1.0f);
                 m_right = glm::normalize(glm::cross(m_forward, m_upVector));
                 m_up = glm::normalize(glm::cross(m_right, m_forward));

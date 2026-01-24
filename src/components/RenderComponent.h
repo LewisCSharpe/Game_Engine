@@ -9,13 +9,13 @@
 
 namespace ENGINE
 {
-    // Forward declarations (your existing classes)
+    // Forward declarations
     class Model;
     class Texture;
     class Shader;
 
     /**
-     * @brief Render component for rendering 3D models
+     * @brief Render component for rendering 3D models with textures and shaders
      */
     class RenderComponent : public Component
     {
@@ -61,8 +61,8 @@ namespace ENGINE
         std::shared_ptr<Texture> m_texture;
         std::shared_ptr<Shader> m_shader;
         bool m_transparent = false;
-        bool m_editorOnly = false;  // If true, only render in editor mode
-        bool m_disableBackfaceCulling = false;  // If true, disable backface culling for this object
+        bool m_editorOnly = false;  // If true only render in editor mode
+        bool m_disableBackfaceCulling = false;  
         std::string m_shaderName;
         std::string m_modelPath;
         std::string m_texturePath;

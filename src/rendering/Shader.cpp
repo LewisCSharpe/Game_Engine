@@ -1,6 +1,5 @@
 #include "Shader.h"
 #include "ResourceManager.h"
-#include "../resources/ResourceManager.h"
 #include <vector>
 #include <stdexcept>
 #include <iostream>
@@ -9,8 +8,7 @@ namespace ENGINE
 {
     Shader::Shader() : m_programId(0), m_dirty(true)
     {
-        // Default shader paths - adjust these based on your project structure
-        // Use ResourceManager to get asset paths
+        // Default shader paths 
         auto& resourceManager = ResourceManager::GetInstance();
         std::string vertexPath = resourceManager.GetAssetPath("shaders/Default-VS.vs");
         std::string fragmentPath = resourceManager.GetAssetPath("shaders/Default-FS.fs");
@@ -24,7 +22,6 @@ namespace ENGINE
     Shader::Shader(const std::string& vertexSrc, const std::string& fragmentSrc)
         : m_programId(0), m_dirty(true)
     {
-        // Use ResourceManager to resolve paths
         auto& resourceManager = ResourceManager::GetInstance();
         std::string resolvedVertexPath = resourceManager.ResolvePath(vertexSrc);
         std::string resolvedFragmentPath = resourceManager.ResolvePath(fragmentSrc);
@@ -64,7 +61,7 @@ namespace ENGINE
         {
             create();
         }
-        // Make sure the current program is bound
+        // current program is bound
         glUseProgram(m_programId);
     }
 
@@ -75,15 +72,13 @@ namespace ENGINE
             create();
         }
         GLint location = glGetUniformLocation(m_programId, _name.c_str());
-        // Don't warn for optional uniforms - they may not exist in all shader variants
-        // Uniforms like uTime may be optional depending on shader configuration
+
         return location;
     }
 
     void Shader::create()
     {
-        // Create a new vertex shader, attach source code, compile it and check for errors
-        // Create a new fragment shader, attach source code, compile it and check for errors
+        // Create vertex and frag shader, compile and check for errors
         GLuint vertexShader = compileShader(GL_VERTEX_SHADER, m_vertexSrc);
         GLuint fragmentShader = compileShader(GL_FRAGMENT_SHADER, m_fragmentSrc);
 
@@ -97,11 +92,10 @@ namespace ENGINE
         glAttachShader(m_programId, vertexShader);
         glAttachShader(m_programId, fragmentShader);
 
-        // Ensure the VAO "position" attribute stream gets set as the first position during the link.
         glBindAttribLocation(m_programId, 0, "aPosition");
-        glBindAttribLocation(m_programId, 1, "aTexCoords"); // connect texCoord attribute with the second attribute stream within VAO
+        glBindAttribLocation(m_programId, 1, "aTexCoords");
 
-        // Perform the link and check for failure
+        //link
         GLint success = 0;
         glLinkProgram(m_programId);
         glGetProgramiv(m_programId, GL_LINK_STATUS, &success);
@@ -121,8 +115,7 @@ namespace ENGINE
             throw std::runtime_error(errorMessage);
         }
 
-        // Detach and destroy the shader objects. These are no longer needed
-        // because we now have a complete shader program.
+        // Detach and destroy the shader objects these are no longer needed because we now have a complete shader program
         glDetachShader(m_programId, vertexShader);
         glDeleteShader(vertexShader);
         glDetachShader(m_programId, fragmentShader);
@@ -162,9 +155,6 @@ namespace ENGINE
             case GL_FRAGMENT_SHADER:
                 shaderType = "Fragment";
                 break;
-            case GL_GEOMETRY_SHADER:
-                shaderType = "Geometry";
-                break;
             default:
                 shaderType = "Unknown";
                 break;
@@ -202,7 +192,6 @@ namespace ENGINE
             shaderData = stream.str();
             fileStream.close();
 
-            // Add version directive if not present (for compatibility)
             if (shaderData.find("#version") == std::string::npos)
             {
                 shaderData = "#version 330 core\n" + shaderData;
@@ -210,8 +199,7 @@ namespace ENGINE
         }
         catch (std::ifstream::failure& e)
         {
-            std::cerr << "Shader read error for shader file: " << _filePath
-                << " - " << e.what() << std::endl;
+            std::cerr << "Shader read error for shader file: " << _filePath << " - " << e.what() << std::endl;
             return "";
         }
 

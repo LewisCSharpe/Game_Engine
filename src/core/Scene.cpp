@@ -50,7 +50,7 @@ namespace ENGINE
 
     GameObjectPtr Scene::CreateGameObject()
     {
-        // Generate unique name based on existing GameObjects in scene
+        // generate unique name based on existing GameObjects in scene
         std::string uniqueName = GenerateUniqueGameObjectName();
         auto gameObject = std::make_shared<GameObject>(m_core, uniqueName);
         gameObject->AddComponent<TransformComponent>();

@@ -26,7 +26,7 @@ namespace ENGINE
         auto parent = GetParent().lock();
         if (parent)
         {
-            // Cast to GameObject since GetComponent is only available on GameObject
+            // casted to gameobject
             auto gameObject = std::dynamic_pointer_cast<GameObject>(parent);
             if (gameObject)
             {

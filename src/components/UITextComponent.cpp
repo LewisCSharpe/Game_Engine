@@ -28,10 +28,8 @@ namespace ENGINE
 
     void UITextComponent::OnStart()
     {
-        // Sync transform on start
         SyncTransform();
         
-        // Initialize font cache
         m_cachedFontSize = m_fontSize;
         m_cachedFontPath = m_fontPath;
         UpdateCachedFont();
@@ -39,7 +37,6 @@ namespace ENGINE
 
     void UITextComponent::OnUpdate(float deltaTime)
     {
-        // Sync transform each frame to keep position/size updated
         SyncTransform();
     }
 
@@ -50,7 +47,7 @@ namespace ENGINE
 
     void UITextComponent::OnDestroy()
     {
-        // Cleanup if needed
+
     }
 
     void UITextComponent::SetText(const std::string& text)
@@ -73,13 +70,12 @@ namespace ENGINE
         if (m_cachedFontSize != fontSize)
         {
             // Release old font reference before updating
-            // This allows ResourceManager to clean it up if no other components use it
+            // this allows resourceManager to clean it up if no other components use it
             std::shared_ptr<Font> oldFont = m_cachedFont;
             m_cachedFontSize = fontSize;
             UpdateCachedFont();
             
-            // Old font will be released when oldFont goes out of scope
-            // If it was the last reference, ResourceManager can clean it up
+            // old font should be released when oldFont goes out of scope
         }
     }
 
@@ -88,14 +84,13 @@ namespace ENGINE
         if (m_fontPath != fontPath)
         {
             // Release old font reference before updating
-            // This allows ResourceManager to clean it up if no other components use it
+            // this allows resourceManager to clean it up if no other components use it
             std::shared_ptr<Font> oldFont = m_cachedFont;
             m_fontPath = fontPath;
             m_cachedFontPath = fontPath;
             UpdateCachedFont();
             
-            // Old font will be released when oldFont goes out of scope
-            // If it was the last reference, ResourceManager can clean it up
+            // old font should be released when oldFont goes out of scope
         }
     }
 
@@ -127,14 +122,13 @@ namespace ENGINE
                     }
                 }
             }
-            return 32;  // Fallback default
         }
         return m_fontSize;
     }
 
     unsigned int UITextComponent::GetStoredFontSize() const
     {
-        return m_fontSize;  // Returns stored value (0 if using default)
+        return m_fontSize;  
     }
 
     void UITextComponent::SetColor(const glm::vec4& color)
@@ -149,7 +143,6 @@ namespace ENGINE
 
     void UITextComponent::SyncTransform()
     {
-        // Get Entity parent and cast to UIObject
         auto parent = GetParent().lock();
         if (!parent)
         {
@@ -162,11 +155,9 @@ namespace ENGINE
             return;
         }
 
-        // Get UITransformComponent
         auto transform = uiObject->GetComponent<UITransformComponent>();
         if (transform)
         {
-            // Sync position and size from transform
             m_position = transform->GetPosition();
             m_size = transform->GetSize();
         }
@@ -174,7 +165,6 @@ namespace ENGINE
 
     void UITextComponent::UpdateCachedFont()
     {
-        // Get UISystem to access font path and default font
         auto parent = GetParent().lock();
         if (!parent)
         {
@@ -199,25 +189,21 @@ namespace ENGINE
             return;
         }
 
-        // Get actual font size (use default if 0)
         unsigned int actualFontSize = m_cachedFontSize;
         if (actualFontSize == 0)
         {
             actualFontSize = uiSystem->GetFontSize();
         }
 
-        // If fontSize is 0 (and default is also 0), use default font
         if (actualFontSize == 0)
         {
-            m_cachedFont = nullptr;  // Will use UISystem default
+            m_cachedFont = nullptr; 
             m_renderScale = 0.5f;
             return;
         }
 
-        // Use stored font path, or default if empty
         std::string fontPath = m_cachedFontPath.empty() ? "fonts/Roboto/Roboto-Regular.ttf" : m_cachedFontPath;
 
-        // Get font through ResourceManager (cached by ResourceManager)
         auto& resourceManager = ResourceManager::GetInstance();
         m_cachedFont = resourceManager.GetFont(fontPath, actualFontSize);
         
@@ -227,7 +213,6 @@ namespace ENGINE
         }
         else
         {
-            // Fallback to default font
             m_cachedFont = nullptr;
             m_renderScale = 0.5f;
         }

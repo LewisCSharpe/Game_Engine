@@ -8,7 +8,6 @@ namespace ENGINE
 {
     /**
      * @brief Audio listener component for 3D audio positioning
-     * Similar to Unity's AudioListener component
      * Attach to player GameObject to hear proximity-based audio
      */
     class AudioListenerComponent : public Component

@@ -30,14 +30,14 @@ namespace ENGINE
 
     void RigidbodyComponent::OnStart()
     {
-        // Initialize velocity from initial velocity (set in editor)
+        // Initial velocity set in editor
         m_velocity = m_initialVelocity;
         m_force = glm::vec3(0.0f);
     }
 
     void RigidbodyComponent::SetMass(float mass)
     {
-        // Ensure mass is positive and not zero
+        // ensure mass is positive and not zero
         m_mass = std::max(0.001f, mass);
     }
 

@@ -10,8 +10,7 @@
 namespace ENGINE
 {
     /*
-    * UIObject class for all UI objects to inherit from,
-    * with component support (separate from GameObject)
+    * UIObject class for all UI objects to inherit from, with component support (separate from GameObject)
     */
     class UIObject : public Entity, public std::enable_shared_from_this<UIObject>
     {

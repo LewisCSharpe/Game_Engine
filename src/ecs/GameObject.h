@@ -10,8 +10,7 @@
 namespace ENGINE
 {
     /*
-    * Abstract GameObject class for all game objects to inherit from,
-    * with component support
+    * Abstract GameObject class for all game objects to inherit from with component support
     */
     class GameObject : public Entity, public std::enable_shared_from_this<GameObject>
     {

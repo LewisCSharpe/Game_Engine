@@ -11,9 +11,7 @@ namespace ENGINE
     class BoxColliderComponent;
 
     /**
-     * @brief Rigid body component for physics simulation
-     * Uses the GameObject's BoxColliderComponent for collision shape
-     * Syncs position with TransformComponent
+     * @brief Rigidbody component for basic physics simulation 
      */
     class RigidbodyComponent : public Component
     {
@@ -34,7 +32,7 @@ namespace ENGINE
         float GetFriction() const { return m_friction; }
         
         // Setters
-        void SetMass(float mass);
+        void SetMass(float mass); 
         void SetUseGravity(bool useGravity) { m_useGravity = useGravity; }
         void SetVelocity(const glm::vec3& velocity) { m_velocity = velocity; }
         void SetInitialVelocity(const glm::vec3& initialVelocity) { m_initialVelocity = initialVelocity; }
@@ -46,10 +44,8 @@ namespace ENGINE
         void AddImpulse(const glm::vec3& impulse);
         void ClearForces();
         
-        // Get accumulated force (for physics system)
         glm::vec3 GetForce() const { return m_force; }
         
-        // Check if this rigidbody has a collider
         bool HasCollider() const;
         std::shared_ptr<BoxColliderComponent> GetCollider() const;
 
@@ -57,12 +53,11 @@ namespace ENGINE
         float m_mass;
         bool m_useGravity;
         glm::vec3 m_velocity;
-        glm::vec3 m_initialVelocity;  // Initial velocity set in editor
-        glm::vec3 m_force;  // Accumulated force for this frame
-        float m_restitution;  // Bounciness (0 = inelastic, 1 = fully elastic)
-        float m_friction;     // Friction coefficient
+        glm::vec3 m_initialVelocity;  
+        glm::vec3 m_force; 
+        float m_restitution;  // Bounciness : 0 = none, 1 = bouncy
+        float m_friction; 
         
-        // Helper to get transform component from parent GameObject
         std::shared_ptr<TransformComponent> GetTransform() const;
     };
 }

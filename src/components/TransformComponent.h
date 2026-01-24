@@ -10,11 +10,11 @@ namespace ENGINE
      * @brief Transform component for position, rotation, and scale
      * 
      * Rotation is stored as Euler angles in local space:
-     * - X = Pitch (rotation around local X axis)
-     * - Y = Yaw (rotation around local Y axis)
-     * - Z = Roll (rotation around local Z axis)
+     * - X = Pitch
+     * - Y = Yaw 
+     * - Z = Roll 
      * 
-     * Rotations are applied in local space, allowing proper yaw-pitch-roll behavior.
+     * Rotations are applied in local space allowing more editor friendly rotational behavior.
      */
     class TransformComponent : public Component
     {
@@ -30,23 +30,23 @@ namespace ENGINE
         glm::mat4 GetModelMatrix() const;
         glm::mat4 GetLocalModelMatrix() const;  // Local transform matrix
         
-        // Get rotation matrix (rotation only, no translation or scale)
+        // Get rotation only, no posiiton or scale
         glm::mat4 GetRotationMatrix() const;
         
-        // World space getters (for compatibility, returns local values when no parent)
+        // World space getters 
         glm::vec3 GetWorldPosition() const;
         glm::vec3 GetWorldRotation() const;
         glm::vec3 GetWorldScale() const;
         
-        // Get direction vectors from rotation (useful for cameras)
-        glm::vec3 GetForward() const;  // Forward direction (negative Z in local space)
-        glm::vec3 GetRight() const;    // Right direction (positive X in local space)
-        glm::vec3 GetUp() const;       // Up direction (positive Y in local space)
+        // get direction vectors from rotation 
+        glm::vec3 GetForward() const; 
+        glm::vec3 GetRight() const;   
+        glm::vec3 GetUp() const;     
 
-        // Rotation getters (Euler angles in degrees)
-        float GetPitch() const { return m_rotation.x; }  // Rotation around local X axis
-        float GetYaw() const { return m_rotation.y; }   // Rotation around local Y axis
-        float GetRoll() const { return m_rotation.z; }  // Rotation around local Z axis
+        // rotation getters (Euler angles in degrees)
+        float GetPitch() const { return m_rotation.x; }  // x
+        float GetYaw() const { return m_rotation.y; }   // y
+        float GetRoll() const { return m_rotation.z; }  // z
 
         // Setters
         void SetPosition(const glm::vec3& position) { m_position = position; }
