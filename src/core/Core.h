@@ -65,7 +65,7 @@ namespace ENGINE
         ScenePtr GetActiveScene() const { return m_activeScene; }
 
         // Engine lifecycle
-        void Initialize();  // Public Initialize - sets up SceneManager and loads initial scene
+        void Initialize();
         void Start();
         void Run();
         void Stop();

@@ -8,19 +8,13 @@ int main()
     std::cout << "=======================================" << std::endl;
     std::cout << "    Game Engine - Editor Mode" << std::endl;
     std::cout << "=======================================" << std::endl;
-    std::cout << "Starting in Editor Mode..." << std::endl;
-    std::cout << "  - ImGui Editor Interface" << std::endl;
-    std::cout << "  - Scene Hierarchy" << std::endl;
-    std::cout << "  - Scene View with Editor Camera" << std::endl;
-    std::cout << "  - Inspector Panel" << std::endl;
-    std::cout << "=======================================" << std::endl;
 
     try
     {
-        // Create Core instance with initial parameters
+        // Create Core instance with initial parameters, asset directiory
         auto core = ENGINE::Core::Create("Game Engine Editor", 1280, 720, "assets");
         
-        // Initialize Core (sets up all systems, SceneManager, and loads initial scene)
+        // Initialize Core (sets up all systems and loads initial scene)
         core->Initialize();
         
         // Start the main loop
@@ -36,7 +30,7 @@ int main()
     }
 
     std::cout << "=======================================" << std::endl;
-    std::cout << "    Editor Exited Successfully" << std::endl;
+    std::cout << "     Editor Exited Successfully" << std::endl;
     std::cout << "=======================================" << std::endl;
 
     return 0;
