@@ -68,7 +68,7 @@ namespace ENGINE
     {
         if (m_initialized) return;
 
-        ENGINE::Engine::Initialize(shared_from_this());
+        ENGINE::API::Initialize(shared_from_this());
 
         std::cout << "=======================================" << std::endl;
         std::cout << "    ENGINE - Initializing Systems" << std::endl;
@@ -416,7 +416,7 @@ namespace ENGINE
         ScriptLoader::GetInstance().UnloadAllScriptDLLs();
         
         std::cout << "Shutting down Engine API" << std::endl;
-        ENGINE::Engine::Shutdown();
+        ENGINE::API::Shutdown();
         
         std::cout << "Cleaning up UIObjects" << std::endl;
         if (m_uiSystem)

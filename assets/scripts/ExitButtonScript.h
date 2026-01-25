@@ -1,6 +1,6 @@
 #pragma once
 
-// Include the user script interface - this provides access to ENGINE::Script and ENGINE::Engine
+// Include the user script interface - this provides access to ENGINE::Script and ENGINE::API
 #include "UserScriptInterface.h"
 
 namespace ENGINE

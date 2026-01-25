@@ -8,10 +8,10 @@
  * without requiring direct linking to engine symbols. Similar to Unity's scripting API.
  * 
  * Usage in scripts:
- *   ENGINE::Engine::RequestReturnToEditor();
- *   ENGINE::Engine::SetPaused(true);
- *   bool paused = ENGINE::Engine::IsPaused();
- *   ENGINE::Engine::SetButtonText(buttonComponent, "New Text");
+ *   ENGINE::API::RequestReturnToEditor();
+ *   ENGINE::API::SetPaused(true);
+ *   bool paused = ENGINE::API::IsPaused();
+ *   ENGINE::API::SetButtonText(buttonComponent, "New Text");
  * 
  * Note: Function pointers are registered at runtime when scripts are loaded.
  * This avoids linking issues between the scripts DLL and the main executable.
@@ -32,7 +32,7 @@ namespace ENGINE
      * @brief Unity-like Engine API namespace
      * Provides static methods for accessing engine functionality from scripts
      */
-    namespace Engine
+    namespace API
     {
         // Function pointer types
         using RequestReturnToEditorFunc = void(*)();

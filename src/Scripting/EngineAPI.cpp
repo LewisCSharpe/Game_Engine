@@ -7,7 +7,7 @@
 
 namespace ENGINE
 {
-    namespace Engine
+    namespace API
     {
         // The engine sets the function pointers in the scripts DLL via RegisterEngineAPI
 

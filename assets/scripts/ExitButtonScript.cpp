@@ -10,7 +10,7 @@ namespace ENGINE
     void ExitButtonScript::OnClick()
     {
         std::cout << "Exit button clicked - returning to editor" << std::endl;
-        ENGINE::Engine::RequestReturnToEditor();
+        ENGINE::API::RequestReturnToEditor();
     }
 }
 

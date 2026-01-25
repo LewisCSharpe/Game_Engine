@@ -15,13 +15,13 @@ namespace ENGINE
     void PauseButtonScript::OnStart()
     {
         // Initialize pause state tracking
-        m_lastPauseState = ENGINE::Engine::IsPaused();
+        m_lastPauseState = ENGINE::API::IsPaused();
     }
 
     void PauseButtonScript::OnUpdate(float deltaTime)
     {
         // Update button text based on pause state
-        bool currentPauseState = ENGINE::Engine::IsPaused();
+        bool currentPauseState = ENGINE::API::IsPaused();
         
         // Only update text if pause state changed
         if (currentPauseState != m_lastPauseState)
@@ -42,8 +42,8 @@ namespace ENGINE
     void PauseButtonScript::OnClick()
     {
         std::cout << "Pause button clicked" << std::endl;
-        bool currentState = ENGINE::Engine::IsPaused();
-        ENGINE::Engine::SetPaused(!currentState);
+        bool currentState = ENGINE::API::IsPaused();
+        ENGINE::API::SetPaused(!currentState);
     }
 }
 

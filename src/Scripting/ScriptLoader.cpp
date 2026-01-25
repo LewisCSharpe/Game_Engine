@@ -184,9 +184,9 @@ namespace ENGINE
 
     void ScriptLoader::RegisterEngineAPIInDLL(DLLHandle handle)
     {
-        auto& engineFuncs = ENGINE::Engine::GetEngineAPIFunctions();
+        auto& engineFuncs = ENGINE::API::GetEngineAPIFunctions();
         
-        typedef void (*RegisterEngineAPIFunc)(const ENGINE::Engine::EngineAPIFunctions*);
+        typedef void (*RegisterEngineAPIFunc)(const ENGINE::API::EngineAPIFunctions*);
         
 #ifdef _WIN32
         RegisterEngineAPIFunc registerFunc = (RegisterEngineAPIFunc)GetProcAddress(handle, "RegisterEngineAPI");

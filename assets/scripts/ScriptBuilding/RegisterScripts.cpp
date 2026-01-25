@@ -71,7 +71,7 @@ extern "C" void RegisterScripts(ENGINE::ScriptRegistry* registry)
  * 
  * @param functions Pointer to the engine's function pointer table
  */
-extern "C" void RegisterEngineAPI(const ENGINE::Engine::EngineAPIFunctions* functions)
+extern "C" void RegisterEngineAPI(const ENGINE::API::EngineAPIFunctions* functions)
 {
     if (!functions)
     {
@@ -80,5 +80,5 @@ extern "C" void RegisterEngineAPI(const ENGINE::Engine::EngineAPIFunctions* func
     }
 
     // Set the function pointers in this DLL's instance
-    ENGINE::Engine::GetEngineAPIFunctions() = *functions;
+    ENGINE::API::GetEngineAPIFunctions() = *functions;
 }
