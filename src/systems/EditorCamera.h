@@ -42,9 +42,9 @@ namespace ENGINE
         float m_yaw = -90.0f;      // Rotation around Y axis (left/right)
         float m_pitch = 0.0f;      // Rotation around X axis (up/down)
 
-        float m_moveSpeed = 5.0f;
-        float m_speedMultiplier = 3.0f;  // Speed multiplier when Shift is held
-        float m_lookSensitivity = 0.15f;
+        float m_moveSpeed = 10.0f;
+        float m_speedMultiplier = 3.0f;  // Speed multiplier when shift is held
+        float m_lookSensitivity = 0.1f;
 
         glm::mat4 m_projectionMatrix;
         float m_fov = 45.0f;

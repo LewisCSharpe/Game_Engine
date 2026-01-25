@@ -14,21 +14,20 @@ namespace ENGINE
         m_width = width;
         m_height = height;
 
-        // Load default shader (resources should be loaded by now)
+        // Load default shader
         m_defaultShader = ENGINE::ResourceManager::GetInstance().GetShader("Default");
         if (!m_defaultShader)
         {
-            std::cerr << "RenderSystem: Warning - Default shader not found in ResourceManager!" << std::endl;
+            std::cerr << "RenderSystem: Warning - Default shader not found in resourceManager" << std::endl;
         }
 
-        // Setup projection matrix
         m_projectionMatrix = glm::perspective(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);
 
-        // Setup default view matrix
+        // default view matrix
         m_viewMatrix = glm::lookAt(
-            glm::vec3(0.0f, 0.0f, 10.0f), // Camera position
-            glm::vec3(0.0f, 0.0f, 0.0f),  // Look at position
-            glm::vec3(0.0f, 1.0f, 0.0f)   // Up vector
+            glm::vec3(0.0f, 0.0f, 10.0f), // camera position
+            glm::vec3(0.0f, 0.0f, 0.0f),  // look at position
+            glm::vec3(0.0f, 1.0f, 0.0f)   // up vector
         );
 
         m_cameraPosition = glm::vec3(0.0f, 0.0f, 10.0f);
@@ -37,21 +36,20 @@ namespace ENGINE
         m_renderTexture = std::make_shared<RenderTexture>();
         if (!m_renderTexture->Create(width, height))
         {
-            std::cerr << "RenderSystem: Failed to create render texture!" << std::endl;
+            std::cerr << "RenderSystem: Failed to create render texture" << std::endl;
         }
 
-        // Shadow maps are created on-demand when shadows are enabled
-        // Initialize all shadow map pointers to null
+        // Shadow maps are created ondemand when shadows are enabled
         for (int i = 0; i < MAX_SHADOW_LIGHTS; ++i)
         {
             m_shadowMaps[i].reset();
         }
 
-        // Load shadow shader
+        // load shadow shader
         m_shadowShader = ENGINE::ResourceManager::GetInstance().GetShader("ShadowMap");
         if (!m_shadowShader)
         {
-            std::cerr << "RenderSystem: Warning - ShadowMap shader not found in ResourceManager!" << std::endl;
+            std::cerr << "RenderSystem: Warning : shadowmap shader not found in ResourceManager" << std::endl;
         }
     }
 
@@ -60,27 +58,24 @@ namespace ENGINE
         if (camera && camera->HasComponent<CameraComponent>())
         {
             m_activeCamera = camera;
-            m_useManualMatrices = false;  // Clear manual matrices flag when setting GameObject camera
+            m_useManualMatrices = false;
             UpdateCameraMatrices();
         }
         else if (camera == nullptr)
         {
-            // Explicitly clearing the camera - allow manual matrices to be set
             m_activeCamera = nullptr;
-            // Don't clear m_useManualMatrices here - allow manual matrices to persist
         }
         else
         {
-            std::cerr << "RenderSystem: Attempted to set camera GameObject without CameraComponent" << std::endl;
+            std::cerr << "RenderSystem: Attempted to set camera gameObject without cameraComponent" << std::endl;
         }
     }
 
     void RenderSystem::UpdateCameraMatrices()
     {
-        // Don't overwrite manually set matrices (e.g., editor camera)
         if (m_useManualMatrices)
         {
-            return;
+            return; //  not using manual matrices e.g. editor cam
         }
         
         if (m_activeCamera)
@@ -91,7 +86,7 @@ namespace ENGINE
                 m_viewMatrix = cameraComp->GetViewMatrix();
                 m_projectionMatrix = cameraComp->GetProjectionMatrix();
                 
-                // Update camera position for sorting
+                // update camera position for sorting
                 auto transformComp = m_activeCamera->GetComponent<TransformComponent>();
                 if (transformComp)
                 {
@@ -108,32 +103,28 @@ namespace ENGINE
 
     void RenderSystem::SetViewMatrix(const glm::mat4& viewMatrix)
     {
-        // Deprecated: Use camera GameObjects instead
         m_viewMatrix = viewMatrix;
-        m_useManualMatrices = true;  // Flag that matrices were manually set
+        m_useManualMatrices = true;  
     }
 
     void RenderSystem::SetProjectionMatrix(const glm::mat4& projectionMatrix)
     {
-        // Deprecated: Use camera GameObjects instead
+
         m_projectionMatrix = projectionMatrix;
-        m_useManualMatrices = true;  // Flag that matrices were manually set
+        m_useManualMatrices = true; 
     }
 
     void RenderSystem::DrawEntities(const std::vector<GameObjectPtr>& gameObjects)
     {
         if (!m_defaultShader)
         {
-            std::cerr << "RenderSystem: No default shader!" << std::endl;
+            std::cerr << "RenderSystem: No default shader" << std::endl;
             return;
         }
 
-        // Find active camera if not set, or search for camera in gameObjects
-        // BUT: Don't auto-find cameras if manual matrices are set (editor mode)
+        // Find active camera if not set dont auto find cameras if manual matrices are set (editor mode)
         if (!m_activeCamera && !m_useManualMatrices)
         {
-            // Search for first GameObject with CameraComponent
-            // Only do this if we're not using manually set matrices (editor camera)
             for (auto& gameObject : gameObjects)
             {
                 if (gameObject->IsAlive() && gameObject->HasComponent<CameraComponent>())
@@ -144,17 +135,17 @@ namespace ENGINE
             }
         }
 
-        // Update camera matrices from active camera (only if activeCamera is set)
-        // If m_useManualMatrices is true, this will skip updating (preserving editor camera matrices)
+        // Update camera matrices from active camera
+        // if m_useManualMatrices is true this will skip updating presesrving editor camera matrices
         UpdateCameraMatrices();
 
-        // Render shadow pass if shadow mapping is enabled
+        // render shadow pass if shadow mapping is enabled
         if (m_shadowEnabled)
         {
             RenderShadowPass(gameObjects);
         }
 
-        // Separate opaque and transparent game objects
+        // separate opaque and transparent game objects
         std::vector<GameObjectPtr> opaqueGameObjects;
         std::vector<GameObjectPtr> transparentGameObjects;
 
@@ -175,13 +166,13 @@ namespace ENGINE
             }
         }
 
-        // Draw opaque game objects first
+        // draw opaque game objects first
         for (auto& gameObject : opaqueGameObjects)
         {
             DrawEntity(gameObject);
         }
 
-        // Sort and draw transparent game objects
+        // basic soort and draw transparent game objects
         SortTransparentEntities(transparentGameObjects);
         for (auto& gameObject : transparentGameObjects)
         {
@@ -197,13 +188,13 @@ namespace ENGINE
 
         if (!renderComp || !transformComp) return;
         
-        // Skip editor-only render components if not in editor mode
+        // dont render editor only objects in game mode, e.g. camera arrow for editor purposes
         if (renderComp->IsEditorOnly())
         {
             auto core = gameObject->GetCore();
             if (core && !core->IsEditorMode())
             {
-                return;  // Don't render editor-only components in game mode
+                return;
             }
         }
 
@@ -211,8 +202,6 @@ namespace ENGINE
         auto texture = renderComp->GetTexture();
         std::string shaderName = renderComp->GetShaderName();
 
-        // Only output error if a model path was set but failed to load
-        // Don't output error if no model has been selected yet
         if (!model)
         {
             std::string modelPath = renderComp->GetModelPath();
@@ -225,7 +214,7 @@ namespace ENGINE
 
         try
         {
-            // Get shader (use default if none specified)
+            // Get shader 
             std::shared_ptr<Shader> drawShader = renderComp->GetShader();
             if (!drawShader)
             {
@@ -239,29 +228,28 @@ namespace ENGINE
             // Calculate model matrix
             glm::mat4 modelMatrix = transformComp->GetModelMatrix();
 
-            // Set shader uniforms
+            // set shader uniforms
             drawShader->Use();
             drawShader->SetUniform("uModel", modelMatrix);
             drawShader->SetUniform("uView", m_viewMatrix);
             drawShader->SetUniform("uProjection", m_projectionMatrix);
 
-            // Bind texture if available
+            // bind texture
             if (texture)
             {
                 texture->SetFilter(renderComp->GetTextureFilter());
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, texture->id());
-                // Set texture uniform (most shaders use uTexture or similar)
                 drawShader->SetUniform("uTexture", 0);
             }
 
-            // Set texture tiling uniforms
+            // set texture tilling uniforms
             bool tilingEnabled = renderComp->IsTextureTilingEnabled();
             glm::vec2 tilingScale = renderComp->GetTextureTilingScale();
             drawShader->SetUniform("uTextureTilingEnabled", tilingEnabled);
             drawShader->SetUniform("uTextureTilingScale", tilingScale);
 
-            // Set lighting uniforms for DiffuseSpecular shader
+            // set lighting uniforms for DiffuseSpecular shader
             if (shaderName == "DiffuseSpecular")
             {
                 auto core = gameObject->GetCore();
@@ -273,10 +261,10 @@ namespace ENGINE
                         const auto& lights = lightingSystem->GetLights();
                         size_t lightCount = lightingSystem->GetLightCount();
                         
-                        // Set light count
+                        // light count
                         drawShader->SetUniform("uLightCount", static_cast<int>(lightCount));
                         
-                        // Set lights (up to 32 as per shader limit)
+                        // set lights, up to 32 for shader limit
                         for (size_t i = 0; i < lightCount && i < 32; ++i)
                         {
                             std::string lightIndex = "uLights[" + std::to_string(i) + "]";
@@ -287,24 +275,29 @@ namespace ENGINE
                             drawShader->SetUniform(lightIndex + ".range", lights[i].range);
                         }
 
-                        // Set shadow mapping uniforms if shadow is enabled
+                        // Shadowmapping uniforms if enabled
                         if (m_shadowEnabled && m_shadowLightCount > 0)
                         {
-                            // Set number of shadow-casting lights
+                            // Set number of shadow casting lights
                             drawShader->SetUniform("uShadowLightCount", m_shadowLightCount);
                             
-                            // Set light space matrices and bind shadow maps
+                            // Set light positions and bind cube shadow maps
                             for (int i = 0; i < m_shadowLightCount; ++i)
                             {
                                 if (m_shadowMaps[i] && m_shadowMaps[i]->IsValid())
                                 {
                                     std::string indexStr = std::to_string(i);
-                                    drawShader->SetUniform("uLightSpaceMatrices[" + indexStr + "]", m_shadowMaps[i]->GetLightSpaceMatrix());
                                     
-                                    // Bind shadow map to texture unit (1, 2, 3, 4)
+                                    // Pass light position for cube map sampling
+                                    drawShader->SetUniform("uShadowLightPositions[" + indexStr + "]", m_shadowMaps[i]->GetLightPosition());
+                                    
+                                    // pass far plane for shadow calculation
+                                    drawShader->SetUniform("uShadowFarPlanes[" + indexStr + "]", lights[i].range);
+                                    
+                                    // bind cube shadow map to texture unit
                                     GLuint textureUnit = GL_TEXTURE1 + i;
                                     glActiveTexture(textureUnit);
-                                    glBindTexture(GL_TEXTURE_2D, m_shadowMaps[i]->GetDepthTexture());
+                                    glBindTexture(GL_TEXTURE_CUBE_MAP, m_shadowMaps[i]->GetDepthTexture());
                                     drawShader->SetUniform("uShadowMaps[" + indexStr + "]", static_cast<int>(1 + i));
                                 }
                             }
@@ -321,20 +314,18 @@ namespace ENGINE
                 }
             }
 
-            // Apply custom entity specific uniforms through ShaderUniformComponent
+            // entity specific uniforms through ShaderUniformComponent
             if (uniformComp)
             {
-                // Apply uniforms if shader name matches (or uniform comp has no specific shader)
                 std::string uniformShaderName = uniformComp->GetShaderName();
                 if (uniformShaderName.empty() || uniformShaderName == shaderName)
                 {
-                    // Ensure shader is bound before applying uniforms
                     drawShader->Use();
                     uniformComp->ApplyUniforms(drawShader);
                 }
             }
 
-            // Handle backface culling
+            // handle backface culling
             bool cullingWasEnabled = glIsEnabled(GL_CULL_FACE) == GL_TRUE;
             if (renderComp->IsBackfaceCullingDisabled())
             {
@@ -353,22 +344,29 @@ namespace ENGINE
                 }
             }
             
-            // Check for OpenGL errors after draw
+            // Check for opengl errors after draw
             GLenum error = glGetError();
             if (error != GL_NO_ERROR)
             {
-                std::cerr << "RenderSystem: OpenGL error after glDrawArrays: 0x" << std::hex << error << std::dec << std::endl;
+                std::cerr << "RenderSystem: OpenGL error after glDrawArrays" << std::endl;
             }
 
             // Cleanup
             glBindVertexArray(0);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, 0);
-            // Unbind shadow map textures (only unbind the ones we actually used)
+            // Unbind shadow map textures (only unbind used ones)
             for (int i = 0; i < m_shadowLightCount && i < MAX_SHADOW_LIGHTS; ++i)
             {
                 glActiveTexture(GL_TEXTURE1 + i);
-                glBindTexture(GL_TEXTURE_2D, 0);
+                if (m_shadowMaps[i] && m_shadowMaps[i]->IsValid() && m_shadowMaps[i]->IsCubeMap())
+                {
+                    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+                }
+                else
+                {
+                    glBindTexture(GL_TEXTURE_2D, 0);
+                }
             }
         }
         catch (const std::exception& e)
@@ -377,11 +375,17 @@ namespace ENGINE
             glBindVertexArray(0);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, 0);
-            // Unbind shadow map textures (only unbind the ones we actually used)
             for (int i = 0; i < m_shadowLightCount && i < MAX_SHADOW_LIGHTS; ++i)
             {
                 glActiveTexture(GL_TEXTURE1 + i);
-                glBindTexture(GL_TEXTURE_2D, 0);
+                if (m_shadowMaps[i] && m_shadowMaps[i]->IsValid() && m_shadowMaps[i]->IsCubeMap())
+                {
+                    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+                }
+                else
+                {
+                    glBindTexture(GL_TEXTURE_2D, 0);
+                }
             }
             return;
         }
@@ -410,7 +414,7 @@ namespace ENGINE
         const auto& lights = lightingSystem->GetLights();
         if (lights.empty())
         {
-            // Clean up all shadow maps if no lights exist
+            // clean up all shadow maps if no lights exist
             for (int i = 0; i < MAX_SHADOW_LIGHTS; ++i)
             {
                 if (m_shadowMaps[i])
@@ -420,30 +424,30 @@ namespace ENGINE
                 }
             }
             m_shadowLightCount = 0;
-            return;  // No lights to cast shadows
+            return;  // no lights to cast shadows
         }
 
-        // Determine number of shadow-casting lights (up to MAX_SHADOW_LIGHTS)
+        // determiine number of shadow casting lights 
         int currentLightCount = std::min(static_cast<int>(lights.size()), MAX_SHADOW_LIGHTS);
         m_shadowLightCount = currentLightCount;
 
-        // Create shadow maps on-demand for existing lights
+        //  shadow maps on-demand for existing lights
         for (int i = 0; i < currentLightCount; ++i)
         {
             if (!m_shadowMaps[i] || !m_shadowMaps[i]->IsValid())
             {
-                // Clean up invalid shadow map if it exists
+                // invalid shadow map
                 if (m_shadowMaps[i] && !m_shadowMaps[i]->IsValid())
                 {
                     m_shadowMaps[i]->Cleanup();
                     m_shadowMaps[i].reset();
                 }
                 
-                // Create new shadow map for this light
+                // create new cube shadow map for point light
                 m_shadowMaps[i] = std::make_shared<ShadowMap>();
-                if (!m_shadowMaps[i]->Create(m_shadowResolution))
+                if (!m_shadowMaps[i]->CreateCube(m_shadowResolution))
                 {
-                    std::cerr << "RenderSystem: Failed to create shadow map " << i << "!" << std::endl;
+                    std::cerr << "RenderSystem: Failed to create cube shadow map" << std::endl;
                     m_shadowMaps[i]->Cleanup();
                     m_shadowMaps[i].reset();
                 }
@@ -460,15 +464,11 @@ namespace ENGINE
             }
         }
 
-        // Calculate scene center for light direction calculation
-        glm::vec3 sceneCenter(0.0f, 0.0f, 0.0f);
-        float orthoSize = 20.0f;  // Adjust based on scene size
-
-        // Enable depth testing and disable color writing (shared for all shadow passes)
+        // Enable depth testing and disable color writing
         glEnable(GL_DEPTH_TEST);
         glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 
-        // Render shadow pass for each shadow-casting light
+        // render shadow pass for each light
         for (int i = 0; i < m_shadowLightCount; ++i)
         {
             if (!m_shadowMaps[i] || !m_shadowMaps[i]->IsValid())
@@ -479,50 +479,83 @@ namespace ENGINE
             const auto& shadowLight = lights[i];
             glm::vec3 lightPos = shadowLight.position;
             
-            // Calculate light direction (pointing towards scene center)
-            glm::vec3 lightDir = glm::normalize(sceneCenter - lightPos);
-            
-            // Update light space matrix
-            m_shadowMaps[i]->UpdateLightSpaceMatrix(lightPos, lightDir, orthoSize, 0.1f, 100.0f);
+            // Update cube shadow map matrices for this point light
+            // use light range as far plane
+            float farPlane = std::max(shadowLight.range, 10.0f);
+            m_shadowMaps[i]->UpdateCubeMatrices(lightPos, farPlane);
 
-            // Bind shadow map framebuffer
-            m_shadowMaps[i]->Bind();
-            
-            // Clear depth buffer
-            glClear(GL_DEPTH_BUFFER_BIT);
-
-            // Get light space matrices
-            glm::mat4 lightView = glm::lookAt(lightPos, lightPos + lightDir, glm::vec3(0.0f, 1.0f, 0.0f));
-            glm::mat4 lightProjection = glm::ortho(-orthoSize, orthoSize, -orthoSize, orthoSize, 0.1f, 100.0f);
-
-            // Render all opaque objects to shadow map
-            for (auto& gameObject : gameObjects)
+            // Render each face of the cube shadow map
+            for (int face = 0; face < 6; ++face)
             {
-                if (!gameObject->IsAlive()) continue;
+                m_shadowMaps[i]->BindCubeFace(face);
+                
+                glClear(GL_DEPTH_BUFFER_BIT);
 
-                auto renderComp = gameObject->GetComponent<RenderComponent>();
-                if (!renderComp) continue;
+                // get view and projection matrices for this face
+                const glm::mat4& lightSpaceMatrix = m_shadowMaps[i]->GetCubeFaceMatrix(face);
+                
+                // cube map = lightSpaceMatrix = projection * view
+                glm::mat4 lightView = glm::mat4(1.0f);
+                glm::mat4 lightProjection = glm::mat4(1.0f);
+                
+                float aspect = 1.0f;
+                lightProjection = glm::perspective(glm::radians(90.0f), aspect, 0.1f, farPlane);
+                
+                // calculate view matrix for this face
+                glm::vec3 directions[6] = {
+                    glm::vec3(1.0f, 0.0f, 0.0f),
+                    glm::vec3(-1.0f, 0.0f, 0.0f),
+                    glm::vec3(0.0f, 1.0f, 0.0f),  
+                    glm::vec3(0.0f, -1.0f, 0.0f),
+                    glm::vec3(0.0f, 0.0f, 1.0f),  
+                    glm::vec3(0.0f, 0.0f, -1.0f)  
+                };
+                
+                glm::vec3 ups[6] = {
+                    glm::vec3(0.0f, -1.0f, 0.0f),
+                    glm::vec3(0.0f, -1.0f, 0.0f), 
+                    glm::vec3(0.0f, 0.0f, 1.0f),  
+                    glm::vec3(0.0f, 0.0f, -1.0f),  
+                    glm::vec3(0.0f, -1.0f, 0.0f),  
+                    glm::vec3(0.0f, -1.0f, 0.0f)  
+                };
+                
+                glm::vec3 target = lightPos + directions[face];
+                lightView = glm::lookAt(lightPos, target, ups[face]);
 
-                // Skip transparent objects in shadow pass
-                if (renderComp->IsTransparent()) continue;
+                // shader uniforms for this light
+                m_shadowShader->Use();
+                m_shadowShader->SetUniform("uLightPos", lightPos);
+                m_shadowShader->SetUniform("uFarPlane", farPlane);
 
-                // Skip editor-only render components if not in editor mode
-                if (renderComp->IsEditorOnly())
+                // Render all opaque objects to this cube face
+                for (auto& gameObject : gameObjects)
                 {
-                    if (core && !core->IsEditorMode())
-                    {
-                        continue;
-                    }
-                }
+                    if (!gameObject->IsAlive()) continue;
 
-                DrawEntityShadow(gameObject, m_shadowShader, lightView, lightProjection);
+                    auto renderComp = gameObject->GetComponent<RenderComponent>();
+                    if (!renderComp) continue;
+
+                    // skip transparent objects
+                    if (renderComp->IsTransparent()) continue;
+
+                    // skip editor only render components if not in editor mode
+                    if (renderComp->IsEditorOnly())
+                    {
+                        if (core && !core->IsEditorMode())
+                        {
+                            continue;
+                        }
+                    }
+                    // to render use the combined matrices (lightView and lightProjection)
+                    DrawEntityShadow(gameObject, m_shadowShader, lightView, lightProjection);
+                }
             }
         }
 
-        // Restore color writing
+        // return to color writing after shadow pass
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
-        // Restore render texture framebuffer (it was bound before shadow pass)
         if (m_renderTexture && m_renderTexture->IsValid())
         {
             m_renderTexture->Bind();
@@ -547,29 +580,54 @@ namespace ENGINE
 
         try
         {
-            // Bind VAO
             GLuint vaoId = model->vao_id();
             glBindVertexArray(vaoId);
 
-            // Calculate model matrix
             glm::mat4 modelMatrix = transformComp->GetModelMatrix();
 
-            // Set shader uniforms for shadow pass
             shadowShader->Use();
             shadowShader->SetUniform("uModel", modelMatrix);
             shadowShader->SetUniform("uView", lightView);
             shadowShader->SetUniform("uProjection", lightProjection);
 
-            // Draw the model (depth only)
+            // bind texture if available for alpha testing so transparant texture doesnt cast shadows
+            auto texture = renderComp->GetTexture();
+            if (texture)
+            {
+                texture->SetFilter(renderComp->GetTextureFilter());
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, texture->id());
+                shadowShader->SetUniform("uTexture", 0);
+                shadowShader->SetUniform("uHasTexture", true);
+                
+                // Set texture tiling uniforms
+                bool tilingEnabled = renderComp->IsTextureTilingEnabled();
+                glm::vec2 tilingScale = renderComp->GetTextureTilingScale();
+                shadowShader->SetUniform("uTextureTilingEnabled", tilingEnabled);
+                shadowShader->SetUniform("uTextureTilingScale", tilingScale);
+            }
+            else
+            {
+                shadowShader->SetUniform("uHasTexture", false);
+            }
+            
+            // set alpha transparancy threshold
+            shadowShader->SetUniform("uAlphaThreshold", 0.5f);
+
+            // Draw the model depth only
             glDrawArrays(GL_TRIANGLES, 0, model->vertex_count());
 
             // Cleanup
             glBindVertexArray(0);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, 0);
         }
         catch (const std::exception& e)
         {
             std::cerr << "RenderSystem: Error drawing entity shadow: " << e.what() << std::endl;
             glBindVertexArray(0);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, 0);
         }
     }
 
@@ -584,13 +642,11 @@ namespace ENGINE
 
         if (enabled)
         {
-            // Shadow maps will be created on-demand in RenderShadowPass based on current light count
-            // This ensures we only create as many shadow maps as there are lights
-            // No need to create them all upfront
+            // Shadow maps will be created on demand in renderShadowPass
         }
         else
         {
-            // Delete all shadow maps when disabling shadows to free memory
+            // delete all shadow maps when disabling shadows to free memory
             for (int i = 0; i < MAX_SHADOW_LIGHTS; ++i)
             {
                 if (m_shadowMaps[i])
@@ -601,7 +657,7 @@ namespace ENGINE
             }
             m_shadowLightCount = 0;
             
-            // Force OpenGL to process deletions immediately
+            // force Openl to process deletions immdiately
             glFlush();
         }
     }
@@ -613,20 +669,16 @@ namespace ENGINE
             return;
         }
 
-        // Store the resolution setting
         m_shadowResolution = resolution;
 
-        // Only resize existing shadow maps (don't create new ones)
-        // Shadow maps should only be created when shadows are enabled
+        // resizie exiting shadow maps without creating new ones
         if (m_shadowEnabled)
         {
-            // Only resize shadow maps that actually exist (based on current light count)
             int maxIndex = std::min(m_shadowLightCount, MAX_SHADOW_LIGHTS);
             for (int i = 0; i < maxIndex; ++i)
             {
                 if (m_shadowMaps[i] && m_shadowMaps[i]->IsValid())
                 {
-                    // Only resize if resolution actually changed
                     if (m_shadowMaps[i]->GetResolution() != resolution)
                     {
                         m_shadowMaps[i]->Resize(resolution);
@@ -634,15 +686,15 @@ namespace ENGINE
                 }
             }
             
-            // Force OpenGL to process any resizes immediately
             glFlush();
         }
     }
 
     void RenderSystem::SortTransparentEntities(std::vector<GameObjectPtr>& gameObjects)
     {
-        std::sort(gameObjects.begin(), gameObjects.end(),
-            [this](const GameObjectPtr& a, const GameObjectPtr& b) {
+        // sort transparant object farthest to nearest for basic transparacny rendering
+        std::sort(gameObjects.begin(), gameObjects.end(), [this](const GameObjectPtr& a, const GameObjectPtr& b) 
+            {
                 auto transformA = a->GetComponent<TransformComponent>();
                 auto transformB = b->GetComponent<TransformComponent>();
 
@@ -651,7 +703,7 @@ namespace ENGINE
                 float distA = glm::distance(transformA->GetPosition(), m_cameraPosition);
                 float distB = glm::distance(transformB->GetPosition(), m_cameraPosition);
 
-                return distA > distB; // Sort farthest to nearest
+                return distA > distB; 
             });
     }
 
@@ -673,8 +725,7 @@ namespace ENGINE
 
     void RenderSystem::BeginSceneRender(ScenePtr scene)
     {
-        // Get background color from scene if available, otherwise use default
-        glm::vec4 backgroundColor(0.2f, 0.2f, 0.3f, 1.0f);
+        glm::vec4 backgroundColor(0.2f, 0.2f, 0.3f, 1.0f); // default
         if (scene)
         {
             backgroundColor = scene->GetBackgroundColor();
@@ -684,23 +735,20 @@ namespace ENGINE
         {
             m_renderTexture->Bind();
             
-            // Verify framebuffer is bound correctly
             GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
             if (status != GL_FRAMEBUFFER_COMPLETE)
             {
-                std::cerr << "ERROR: Render texture framebuffer not complete! Status: 0x" << std::hex << status << std::dec << std::endl;
+                std::cerr << "ERROR: Render texture framebuffer not complete" << std::endl;
             }
             
             glViewport(0, 0, m_renderTexture->GetWidth(), m_renderTexture->GetHeight());
             
-            // Ensure blending is enabled for transparency (state may not persist across context switches)
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             
-            // Clear the render texture with scene background color
+            // clea using background color
             Clear(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundColor.a);
             
-            // Verify we're rendering to the correct framebuffer
             GLint boundFBO = 0;
             glGetIntegerv(GL_FRAMEBUFFER_BINDING, &boundFBO);
         }
@@ -710,7 +758,7 @@ namespace ENGINE
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             glViewport(0, 0, m_width, m_height);
             
-            // Ensure blending is enabled for transparency
+            // blending for transparancy
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             
@@ -722,17 +770,15 @@ namespace ENGINE
     {
         if (m_renderTexture && m_renderTexture->IsValid())
         {
-            // Verify we're still bound to the render texture before unbinding
             GLint boundFBO = 0;
             glGetIntegerv(GL_FRAMEBUFFER_BINDING, &boundFBO);
             GLuint expectedFBO = m_renderTexture->GetFBO();
             
             if (boundFBO != expectedFBO)
             {
-                std::cerr << "WARNING: FBO mismatch before unbind! Expected: " << expectedFBO << ", Got: " << boundFBO << std::endl;
+                std::cerr << "WARNING: FBO mismatch before unbind" << std::endl;
             }
             
-            // Flush any pending rendering commands
             glFlush();
             
             m_renderTexture->Unbind();
@@ -742,7 +788,7 @@ namespace ENGINE
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
         }
 
-        // Restore viewport (in case it was changed)
+        // restore viewport in case of change
         glViewport(0, 0, m_width, m_height);
     }
 
@@ -756,13 +802,13 @@ namespace ENGINE
             m_renderTexture->Resize(width, height);
         }
 
-        // Update projection matrix (will be overridden by active camera if set)
+        // update projection matrix will be overridden by active camera if set
         if (height > 0)
         {
             m_projectionMatrix = glm::perspective(45.0f, static_cast<float>(width) / static_cast<float>(height), 0.1f, 100.0f);
         }
         
-        // Update active camera's aspect ratio if set
+        // Update active camera aspect ratio
         if (m_activeCamera)
         {
             auto cameraComp = m_activeCamera->GetComponent<CameraComponent>();

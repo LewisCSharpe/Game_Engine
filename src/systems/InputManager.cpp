@@ -18,18 +18,16 @@ namespace ENGINE
 
     void InputManager::PollEvents()
     {
-        // Reset per-frame states
         ResetFrameState();
 
-        // Poll and process all SDL events
+        // poll and process all SDL events
         SDL_Event event;
         while (SDL_PollEvent(&event))
         {
             ProcessEvent(event);
         }
 
-        // Always update mouse position at the end (even if no motion event)
-        // This ensures we have the current mouse position every frame
+        // update mouse position at the end of lock to ensure we have current mouse pos
         if (!m_mouseIsLocked)
         {
             SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
@@ -38,7 +36,6 @@ namespace ENGINE
 
     void InputManager::ResetFrameState()
     {
-        // Reset per-frame states (called at start of each frame)
         m_mouseMoving = false;
         m_mouseMotion = { 0, 0 };
         m_mouseDown = false;
@@ -47,14 +44,13 @@ namespace ENGINE
 
     void InputManager::ResetAllState()
     {
-        // Reset all input state (used when switching modes to prevent stale state)
         ResetFrameState();
-        // Reset persistent mouse button states
+
         m_mouse1Down = false;
         m_mouse2Down = false;
-        // Reset all key states
+
         m_keyStates.clear();
-        // Reset mouse position
+
         m_mousePosition = { 0, 0 };
     }
 
@@ -94,7 +90,7 @@ namespace ENGINE
                 m_mouse2Down = false;
                 break;
             }
-            // Update mouse position on button release
+            // update mouse position on button release
             if (!m_mouseIsLocked)
             {
                 SDL_GetMouseState(&m_mousePosition.x, &m_mousePosition.y);
@@ -114,7 +110,7 @@ namespace ENGINE
         case SDL_KEYDOWN:
             m_keyDown = true;
             UpdateKeyState(event.key.keysym.sym, true);
-            // Handle ESCAPE key for window close
+            // Escape key for window close
             if (event.key.keysym.sym == SDLK_ESCAPE)
             {
                 m_quit = true;
@@ -126,7 +122,7 @@ namespace ENGINE
             break;
 
         case SDL_WINDOWEVENT:
-            // Handle window resize events (WindowSystem will query size directly)
+            // window resize handled by window system
             break;
         }
     }
@@ -179,7 +175,6 @@ namespace ENGINE
         case SDLK_DOWN: return "DOWN";
         case SDLK_LEFT: return "LEFT";
         case SDLK_RIGHT: return "RIGHT";
-        case SDLK_b: return "B";
         default: return "";
         }
     }

@@ -138,3 +138,6 @@ EXTRAS :
 .support for more than 8 point lights
 . advanced diagnositics / performance stats
 . undo editor system
+. camera selecting
+. lots of room for refactoring and removing duplicate cod and sepatating out into function in editor system
+. lots of duplicate code for ui objects and gameobjects in editorsystem

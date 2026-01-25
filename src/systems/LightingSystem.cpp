@@ -6,14 +6,14 @@ namespace ENGINE
 {
     LightingSystem::LightingSystem()
     {
-        m_lights.reserve(8);  // Reserve space for max lights (shader limit)
+        m_lights.reserve(8); // max lights for shadow casting
     }
 
     void LightingSystem::Update(const std::vector<GameObjectPtr>& gameObjects)
     {
         m_lights.clear();
 
-        // Collect all PointLight components from GameObjects
+        // collect all PointLight components from GameObjects
         for (const auto& gameObject : gameObjects)
         {
             if (!gameObject || !gameObject->IsAlive())
@@ -28,7 +28,7 @@ namespace ENGINE
             if (!transform)
                 continue;
 
-            // Create light data matching shader struct
+            // create light data struct
             LightData light;
             light.position = transform->GetWorldPosition();
             light.diffuse = pointLight->GetColor() * pointLight->GetDiffuseAmount();
@@ -38,7 +38,7 @@ namespace ENGINE
 
             m_lights.push_back(light);
 
-            // Limit to 32 lights (shader limit)
+            // Limit to 32 lights for lighting
             if (m_lights.size() >= 32)
                 break;
         }

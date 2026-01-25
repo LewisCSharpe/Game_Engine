@@ -77,7 +77,7 @@ namespace ENGINE
         forward.z = sin(glm::radians(m_yaw)) * cos(glm::radians(m_pitch));
         m_forward = glm::normalize(forward);
 
-        // Calculate right and up vectors
+        // calculate right and up vectors
         m_right = glm::normalize(glm::cross(m_forward, m_worldUp));
         m_up = glm::normalize(glm::cross(m_right, m_forward));
     }

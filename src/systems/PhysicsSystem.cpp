@@ -25,16 +25,15 @@ namespace ENGINE
             return;
         }
 
-        // Get all GameObjects
         const auto& gameObjects = core->GetGameObjects();
 
-        // Clear current collisions and triggers (will be repopulated)
+        // clear current collisions and triggers
         m_previousCollisions = m_currentCollisions;
         m_currentCollisions.clear();
         m_previousTriggers = m_currentTriggers;
         m_currentTriggers.clear();
 
-        // Collect all objects with colliders and/or rigidbodies
+        // get all physics objects
         std::vector<GameObjectPtr> physicsObjects;
         for (const auto& gameObject : gameObjects)
         {
@@ -52,7 +51,7 @@ namespace ENGINE
             }
         }
 
-        // Apply gravity to rigidbodies
+        // gravity
         for (auto& gameObject : physicsObjects)
         {
             auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
@@ -64,7 +63,7 @@ namespace ENGINE
             }
         }
 
-        // Integrate physics for all rigidbodies
+        // integratin
         for (auto& gameObject : physicsObjects)
         {
             auto rigidbody = gameObject->GetComponent<RigidbodyComponent>();
@@ -74,7 +73,7 @@ namespace ENGINE
             }
         }
 
-        // Check collisions between all pairs
+        // check collisions between all pairs (OOB)
         for (size_t i = 0; i < physicsObjects.size(); ++i)
         {
             for (size_t j = i + 1; j < physicsObjects.size(); ++j)
@@ -90,7 +89,6 @@ namespace ENGINE
                     continue;
                 }
 
-                // Check collision
                 CollisionInfo collisionInfo = CheckOBBCollision(colliderA, colliderB);
 
                 if (collisionInfo.isColliding)
@@ -98,45 +96,38 @@ namespace ENGINE
                     bool isTriggerA = colliderA->IsTrigger();
                     bool isTriggerB = colliderB->IsTrigger();
                     
-                    // Record collision pair
                     CollisionPair pair;
                     pair.objA = objA;
                     pair.objB = objB;
                     
-                    // If either collider is a trigger, treat as trigger collision
+                    // check for normal collider or trigger
                     if (isTriggerA || isTriggerB)
                     {
                         m_currentTriggers.insert(pair);
                     }
                     else
                     {
-                        // Both are regular colliders - physical collision
+                        // regular colliders = physical collision
                         m_currentCollisions.insert(pair);
-                        
-                        // Resolve collision (only for non-trigger colliders)
                         ResolveCollision(objA, objB, collisionInfo);
                     }
                 }
             }
         }
 
-        // Process collision callbacks
         ProcessCollisionCallbacks();
         
-        // Process trigger callbacks
         ProcessTriggerCallbacks();
     }
 
-    PhysicsSystem::CollisionInfo PhysicsSystem::CheckOBBCollision(
-        std::shared_ptr<BoxColliderComponent> colliderA,
-        std::shared_ptr<BoxColliderComponent> colliderB) const
+    PhysicsSystem::CollisionInfo PhysicsSystem::CheckOBBCollision(std::shared_ptr<BoxColliderComponent> colliderA, std::shared_ptr<BoxColliderComponent> colliderB) const
     {
         CollisionInfo info;
         info.isColliding = false;
         info.normal = glm::vec3(0.0f);
         info.penetrationDepth = 0.0f;
 
-        // Get world-space properties
+        // world space properties
         glm::vec3 centerA = colliderA->GetWorldCenter();
         glm::vec3 centerB = colliderB->GetWorldCenter();
         glm::vec3 halfExtentsA = colliderA->GetWorldHalfExtents();
@@ -146,18 +137,17 @@ namespace ENGINE
         colliderA->GetWorldAxes(axesA[0], axesA[1], axesA[2]);
         colliderB->GetWorldAxes(axesB[0], axesB[1], axesB[2]);
 
-        // Test 15 separating axes (3 from A, 3 from B, 9 cross products)
+        // test the 15 axis
         float minOverlap = std::numeric_limits<float>::max();
         glm::vec3 collisionNormal(0.0f);
 
-        // Test axes from box A
+        // box A
         for (int i = 0; i < 3; ++i)
         {
             float overlap;
-            if (!TestSeparatingAxis(axesA[i], centerA, halfExtentsA, axesA,
-                                    centerB, halfExtentsB, axesB, overlap))
+            if (!TestSeparatingAxis(axesA[i], centerA, halfExtentsA, axesA, centerB, halfExtentsB, axesB, overlap))
             {
-                return info; // Separating axis found, no collision
+                return info; // no collision
             }
             if (overlap < minOverlap)
             {
@@ -166,14 +156,13 @@ namespace ENGINE
             }
         }
 
-        // Test axes from box B
+        // box B
         for (int i = 0; i < 3; ++i)
         {
             float overlap;
-            if (!TestSeparatingAxis(axesB[i], centerA, halfExtentsA, axesA,
-                                    centerB, halfExtentsB, axesB, overlap))
+            if (!TestSeparatingAxis(axesB[i], centerA, halfExtentsA, axesA, centerB, halfExtentsB, axesB, overlap))
             {
-                return info; // Separating axis found, no collision
+                return info; // no collision
             }
             if (overlap < minOverlap)
             {
@@ -182,7 +171,7 @@ namespace ENGINE
             }
         }
 
-        // Test cross products of axes (9 combinations)
+        // cross products of axes
         for (int i = 0; i < 3; ++i)
         {
             for (int j = 0; j < 3; ++j)
@@ -190,7 +179,7 @@ namespace ENGINE
                 glm::vec3 axis = glm::cross(axesA[i], axesB[j]);
                 float length = glm::length(axis);
                 
-                // Skip if axes are parallel (cross product is zero)
+                // Skip if parrallel
                 if (length < 0.0001f)
                 {
                     continue;
@@ -198,8 +187,7 @@ namespace ENGINE
 
                 axis = glm::normalize(axis);
                 float overlap;
-                if (!TestSeparatingAxis(axis, centerA, halfExtentsA, axesA,
-                                        centerB, halfExtentsB, axesB, overlap))
+                if (!TestSeparatingAxis(axis, centerA, halfExtentsA, axesA, centerB, halfExtentsB, axesB, overlap))
                 {
                     return info; // Separating axis found, no collision
                 }
@@ -211,11 +199,11 @@ namespace ENGINE
             }
         }
 
-        // All axes tested, collision confirmed
+        // all axes tested, collision confirmed if not exited by this point
         info.isColliding = true;
         info.penetrationDepth = minOverlap;
 
-        // Determine collision normal direction (from A to B)
+        // collision normal direction (from A to B)
         glm::vec3 centerDiff = centerB - centerA;
         if (glm::dot(centerDiff, collisionNormal) < 0.0f)
         {
@@ -226,52 +214,47 @@ namespace ENGINE
         return info;
     }
 
-    bool PhysicsSystem::TestSeparatingAxis(
-        const glm::vec3& axis,
-        const glm::vec3& centerA, const glm::vec3& halfExtentsA, const glm::vec3 axesA[3],
-        const glm::vec3& centerB, const glm::vec3& halfExtentsB, const glm::vec3 axesB[3],
-        float& overlap) const
+    bool PhysicsSystem::TestSeparatingAxis(const glm::vec3& axis, const glm::vec3& centerA, const glm::vec3& halfExtentsA, const glm::vec3 axesA[3], 
+        const glm::vec3& centerB, const glm::vec3& halfExtentsB, const glm::vec3 axesB[3], float& overlap) const
     {
-        // Project centers onto axis
+        // project centers onto axis
         float centerAProj = glm::dot(centerA, axis);
         float centerBProj = glm::dot(centerB, axis);
 
-        // Calculate projection radius for box A
+        // calculate projection radius for box A
         float radiusA = 0.0f;
         for (int i = 0; i < 3; ++i)
         {
             radiusA += halfExtentsA[i] * std::abs(glm::dot(axesA[i], axis));
         }
 
-        // Calculate projection radius for box B
+        // calculate projection radius for box B
         float radiusB = 0.0f;
         for (int i = 0; i < 3; ++i)
         {
             radiusB += halfExtentsB[i] * std::abs(glm::dot(axesB[i], axis));
         }
 
-        // Check if projections overlap
+        // projections overlap check
         float distance = std::abs(centerAProj - centerBProj);
         float totalRadius = radiusA + radiusB;
 
         if (distance >= totalRadius)
         {
-            return false; // Separating axis found
+            return false; // axis found
         }
 
-        // Calculate overlap
+        // calculate overlap
         overlap = totalRadius - distance;
-        return true; // Overlap found
+        return true; // overlap found
     }
 
-    void PhysicsSystem::ResolveCollision(
-        GameObjectPtr objA, GameObjectPtr objB,
-        const CollisionInfo& collisionInfo)
+    void PhysicsSystem::ResolveCollision(GameObjectPtr objA, GameObjectPtr objB, const CollisionInfo& collisionInfo)
     {
         auto rigidbodyA = objA->GetComponent<RigidbodyComponent>();
         auto rigidbodyB = objB->GetComponent<RigidbodyComponent>();
 
-        // If both are static (no rigidbodies), no response needed
+        // if both colliders are not rigid bodies then no response needed (static colliders)
         if (!rigidbodyA && !rigidbodyB)
         {
             return;
@@ -285,7 +268,7 @@ namespace ENGINE
             return;
         }
 
-        // Separate objects to resolve penetration
+        // separate objects to resolve penetration
         float totalMass = 0.0f;
         if (rigidbodyA) totalMass += rigidbodyA->GetMass();
         if (rigidbodyB) totalMass += rigidbodyB->GetMass();
@@ -297,7 +280,7 @@ namespace ENGINE
 
             if (rigidbodyA && rigidbodyB)
             {
-                // Both dynamic - separate based on mass ratio
+                // separate based on mass ratio
                 float massA = rigidbodyA->GetMass();
                 float massB = rigidbodyB->GetMass();
                 separationA = -collisionInfo.penetrationDepth * (massB / totalMass);
@@ -305,16 +288,16 @@ namespace ENGINE
             }
             else if (rigidbodyA)
             {
-                // Only A is dynamic
+                // if only a is rigidbody
                 separationA = -collisionInfo.penetrationDepth;
             }
             else if (rigidbodyB)
             {
-                // Only B is dynamic
+                // if only b is rigidbody
                 separationB = collisionInfo.penetrationDepth;
             }
 
-            // Apply separation
+            // apply separation
             if (rigidbodyA)
             {
                 glm::vec3 posA = transformA->GetPosition();
@@ -327,7 +310,7 @@ namespace ENGINE
             }
         }
 
-        // Apply collision response (impulse)
+        // apply collision impulse response
         if (rigidbodyA || rigidbodyB)
         {
             glm::vec3 velocityA = rigidbodyA ? rigidbodyA->GetVelocity() : glm::vec3(0.0f);
@@ -336,13 +319,13 @@ namespace ENGINE
             glm::vec3 relativeVelocity = velocityB - velocityA;
             float velocityAlongNormal = glm::dot(relativeVelocity, collisionInfo.normal);
 
-            // Don't resolve if velocities are separating
+            // if separating allready then dont resolve
             if (velocityAlongNormal > 0.0f)
             {
                 return;
             }
 
-            // Calculate restitution (bounciness)
+            // bounciness
             float restitution = 0.3f;
             if (rigidbodyA && rigidbodyB)
             {
@@ -357,7 +340,7 @@ namespace ENGINE
                 restitution = rigidbodyB->GetRestitution();
             }
 
-            // Calculate impulse scalar
+            // Impulse scalar
             float invMassA = rigidbodyA ? 1.0f / rigidbodyA->GetMass() : 0.0f;
             float invMassB = rigidbodyB ? 1.0f / rigidbodyB->GetMass() : 0.0f;
 
@@ -376,7 +359,7 @@ namespace ENGINE
                 rigidbodyB->AddImpulse(impulse);
             }
 
-            // Apply friction (simplified)
+            // Apply friction
             if (rigidbodyA || rigidbodyB)
             {
                 float friction = 0.2f;
@@ -393,7 +376,6 @@ namespace ENGINE
                     friction = rigidbodyB->GetFriction();
                 }
 
-                // Calculate tangent velocity
                 glm::vec3 tangent = relativeVelocity - collisionInfo.normal * velocityAlongNormal;
                 float tangentLength = glm::length(tangent);
                 if (tangentLength > 0.0001f)
@@ -416,7 +398,7 @@ namespace ENGINE
 
     void PhysicsSystem::IntegrateRigidbody(std::shared_ptr<RigidbodyComponent> rigidbody, float deltaTime)
     {
-        // Skip if deltaTime is invalid (allow very small positive values for first frame)
+        // Skip if deltaTime is invalid
         if (deltaTime <= 0.0f || deltaTime > 1.0f)
         {
             return;
@@ -440,11 +422,10 @@ namespace ENGINE
             return;
         }
 
-        // Euler integration
         float mass = rigidbody->GetMass();
         if (mass <= 0.0f)
         {
-            return;
+            return; // no mass
         }
 
         // Calculate acceleration from force
@@ -461,18 +442,17 @@ namespace ENGINE
         position += velocity * deltaTime;
         transform->SetPosition(position);
 
-        // Clear forces
         rigidbody->ClearForces();
     }
 
     void PhysicsSystem::ProcessCollisionCallbacks()
     {
-        // Find new collisions (OnCollisionEnter)
+        // for OnCollisionEnter
         for (const auto& pair : m_currentCollisions)
         {
             if (m_previousCollisions.find(pair) == m_previousCollisions.end())
             {
-                // New collision - call OnCollisionEnter
+                // call OnCollisionEnter
                 auto scriptA = pair.objA->GetComponent<ScriptComponent>();
                 auto scriptB = pair.objB->GetComponent<ScriptComponent>();
 
@@ -487,12 +467,12 @@ namespace ENGINE
             }
         }
 
-        // Find ended collisions (OnCollisionExit)
+        // for OnCollisionExit
         for (const auto& pair : m_previousCollisions)
         {
             if (m_currentCollisions.find(pair) == m_currentCollisions.end())
             {
-                // Collision ended - call OnCollisionExit
+                // call OnCollisionExit
                 auto scriptA = pair.objA->GetComponent<ScriptComponent>();
                 auto scriptB = pair.objB->GetComponent<ScriptComponent>();
 
@@ -510,12 +490,12 @@ namespace ENGINE
 
     void PhysicsSystem::ProcessTriggerCallbacks()
     {
-        // Find new trigger collisions (OnTriggerEnter)
+        // for OnTriggerEnter
         for (const auto& pair : m_currentTriggers)
         {
             if (m_previousTriggers.find(pair) == m_previousTriggers.end())
             {
-                // New trigger collision - call OnTriggerEnter
+                // call OnTriggerEnter
                 auto scriptA = pair.objA->GetComponent<ScriptComponent>();
                 auto scriptB = pair.objB->GetComponent<ScriptComponent>();
 
@@ -530,12 +510,12 @@ namespace ENGINE
             }
         }
 
-        // Find ended trigger collisions (OnTriggerExit)
+        // For OnTriggerExit
         for (const auto& pair : m_previousTriggers)
         {
             if (m_currentTriggers.find(pair) == m_currentTriggers.end())
             {
-                // Trigger collision ended - call OnTriggerExit
+                // call OnTriggerExit
                 auto scriptA = pair.objA->GetComponent<ScriptComponent>();
                 auto scriptB = pair.objB->GetComponent<ScriptComponent>();
 

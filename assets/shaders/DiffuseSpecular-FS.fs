@@ -15,50 +15,47 @@ uniform Light uLights[32]; // maximum of 32 lights
 uniform int uLightCount;
 uniform vec2 uTextureTilingScale;
 uniform bool uTextureTilingEnabled;
-uniform sampler2D uShadowMaps[8];  // Shadow map depth textures (up to 8)
+uniform samplerCube uShadowMaps[8];  // Cube shadow map depth textures (up to 8)
 uniform int uShadowLightCount;  // Number of shadow-casting lights
 uniform bool uShadowEnabled;  // Whether shadow mapping is enabled
+uniform vec3 uShadowLightPositions[8];  // Positions of shadow-casting lights
+uniform float uShadowFarPlanes[8];  // Far planes for shadow calculation
                           
 in vec2 vTexCoord;  
 in vec3 vNormal;  
-in vec3 vFragPos;
-in vec4 vFragPosLightSpace[8];  // Fragment positions in light space for each shadow light  
+in vec3 vFragPos;  // Fragment position in world space
 
 out vec4 FragColor;// Main color output
 
-// Calculate shadow factor using shadow map for a specific light
-float CalculateShadowForLight(int lightIndex, vec4 fragPosLightSpace)
+// Calculate shadow factor using cube shadow map for a specific point light
+float CalculateShadowForLight(int lightIndex)
 {
     if (lightIndex >= uShadowLightCount || !uShadowEnabled)
     {
         return 1.0;  // No shadow if shadow mapping is disabled or light index invalid
     }
     
-    // Perform perspective divide
-    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w;
+    // Calculate direction from light to fragment
+    vec3 fragToLight = vFragPos - uShadowLightPositions[lightIndex];
     
-    // Transform to [0,1] range
-    projCoords = projCoords * 0.5 + 0.5;
+    // Sample the cube shadow map using the direction vector
+    float closestDepth = texture(uShadowMaps[lightIndex], fragToLight).r;
     
-    // Check if fragment is outside shadow map bounds
-    if (projCoords.x < 0.0 || projCoords.x > 1.0 || 
-        projCoords.y < 0.0 || projCoords.y > 1.0 ||
-        projCoords.z > 1.0)
-    {
-        return 1.0;  // Outside shadow map = not in shadow
-    }
+    // Get current depth (distance from light)
+    float currentDepth = length(fragToLight);
     
-    // Get closest depth value from light's perspective
-    float closestDepth = texture(uShadowMaps[lightIndex], projCoords.xy).r;
-    
-    // Get depth of current fragment from light's perspective
-    float currentDepth = projCoords.z;
+    // Normalize depth to [0, 1] range using far plane
+    float farPlane = uShadowFarPlanes[lightIndex];
+    currentDepth = currentDepth / farPlane;
     
     // Add bias to prevent shadow acne
     float bias = 0.005;
     
-    // Check if current fragment is in shadow (hard edge shadows)
+    // Check if current fragment is in shadow
     float shadow = currentDepth - bias > closestDepth ? 0.0 : 1.0;
+    
+    // Optional: PCF (Percentage Closer Filtering) for softer shadows
+    // For now, using hard shadows for performance
     
     return shadow;
 }
@@ -68,7 +65,7 @@ float CalculateShadow(int lightIndex)
 {
     if (lightIndex < uShadowLightCount)
     {
-        return CalculateShadowForLight(lightIndex, vFragPosLightSpace[lightIndex]);
+        return CalculateShadowForLight(lightIndex);
     }
     return 1.0;  // Light doesn't cast shadows
 }

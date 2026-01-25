@@ -20,8 +20,6 @@ namespace ENGINE
             SDL_DestroyWindow(m_window);
             m_window = nullptr;
         }
-        // Note: SDL_Quit() should only be called once when the application exits,
-        // not when individual windows are destroyed. It's handled in Core::Stop() or main().
         std::cout << "WindowSystem destroyed" << std::endl;
     }
 
@@ -47,11 +45,11 @@ namespace ENGINE
     {
         if (SDL_Init(SDL_INIT_VIDEO) < 0)
         {
-            std::cerr << "SDL could not initialize! SDL_Error: " << SDL_GetError() << std::endl;
+            std::cerr << "SDL could not initialize, SDL_Error: " << SDL_GetError() << std::endl;
             return false;
         }
 
-        // Set OpenGL attributes
+        // set OpenGL attributes
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
@@ -71,7 +69,7 @@ namespace ENGINE
 
         if (!m_window)
         {
-            std::cerr << "Window could not be created! SDL_Error: " << SDL_GetError() << std::endl;
+            std::cerr << "Window could not be created, SDL_Error: " << SDL_GetError() << std::endl;
             return false;
         }
 
@@ -83,7 +81,7 @@ namespace ENGINE
         m_glContext = SDL_GL_CreateContext(m_window);
         if (!m_glContext)
         {
-            std::cerr << "OpenGL context could not be created! SDL_Error: " << SDL_GetError() << std::endl;
+            std::cerr << "OpenGL context could not be created, SDL_Error: " << SDL_GetError() << std::endl;
             return false;
         }
 
@@ -96,7 +94,7 @@ namespace ENGINE
             return false;
         }
 
-        // Immediate updates
+        // immediate updates
         SDL_GL_SetSwapInterval(0);
 
         // Enable depth testing
@@ -107,12 +105,12 @@ namespace ENGINE
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        // Enable face culling
+        // Enable face culluing
         glEnable(GL_CULL_FACE);
         glCullFace(GL_BACK);
         glFrontFace(GL_CCW);
 
-        // Set viewport
+        // set viewport
         glViewport(0, 0, m_width, m_height);
 
         // Set clear color
@@ -138,10 +136,7 @@ namespace ENGINE
 
     void WindowSystem::HandleEvents()
     {
-        // NOTE: InputManager now polls events first, so we need to check window state
-        // by querying SDL directly rather than polling events (which would consume them)
-        
-        // Check for window resize by querying current window size
+        // Check for window resize 
         int currentWidth, currentHeight;
         SDL_GetWindowSize(m_window, &currentWidth, &currentHeight);
         
@@ -152,10 +147,7 @@ namespace ENGINE
             glViewport(0, 0, m_width, m_height);
             std::cout << "Window resized to: " << m_width << "x" << m_height << std::endl;
         }
-        
-        // Check if window should close (InputManager handles SDL_QUIT and sets m_quit)
-        // We can check this via InputManager if needed, but for now we'll rely on
-        // the window's own close state
+
     }
 
     void WindowSystem::SetVisible(bool visible)

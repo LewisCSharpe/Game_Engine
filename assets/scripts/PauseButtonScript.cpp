@@ -41,12 +41,9 @@ namespace ENGINE
 
     void PauseButtonScript::OnClick()
     {
-        std::cout << "Pause button clicked - toggling pause state" << std::endl;
+        std::cout << "Pause button clicked" << std::endl;
         bool currentState = ENGINE::Engine::IsPaused();
-        std::cout << "  Current pause state: " << (currentState ? "PAUSED" : "RUNNING") << std::endl;
         ENGINE::Engine::SetPaused(!currentState);
-        bool newState = ENGINE::Engine::IsPaused();
-        std::cout << "  New pause state: " << (newState ? "PAUSED" : "RUNNING") << std::endl;
     }
 }
 

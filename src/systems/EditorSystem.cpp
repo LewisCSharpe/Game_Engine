@@ -1,8 +1,8 @@
 #include "EditorSystem.h"
 #include "WindowSystem.h"
 #include "RenderSystem.h"
-#include "InputManager.h"
 #include "TransformComponent.h"
+#include <SDL2/SDL.h>
 #include "UITransformComponent.h"
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
@@ -60,11 +60,11 @@ namespace ENGINE
         auto windowSystem = core->GetWindowSystem();
         if (!windowSystem)
         {
-            std::cerr << "EditorSystem::Initialize: WindowSystem is null" << std::endl;
+            std::cerr << "EditorSystem::Initialize: windowSystem is null" << std::endl;
             return false;
         }
 
-        // Initialize ImGui for SDL2 and OpenGL3
+        // initialize imGui 
         SDL_Window* window = windowSystem->GetWindow();
         SDL_GLContext glContext = windowSystem->GetGLContext();
         
@@ -83,20 +83,20 @@ namespace ENGINE
         // Ensure OpenGL context is current before initializing ImGui
         if (SDL_GL_MakeCurrent(window, glContext) != 0)
         {
-            std::cerr << "EditorSystem::Initialize: Failed to make OpenGL context current: " << SDL_GetError() << std::endl;
+            std::cerr << "EditorSystem::Initialize: Failed to make Opengl context current: " << SDL_GetError() << std::endl;
             return false;
         }
 
-        // Setup ImGui context
+        // setup ImGui context
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-        // Setup ImGui style
+        // setup ImGui style
         ImGui::StyleColorsDark();
 
-        // Initialize ImGui for SDL2 and OpenGL3
+        // initialize imGui for SDL2 and OpenGL3
         if (!ImGui_ImplSDL2_InitForOpenGL(window, glContext))
         {
             std::cerr << "EditorSystem::Initialize: Failed to initialize ImGui SDL2 backend" << std::endl;
@@ -112,40 +112,31 @@ namespace ENGINE
             return false;
         }
 
-        // Initialize editor camera
+        // editor camera
         m_editorCamera->SetAspectRatio(windowSystem->GetAspectRatio());
         m_editorCamera->SetFOV(45.0f);
-        m_editorCamera->SetNearFar(0.1f, 100.0f);
+        m_editorCamera->SetNearFar(0.1f, 1000.0f);
 
         m_initialized = true;
-        std::cout << "EditorSystem initialized successfully" << std::endl;
+        std::cout << "EditorSystem initalized successfully" << std::endl;
         return true;
     }
 
     void EditorSystem::Shutdown()
     {
-        // Unlock mouse if it was locked
-        auto core = m_core.lock();
-        if (core)
-        {
-            auto inputManager = core->GetInputManager();
-            if (inputManager)
-            {
-                inputManager->SetMouseLock(false);
-            }
-        }
+        // Unlock mouse if locked
+        SDL_SetRelativeMouseMode(SDL_FALSE);
         
-        // Cleanup UI render texture
+        // cleanup UI render texture
         if (m_uiRenderTexture)
         {
             m_uiRenderTexture->Cleanup();
             m_uiRenderTexture.reset();
         }
         
-        // Only shutdown if we were actually initialized
+        // only shutdown if initialized
         if (m_initialized)
         {
-            // Check if ImGui context exists before shutting down
             ImGuiContext* ctx = ImGui::GetCurrentContext();
             if (ctx != nullptr)
             {
@@ -161,39 +152,22 @@ namespace ENGINE
     {
         if (!m_editorMode)
         {
-            // Unlock mouse and reset camera control when not in editor mode
-            auto core = m_core.lock();
-            if (core)
-            {
-                auto inputManager = core->GetInputManager();
-                if (inputManager)
-                {
-                    inputManager->SetMouseLock(false);
-                }
-            }
+            // unlock mouse and reset camera control when not in editor mode
+            SDL_SetRelativeMouseMode(SDL_FALSE);
             m_cameraControlActive = false;
             return;
         }
 
-        // Only handle camera controls in GameObjects mode
+        // Only handle editor camera if in gameobject mode, not in UIObject view mode
         if (m_hierarchyMode == HierarchyMode::UIObjects)
         {
-            // Reset camera control state when in UIObjects mode
             if (m_cameraControlActive)
             {
-                auto core = m_core.lock();
-                if (core)
-                {
-                    auto inputManager = core->GetInputManager();
-                    if (inputManager)
-                    {
-                        inputManager->SetMouseLock(false);
-                    }
-                }
+                SDL_SetRelativeMouseMode(SDL_FALSE);
                 m_cameraControlActive = false;
             }
             
-            // Update UIObjects (they handle their own input and transform syncing)
+            // update UIObjects
             auto core = m_core.lock();
             if (core)
             {
@@ -216,7 +190,6 @@ namespace ENGINE
                 auto windowSystem = core->GetWindowSystem();
                 if (uiSystem && uiSystem->IsInitialized() && inputManager && windowSystem)
                 {
-                    // Update UI system to handle button interactions
                     uiSystem->Update(inputManager, windowSystem->GetWidth(), windowSystem->GetHeight());
                 }
             }
@@ -229,94 +202,67 @@ namespace ENGINE
             return;
         }
 
-        auto inputManager = core->GetInputManager();
-        if (!inputManager)
-        {
-            return;
-        }
-
         // Update input state for editor camera
-        // Get ImGui IO for mouse/keyboard state (more reliable when ImGui is active)
+        // use ImGui IO for keyboard/mouse inputs for editor camera, more reliable than using , my input manager
         ImGuiIO& io = ImGui::GetIO();
         
-        // Check right mouse button state from both sources
-        // ImGui uses button index 1 for right mouse (0=left, 1=right, 2=middle)
-        bool inputManagerRightMouse = inputManager->GetMouseDown(2);
-        bool imguiRightMouse = io.MouseDown[1];
-        m_rightMouseDown = inputManagerRightMouse || imguiRightMouse;
+        m_rightMouseDown = io.MouseDown[1];
         
-        // Detect if right-click just started this frame
         m_justStartedRightClick = m_rightMouseDown && !m_wasRightMouseDown;
         
-        // Handle mouse lock/unlock for camera control
-        // Lock mouse when right-clicking on scene view, keep locked until right mouse is released
-        // This allows camera rotation to continue even when mouse leaves the scene view window
+        // lock mouse when rightclicking on scene view, keep locked until right mouse is released
         bool shouldStartCameraControl = m_sceneViewHovered && m_rightMouseDown && !m_cameraControlActive;
         
         m_justLockedMouse = false;
         if (shouldStartCameraControl)
         {
-            // Just started right-clicking on scene view - start camera control session and lock the mouse
-            // When SDL_SetRelativeMouseMode is enabled, SDL may generate a mouse motion event
-            // based on the current mouse position relative to the window center. This causes
-            // the camera to jump if the mouse is not at the center when right-clicked.
-            // We'll ignore mouse deltas for a few frames after locking to prevent this.
-            m_cameraControlActive = true;
-            inputManager->SetMouseLock(true);
-            m_justLockedMouse = true;
-            m_framesSinceMouseLock = 0;  // Reset frame counter
             
-            // Immediately clear mouse deltas to prevent any jump on this frame
+            m_cameraControlActive = true;
+            SDL_SetRelativeMouseMode(SDL_TRUE);
+            m_justLockedMouse = true;
+            m_framesSinceMouseLock = 0;
+
+            // clears relative mouse state straight after locking to prevent jumping camera view when rightclicking
+            int dummyX, dummyY;
+            SDL_GetRelativeMouseState(&dummyX, &dummyY);  
+            
             m_mouseDeltaX = 0.0f;
             m_mouseDeltaY = 0.0f;
         }
         else if (!m_rightMouseDown && m_cameraControlActive)
         {
-            // Just released right mouse - end camera control session and unlock
+            // right mouse release, end camera contorl
             m_cameraControlActive = false;
-            inputManager->SetMouseLock(false);
-            m_framesSinceMouseLock = 0;  // Reset when unlocked
+            SDL_SetRelativeMouseMode(SDL_FALSE);
+            m_framesSinceMouseLock = 0; 
         }
         else if (m_cameraControlActive)
         {
-            // Camera control is active, ensure mouse stays locked and increment frame counter
-            inputManager->SetMouseLock(true);
+            // Camera control is active
+            SDL_SetRelativeMouseMode(SDL_TRUE);
             m_framesSinceMouseLock++;
         }
         
-        // Update previous frame's state
+        // update previous frame's state
         m_wasRightMouseDown = m_rightMouseDown;
         m_wasSceneViewHovered = m_sceneViewHovered;
         
-        // Get mouse motion when camera control is active (even if mouse left scene view)
-        // This allows camera rotation to continue when mouse reaches window edge or leaves
+        // Get mouse motion when camera control is active 
         if (m_cameraControlActive)
         {
-            // Ignore mouse deltas for the first 2-3 frames after right-click starts or mouse is locked
-            // This prevents the camera from jumping when right-click is first pressed or when
-            // SDL_SetRelativeMouseMode causes an initial mouse position change (which happens
-            // regardless of where the mouse is on the panel when locked - the mouse position
-            // relative to window center causes different delta values)
-            if (m_justStartedRightClick || m_justLockedMouse || m_framesSinceMouseLock <= 2)
+            if (m_justLockedMouse)
             {
-                // Don't read mouse motion at all during these frames to prevent camera jump
+                // dont read on first frame to prevent jump in view
                 m_mouseDeltaX = 0.0f;
                 m_mouseDeltaY = 0.0f;
+                m_justLockedMouse = false;
             }
             else
             {
-                // Read mouse motion normally after the initial frames have passed
-                auto mouseMotion = inputManager->GetMouseXY();
-                m_mouseDeltaX = static_cast<float>(mouseMotion.x);
-                m_mouseDeltaY = static_cast<float>(mouseMotion.y);
-                
-                // If InputManager didn't see motion, try ImGui's mouse delta as fallback
-                // ImGui's MouseDelta is more reliable when ImGui is capturing input
-                if (m_mouseDeltaX == 0.0f && m_mouseDeltaY == 0.0f && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f))
-                {
-                    m_mouseDeltaX = io.MouseDelta.x;
-                    m_mouseDeltaY = io.MouseDelta.y;
-                }
+                int relX, relY;
+                SDL_GetRelativeMouseState(&relX, &relY);
+                m_mouseDeltaX = static_cast<float>(relX);
+                m_mouseDeltaY = static_cast<float>(relY);
             }
         }
         else
@@ -325,7 +271,7 @@ namespace ENGINE
             m_mouseDeltaY = 0.0f;
         }
 
-        // Get keyboard state (when camera control is active, even if mouse left scene view)
+        // Get keyboard state from ImGui IO for editor camera movement
         bool wPressed = false;
         bool aPressed = false;
         bool sPressed = false;
@@ -336,34 +282,19 @@ namespace ENGINE
 
         if (m_cameraControlActive)
         {
-            // Try InputManager first
-            wPressed = inputManager->GetKeyDown("W");
-            aPressed = inputManager->GetKeyDown("A");
-            sPressed = inputManager->GetKeyDown("S");
-            dPressed = inputManager->GetKeyDown("D");
-            qPressed = inputManager->GetKeyDown("Q");
-            ePressed = inputManager->GetKeyDown("E");
-            
-            // Fallback to SDL keyboard state directly (most reliable)
-            // This works even if InputManager didn't see the keys
-            const Uint8* keyboardState = SDL_GetKeyboardState(nullptr);
-            if (!wPressed) wPressed = keyboardState[SDL_SCANCODE_W] != 0;
-            if (!aPressed) aPressed = keyboardState[SDL_SCANCODE_A] != 0;
-            if (!sPressed) sPressed = keyboardState[SDL_SCANCODE_S] != 0;
-            if (!dPressed) dPressed = keyboardState[SDL_SCANCODE_D] != 0;
-            if (!qPressed) qPressed = keyboardState[SDL_SCANCODE_Q] != 0;
-            if (!ePressed) ePressed = keyboardState[SDL_SCANCODE_E] != 0;
-            
-            // Check for Shift key (either left or right Shift)
-            shiftPressed = keyboardState[SDL_SCANCODE_LSHIFT] != 0 || keyboardState[SDL_SCANCODE_RSHIFT] != 0;
+            wPressed = io.KeysDown[ImGuiKey_W];
+            aPressed = io.KeysDown[ImGuiKey_A];
+            sPressed = io.KeysDown[ImGuiKey_S];
+            dPressed = io.KeysDown[ImGuiKey_D];
+            qPressed = io.KeysDown[ImGuiKey_Q];
+            ePressed = io.KeysDown[ImGuiKey_E];
+            shiftPressed = io.KeyShift;
         }
 
-        // Update editor camera (when camera control is active, even if mouse left scene view)
-        // Camera movement and rotation only work when right mouse button is held
+        // Update editor camera movement when view window is engaged
         if (m_cameraControlActive)
         {
-            m_editorCamera->Update(deltaTime, m_rightMouseDown, m_mouseDeltaX, m_mouseDeltaY,
-                                    wPressed, aPressed, sPressed, dPressed, qPressed, ePressed, shiftPressed);
+            m_editorCamera->Update(deltaTime, m_rightMouseDown, m_mouseDeltaX, m_mouseDeltaY, wPressed, aPressed, sPressed, dPressed, qPressed, ePressed, shiftPressed);
         }
     }
 
@@ -384,49 +315,47 @@ namespace ENGINE
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL2_NewFrame();
         ImGui::NewFrame();
-        
-        // Note: WantCaptureMouse/Keyboard are OUTPUT flags set by ImGui
-        // We can't directly prevent ImGui from capturing, but we can check these flags
-        // and use input for camera control when ImGui doesn't want it
 
         // Create main window for editor panels
-        // Note: Docking is not available in this ImGui version, so we'll use regular windows
         ImGuiViewport* viewport = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(viewport->Pos);
         ImGui::SetNextWindowSize(viewport->Size);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
         ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar
-            | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize
-            | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+            | ImGuiWindowFlags_NoTitleBar 
+            | ImGuiWindowFlags_NoCollapse 
+            | ImGuiWindowFlags_NoResize
+            | ImGuiWindowFlags_NoMove 
+            | ImGuiWindowFlags_NoBringToFrontOnFocus 
+            | ImGuiWindowFlags_NoNavFocus;
 
-        ImGui::Begin("Editor", nullptr, window_flags);
+        ImGui::Begin("Editor", nullptr, window_flags); 
         ImGui::PopStyleVar(2);
 
         RenderMenuBar();
         
-        // Layout panels side by side
+        // panels
         float hierarchyWidth = 250.0f;
         float inspectorWidth = 300.0f;
         float sceneViewWidth = ImGui::GetContentRegionAvail().x - hierarchyWidth - inspectorWidth;
         
-        // Hierarchy panel (left)
+        // hierarchy panel (left)
         ImGui::BeginChild("HierarchyPanel", ImVec2(hierarchyWidth, 0), true);
         
-        // Display current scene name at the top
+        // display current scene name at the top
         std::string sceneName = "...";
         if (!m_currentSceneFilePath.empty())
         {
-            // All scenes are stored as "scenes/SceneName.scene", extract just the name
             std::filesystem::path scenePath(m_currentSceneFilePath);
-            sceneName = scenePath.stem().string();  // stem() removes extension and directory
+            sceneName = scenePath.stem().string(); 
             if (sceneName.empty())
             {
                 sceneName = "...";
             }
         }
         
-        // Display scene name with styling
+        // display scene name with styling
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 0.8f));
         ImGui::Text("Scene: %s", sceneName.c_str());
         ImGui::PopStyleColor();
@@ -452,7 +381,7 @@ namespace ENGINE
 
         ImGui::End();
 
-        // Handle file dialogs
+        // file dialog handling
         if (m_showOpenSceneDialog)
         {
             ImGui::OpenPopup("Open Scene");
@@ -462,14 +391,12 @@ namespace ENGINE
         {
             ImGui::SetWindowSize(ImVec2(600, 200), ImGuiCond_FirstUseEver);
             
-            // Scene selection dropdown
+            // scene selection dropdown
             auto& resourceManager = ResourceManager::GetInstance();
             auto scenePaths = resourceManager.GetAllScenePaths();
             
             static int selectedSceneIndex = -1;
-            std::string currentSelection = selectedSceneIndex >= 0 && selectedSceneIndex < static_cast<int>(scenePaths.size()) 
-                ? scenePaths[selectedSceneIndex] 
-                : "";
+            std::string currentSelection = selectedSceneIndex >= 0 && selectedSceneIndex < static_cast<int>(scenePaths.size()) ? scenePaths[selectedSceneIndex] : "";
             
             if (ImGui::BeginCombo("Select Scene", currentSelection.empty() ? "None" : currentSelection.c_str()))
             {
@@ -497,7 +424,7 @@ namespace ENGINE
                 auto core = m_core.lock();
                 if (core)
                 {
-                    // Only allow opening if a scene is selected
+                    // only allow opening if a scene is selected
                     if (selectedSceneIndex >= 0 && selectedSceneIndex < static_cast<int>(scenePaths.size()))
                     {
                         std::string filePath = scenePaths[selectedSceneIndex];
@@ -507,17 +434,18 @@ namespace ENGINE
                         {
                             core->SetActiveScene(scene);
                             m_currentSceneFilePath = filePath;
-                            // Update LoadedScene file path if it's a LoadedScene
+                            // update LoadedScene file path 
                             auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
                             if (loadedScene)
                             {
                                 loadedScene->SetSceneFilePath(filePath);
                             }
+
                             m_sceneIsDirty = false;
-                            // Clear selections when loading new scene
                             m_selectedGameObject.reset();
                             m_selectedUIObject.reset();
-                            selectedSceneIndex = -1;  // Reset selection
+                            selectedSceneIndex = -1; 
+
                             std::cout << "Scene opened: " << filePath << std::endl;
                             ImGui::CloseCurrentPopup();
                         }
@@ -562,7 +490,7 @@ namespace ENGINE
                     if (scene)
                     {
                         std::string filePath = m_fileDialogBuffer;
-                        // Auto-append .scene extension if not present
+                        // append .scene extension if not present
                         if (filePath.find(".scene") == std::string::npos)
                         {
                             filePath += ".scene";
@@ -571,14 +499,14 @@ namespace ENGINE
                         if (SceneSerializer::SerializeScene(scene, filePath))
                         {
                             m_currentSceneFilePath = filePath;
-                            // Update LoadedScene file path if it's a LoadedScene
+
                             auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
                             if (loadedScene)
                             {
                                 loadedScene->SetSceneFilePath(filePath);
                             }
                             m_sceneIsDirty = false;
-                            // Check if we should run game after save
+                            // check run game after save
                             if (m_pendingRunGameAfterSave)
                             {
                                 m_requestRunGame = true;
@@ -622,7 +550,7 @@ namespace ENGINE
                     if (scene)
                     {
                         std::string filePath = m_fileDialogBuffer;
-                        // Auto-append .scene extension if not present
+                        // append .scene extension if not present
                         if (filePath.find(".scene") == std::string::npos)
                         {
                             filePath += ".scene";
@@ -631,7 +559,7 @@ namespace ENGINE
                         if (SceneSerializer::SerializeScene(scene, filePath))
                         {
                             m_currentSceneFilePath = filePath;
-                            // Update LoadedScene file path if it's a LoadedScene
+
                             auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
                             if (loadedScene)
                             {
@@ -639,11 +567,11 @@ namespace ENGINE
                             }
                             m_sceneIsDirty = false;
                             
-                            // Add the scene to ResourceManager's scene list if it's a new scene
+                            // Add the scene to ResourceManager scene list if it a new scene
                             auto& resourceManager = ResourceManager::GetInstance();
                             resourceManager.AddScenePath(filePath);
                             
-                            // Perform pending action after save
+                            // perform pending action after save
                             if (m_pendingRunGameAfterSave)
                             {
                                 m_requestRunGame = true;
@@ -664,7 +592,6 @@ namespace ENGINE
                             }
                             else if (m_pendingOpenScene)
                             {
-                                // Open scene dialog after save
                                 m_showOpenSceneDialog = true;
                                 if (!m_currentSceneFilePath.empty())
                                 {
@@ -699,7 +626,7 @@ namespace ENGINE
             ImGui::EndPopup();
         }
 
-        // Handle error dialog
+        // handle error dialog
         if (m_showErrorDialog)
         {
             ImGui::OpenPopup("Error");
@@ -717,7 +644,7 @@ namespace ENGINE
             ImGui::EndPopup();
         }
 
-        // Handle unsaved changes dialog
+        // unsaved changes dialog
         if (m_showUnsavedChangesDialog)
         {
             ImGui::OpenPopup("Unsaved Changes");
@@ -739,18 +666,17 @@ namespace ENGINE
                     {
                         if (m_currentSceneFilePath.empty())
                         {
-                            // Need to save as - pre-fill with assets/scenes/
+                            // pre fill save as with assets/scenes/
                             m_showSaveSceneAsDialog = true;
                             strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
                             m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
                         }
                         else
                         {
-                            // Save to current file
                             if (SceneSerializer::SerializeScene(scene, m_currentSceneFilePath))
                             {
                                 m_sceneIsDirty = false;
-                                // Perform pending action after save
+  
                                 if (m_pendingRunGameAfterSave)
                                 {
                                     m_requestRunGame = true;
@@ -758,7 +684,6 @@ namespace ENGINE
                                 }
                                 else if (m_pendingNewScene)
                                 {
-                                    // Create new scene after save
                                     auto newScene = std::make_shared<LoadedScene>(core->GetWeakCore(), "");
                                     core->SetActiveScene(newScene);
                                     newScene->Setup();
@@ -771,7 +696,6 @@ namespace ENGINE
                                 }
                                 else if (m_pendingOpenScene)
                                 {
-                                    // Open scene dialog after save
                                     m_showOpenSceneDialog = true;
                                     if (!m_currentSceneFilePath.empty())
                                     {
@@ -795,7 +719,6 @@ namespace ENGINE
             if (ImGui::Button("Don't Save", ImVec2(120, 0)))
             {
                 m_sceneIsDirty = false;
-                // Perform pending action without saving
                 if (m_pendingRunGameAfterSave)
                 {
                     m_requestRunGame = true;
@@ -845,7 +768,7 @@ namespace ENGINE
             ImGui::EndPopup();
         }
 
-        // Render ImGui
+        // render ImGui
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     }
@@ -854,7 +777,6 @@ namespace ENGINE
     {
         if (ImGui::BeginMenuBar())
         {
-            // Engine menu
             if (ImGui::BeginMenu("Engine"))
             {
                 if (ImGui::MenuItem("Exit"))
@@ -862,9 +784,6 @@ namespace ENGINE
                     auto core = m_core.lock();
                     if (core)
                     {
-                        // Request exit instead of calling Stop() immediately
-                        // This allows the current ImGui frame to complete before shutdown,
-                        // preventing access violations when ImGui tries to clean up menus
                         core->RequestExit();
                     }
                 }
@@ -888,13 +807,13 @@ namespace ENGINE
                         auto core = m_core.lock();
                         if (core)
                         {
-                            // Create empty LoadedScene
+                            // Create empty scene
                             auto newScene = std::make_shared<LoadedScene>(core->GetWeakCore(), "");
                             core->SetActiveScene(newScene);
-                            newScene->Setup();  // Setup will be empty for new scene
+                            newScene->Setup(); 
                             m_currentSceneFilePath = "";
                             m_sceneIsDirty = false;
-                            // Clear selections when creating new scene
+   
                             m_selectedGameObject.reset();
                             m_selectedUIObject.reset();
                             std::cout << "New Scene created" << std::endl;
@@ -903,7 +822,7 @@ namespace ENGINE
                 }
                 if (ImGui::MenuItem("Open Scene"))
                 {
-                    // Check for unsaved changes
+                    // check for unsaved changes
                     if (m_sceneIsDirty)
                     {
                         m_showUnsavedChangesDialog = true;
@@ -913,7 +832,7 @@ namespace ENGINE
                     else
                     {
                         m_showOpenSceneDialog = true;
-                        // Pre-fill with current scene path if available
+
                         if (!m_currentSceneFilePath.empty())
                         {
                             strncpy_s(m_fileDialogBuffer, m_currentSceneFilePath.c_str(), sizeof(m_fileDialogBuffer) - 1);
@@ -934,7 +853,6 @@ namespace ENGINE
                         auto scene = core->GetActiveScene();
                         if (scene)
                         {
-                            // Try to get file path from LoadedScene if current path is empty
                             if (m_currentSceneFilePath.empty())
                             {
                                 auto loadedScene = std::dynamic_pointer_cast<LoadedScene>(scene);
@@ -946,18 +864,17 @@ namespace ENGINE
                             
                             if (m_currentSceneFilePath.empty())
                             {
-                                // Still empty, show Save As dialog
                                 m_showSaveSceneAsDialog = true;
                                 strncpy_s(m_fileDialogBuffer, "assets/scenes/", sizeof(m_fileDialogBuffer) - 1);
                                 m_fileDialogBuffer[sizeof(m_fileDialogBuffer) - 1] = '\0';
                             }
                             else
                             {
-                                // Save to current filepath
+                                // save to current filepath
                                 if (SceneSerializer::SerializeScene(scene, m_currentSceneFilePath))
                                 {
                                     m_sceneIsDirty = false;
-                                    // Ensure scene is in ResourceManager's list
+                                    // ensure scene is in ResourceManager's list
                                     auto& resourceManager = ResourceManager::GetInstance();
                                     resourceManager.AddScenePath(m_currentSceneFilePath);
                                     std::cout << "Scene saved: " << m_currentSceneFilePath << std::endl;
@@ -969,7 +886,7 @@ namespace ENGINE
                 if (ImGui::MenuItem("Save Scene As"))
                 {
                     m_showSaveSceneAsDialog = true;
-                    // Pre-fill with current scene path if available, otherwise use default
+                    // Pre fill with current scene path if available, otherwise use default
                     if (!m_currentSceneFilePath.empty())
                     {
                         strncpy_s(m_fileDialogBuffer, m_currentSceneFilePath.c_str(), sizeof(m_fileDialogBuffer) - 1);
@@ -1012,7 +929,7 @@ namespace ENGINE
                 ImGui::EndMenu();
             }
 
-            // Rendering menu (formerly Settings)
+            // Rendering menu
             if (ImGui::BeginMenu("Rendering"))
             {
                 if (ImGui::MenuItem("Edit Background"))
@@ -1029,39 +946,35 @@ namespace ENGINE
             // Post Processing menu
             RenderPostProcessingMenu();
 
-            // Direct button in menu bar (right-aligned)
-            ImGui::SameLine(ImGui::GetWindowWidth() - 100);  // Position near right edge
+            // Run game buttonn
+            ImGui::SameLine(ImGui::GetWindowWidth() - 100);  
             if (ImGui::Button("Run Game"))
             {
-                // Check if scene is dirty before running
                 if (m_sceneIsDirty)
                 {
                     m_showUnsavedChangesDialog = true;
-                    m_pendingRunGameAfterSave = true;  // Set to true so game runs after save/don't save
+                    m_pendingRunGameAfterSave = true;  // Set to true so game runs after save prompt
                 }
                 else
                 {
                     m_requestRunGame = true;
                 }
-                std::cout << "Run Game button clicked - requesting game mode switch..." << std::endl;
+                std::cout << "Run Game button clicked, requesting game mode switch" << std::endl;
             }
 
             ImGui::EndMenuBar();
         }
         
-        // Render post-processing parameters window if open
         if (m_showPostProcessingParameters)
         {
             RenderPostProcessingParametersWindow();
         }
         
-        // Render background color editor window if open
         if (m_showBackgroundColorEditor)
         {
             RenderBackgroundColorEditor();
         }
         
-        // Render shadow settings window if open
         if (m_showShadowSettings)
         {
             RenderShadowSettingsWindow();
@@ -1084,7 +997,6 @@ namespace ENGINE
 
         if (ImGui::BeginMenu("Post Processing"))
         {
-            // Get current state
             bool enabled = postProcessingSystem->IsEnabled();
             std::string selectedShader = postProcessingSystem->GetPostProcessingShaderName();
             bool hasShader = !selectedShader.empty();
@@ -1107,7 +1019,7 @@ namespace ENGINE
 
             ImGui::Separator();
 
-            // Select postprocessing shader dropdown
+            // postprocessing shader dropdown
             if (ImGui::BeginMenu("Select postprocessing shader"))
             {
                 auto& resourceManager = ResourceManager::GetInstance();
@@ -1137,7 +1049,6 @@ namespace ENGINE
 
             ImGui::Separator();
 
-            // Edit Parameters
             if (ImGui::MenuItem("Edit Parameters"))
             {
                 m_showPostProcessingParameters = true;
@@ -1145,10 +1056,9 @@ namespace ENGINE
 
             ImGui::Separator();
 
-            // View postprocessing
             if (ImGui::MenuItem("View postprocessing", nullptr, &m_viewPostProcessing))
             {
-                // Toggle handled by ImGui::MenuItem with bool pointer
+                // toggle handled by imGui menu bool pointer
             }
 
             ImGui::EndMenu();
@@ -1181,10 +1091,9 @@ namespace ENGINE
         ImGui::Text("Shader: %s", selectedShader.c_str());
         ImGui::Separator();
 
-        // Get all parameters
         const auto& parameters = postProcessingSystem->GetAllParameters();
 
-        // For Bloom shader, show specific parameters
+        // For bloom shader
         if (selectedShader == "Bloom")
         {
             float blurPasses = postProcessingSystem->GetParameter("blurPasses");
@@ -1215,9 +1124,9 @@ namespace ENGINE
                 postProcessingSystem->SetParameter("gamma", gamma);
                 MarkSceneDirty();
             }
-            ImGui::TextDisabled("Gamma correction for tone mapping");
+            ImGui::TextDisabled("Gamma correction (brightness)");
         }
-        // For Blur shader, show blur-specific parameters
+        // For blur shader
         else if (selectedShader == "Blur")
         {
             float blurPasses = postProcessingSystem->GetParameter("blurPasses");
@@ -1240,14 +1149,14 @@ namespace ENGINE
             }
             ImGui::TextDisabled("Controls the blur spread distance (higher = more blur)");
         }
-        // For base PostProcessing shader, show no parameters (it's a simple passthrough)
+        // For base postProcessing shader
         else if (selectedShader == "PostProcessing")
         {
             ImGui::TextDisabled("This shader has no parameters.");
         }
         else
         {
-            // TODO : Other shaders parameter support
+            // Todo : other shaders parameter support
             std::cerr << "EditorSystem: Addtional shader parameter support not implemented: " << selectedShader << std::endl;
         }
 
@@ -1282,7 +1191,7 @@ namespace ENGINE
         }
 
         ImGui::Spacing();
-        ImGui::TextDisabled("This color will be used to clear the scene background.");
+        ImGui::TextDisabled("This color will be used as scene background.");
 
         ImGui::End();
     }
@@ -1320,12 +1229,12 @@ namespace ENGINE
         int shadowResolution = renderSystem->GetShadowResolution();
         if (shadowResolution == 0)
         {
-            shadowResolution = 2048;  // Default value
+            shadowResolution = 2048;  // fefault value
         }
 
         if (ImGui::InputInt("Shadow Map Resolution", &shadowResolution, 256, 512))
         {
-            // Clamp resolution to reasonable values
+            // clamp to resonable sizes
             if (shadowResolution < 256)
             {
                 shadowResolution = 256;
@@ -1340,19 +1249,16 @@ namespace ENGINE
         }
 
         ImGui::Spacing();
-        ImGui::TextDisabled("Shadow map will be %dx%d (1:1 aspect ratio)", shadowResolution, shadowResolution);
-        ImGui::Spacing();
-        ImGui::TextDisabled("Higher resolution = better shadow quality but more GPU memory.");
+        ImGui::TextDisabled("Shadow map will be 1:1 aspect ratio");
 
         ImGui::End();
     }
 
     void EditorSystem::RenderHierarchy()
     {
-        // Title
         ImGui::Text("Hierarchy");
         
-        // Mode switching buttons
+        // mode switching buttons
         if (ImGui::Button("GameObjects", ImVec2(95.0f, 0.0f)))
         {
             m_hierarchyMode = HierarchyMode::GameObjects;
@@ -1377,7 +1283,7 @@ namespace ENGINE
                 {
                     const auto& gameObjects = scene->GetGameObjects();
                     
-                    // Find root GameObjects (those without parents)
+                    // find all gamobjects witout parents (rootGameObjects)
                     std::vector<GameObjectPtr> rootGameObjects;
                     for (const auto& gameObject : gameObjects)
                     {
@@ -1393,13 +1299,13 @@ namespace ENGINE
                         }
                     }
                     
-                    // Render root GameObjects and their children recursively
+                    // render root gameObjects and their children recursively
                     for (const auto& gameObject : rootGameObjects)
                     {
                         RenderGameObjectHierarchy(gameObject, 0);
                     }
 
-                    // Add buttons at bottom
+                    // buttons at bottom of hierarchy
                     ImGui::Separator();
                     if (ImGui::Button("Create GameObject", ImVec2(-1, 0)))
                     {
@@ -1410,7 +1316,6 @@ namespace ENGINE
                             if (scene)
                             {
                                 auto newGameObject = scene->CreateGameObject();
-                                // Name will be auto-generated in GameObject constructor
                                 m_selectedGameObject = newGameObject;
                                 m_selectedUIObject.reset();
                                 MarkSceneDirty();
@@ -1418,7 +1323,6 @@ namespace ENGINE
                         }
                     }
                     
-                    // Duplicate GameObject button
                     bool canDuplicate = m_selectedGameObject != nullptr;
                     if (!canDuplicate) ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * 0.5f);
                     
@@ -1434,11 +1338,10 @@ namespace ENGINE
                     
                     if (!canDuplicate) ImGui::PopStyleVar();
                     
-                    // Parent Object button
                     if (m_waitingForChildSelection || m_waitingForParentSelection)
                     {
                         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1.0f, 1.0f, 0.0f, 0.5f));
-                        if (ImGui::Button(m_waitingForChildSelection ? "Select Child Object..." : "Select Parent Object...", ImVec2(-1, 0)))
+                        if (ImGui::Button(m_waitingForChildSelection ? "Select Child Object" : "Select Parent Object", ImVec2(-1, 0)))
                         {
                             // Cancel parenting mode
                             m_waitingForChildSelection = false;
@@ -1451,13 +1354,13 @@ namespace ENGINE
                     {
                         if (ImGui::Button("Parent Object", ImVec2(-1, 0)))
                         {
-                            // Start parenting mode - wait for child selection
+                            // start parnting mode wait for child selection
                             m_waitingForChildSelection = true;
                             m_pendingChildObject.reset();
                         }
                     }
                     
-                    // Unparent button
+                    // unparent
                     bool canUnparent = m_selectedGameObject && m_selectedGameObject->GetParent();
                     if (!canUnparent) ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * 0.5f);
                     
@@ -1469,7 +1372,8 @@ namespace ENGINE
                     
                     if (!canUnparent) ImGui::PopStyleVar();
                 }
-                else // UIObjects mode
+                // UIObjects mode
+                else 
                 {
                     const auto& uiObjects = scene->GetUIObjects();
                     
@@ -1480,22 +1384,20 @@ namespace ENGINE
                             continue;
                         }
 
-                        // Use unique ID for selection (use object pointer to ensure uniqueness)
+                        // use object pointer to ensure uniqueness
                         ImGui::PushID(static_cast<void*>(uiObject.get()));
                         
-                        // Use UIObject name (ensure it's never empty for ImGui)
+                        // use UIObject name
                         std::string label = uiObject->GetName();
                         if (label.empty())
                         {
                             label = "UIObject";
                         }
 
-                        // Check if this UIObject is selected
                         bool isSelected = (m_selectedUIObject.get() == uiObject.get());
                         
                         if (ImGui::Selectable(label.c_str(), isSelected))
                         {
-                            // If clicking the already selected UIObject, deselect it
                             if (isSelected)
                             {
                                 m_selectedUIObject.reset();
@@ -1510,7 +1412,6 @@ namespace ENGINE
                         ImGui::PopID();
                     }
                     
-                    // Add "Create UIObject" button at bottom
                     ImGui::Separator();
                     if (ImGui::Button("Create UIObject", ImVec2(-1, 0)))
                     {
@@ -1521,14 +1422,12 @@ namespace ENGINE
                             if (scene)
                             {
                                 auto newUIObject = scene->CreateUIObject();
-                                // Name will be auto-generated in UIObject constructor
+                                // name generated in uiObject constructor
                                 
-                                // Ensure UIObject is added to UISystem immediately so it appears in editor view
                                 auto uiSystem = core->GetUISystem();
                                 if (uiSystem && uiSystem->IsInitialized())
                                 {
                                     uiSystem->AddUIObject(newUIObject);
-                                    // Ensure UIObject is started so components are initialized
                                     newUIObject->Start();
                                 }
                                 
@@ -1561,7 +1460,7 @@ namespace ENGINE
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 0.0f, 1.0f));
         }
         
-        // Get alive children
+        // get alive children
         const auto& children = gameObject->GetChildren();
         std::vector<GameObjectPtr> aliveChildren;
         for (const auto& child : children)
@@ -1573,14 +1472,14 @@ namespace ENGINE
         }
         bool hasChildren = !aliveChildren.empty();
         
-        // Setup tree node flags
+        // tree node flags
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
         if (isSelected) flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         
         bool nodeOpen = ImGui::TreeNodeEx(label.c_str(), flags);
         
-        // Handle selection
+        // handle selection
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
         {
             HandleGameObjectSelection(gameObject);
@@ -1617,16 +1516,14 @@ namespace ENGINE
             return;
         }
 
-        // Get scene view size
+        // scene view size
         ImVec2 viewportSize = ImGui::GetContentRegionAvail();
         int viewportWidth = static_cast<int>(viewportSize.x);
         int viewportHeight = static_cast<int>(viewportSize.y);
 
-        // Update scene view focus/hover state
         m_sceneViewFocused = ImGui::IsWindowFocused();
-        // Note: m_sceneViewHovered is set later when we check the invisible button
 
-        // Update render texture and editor camera aspect ratio if viewport size changed
+        // update  aspect ratio if viewport size changed
         if (viewportWidth > 0 && viewportHeight > 0 && 
             (viewportWidth != m_sceneViewWidth || viewportHeight != m_sceneViewHeight))
         {
@@ -1635,10 +1532,9 @@ namespace ENGINE
             float aspect = static_cast<float>(viewportWidth) / static_cast<float>(viewportHeight);
             m_editorCamera->SetAspectRatio(aspect);
             
-            // Resize render texture to match scene view size for better quality
             renderSystem->ResizeRenderTexture(viewportWidth, viewportHeight);
             
-            // Update UI anchors when viewport size changes (UI is rendered in viewport)
+            // update UI anchors
             auto activeScene = core->GetActiveScene();
             if (activeScene)
             {
@@ -1646,15 +1542,10 @@ namespace ENGINE
             }
         }
 
-        // Determine which texture to display (post-processed or raw)
+        // Determine which rendertexture to use, postprocessing or raw
         auto postProcessingSystem = core->GetPostProcessingSystem();
-        bool usePostProcessed = m_viewPostProcessing && 
-                                postProcessingSystem && 
-                                postProcessingSystem->IsEnabled() &&
-                                m_postProcessedTexture && 
-                                m_postProcessedTexture->IsValid();
+        bool usePostProcessed = m_viewPostProcessing && postProcessingSystem && postProcessingSystem->IsEnabled() && m_postProcessedTexture && m_postProcessedTexture->IsValid();
 
-        // Get render texture from render system or use post-processed texture
         std::shared_ptr<Texture> colorTexture;
         int textureWidth = 0;
         int textureHeight = 0;
@@ -1676,26 +1567,21 @@ namespace ENGINE
             }
         }
 
-        // Render based on hierarchy mode
+        // Hierarchy render
+        // UI Objects
         if (m_hierarchyMode == HierarchyMode::UIObjects)
         {
-            // Render UIObjects to a render texture, then display it in the view window
-            // This ensures proper positioning and scaling relative to the view window
-            
-            // Create or resize UI render texture if needed
             if (viewportWidth > 0 && viewportHeight > 0)
             {
                 bool needsCreate = !m_uiRenderTexture || !m_uiRenderTexture->IsValid();
-                bool needsResize = !needsCreate && 
-                                 (m_uiRenderTexture->GetWidth() != viewportWidth ||
-                                  m_uiRenderTexture->GetHeight() != viewportHeight);
+                bool needsResize = !needsCreate && (m_uiRenderTexture->GetWidth() != viewportWidth || m_uiRenderTexture->GetHeight() != viewportHeight);
                 
                 if (needsCreate)
                 {
                     m_uiRenderTexture = std::make_shared<RenderTexture>();
                     if (!m_uiRenderTexture->Create(viewportWidth, viewportHeight))
                     {
-                        std::cerr << "EditorSystem: Failed to create UI render texture!" << std::endl;
+                        std::cerr << "EditorSystem: Failed to create UI render texture" << std::endl;
                         ImGui::Text("Failed to create UI render texture");
                         return;
                     }
@@ -1706,19 +1592,18 @@ namespace ENGINE
                 }
             }
             
-            // Render UIObjects to render texture
+            // Render uiObjects to render texture
             auto uiSystem = core->GetUISystem();
             if (uiSystem && uiSystem->IsInitialized() && m_uiRenderTexture && m_uiRenderTexture->IsValid())
             {
-                // Bind UI render texture
                 m_uiRenderTexture->Bind();
                 glViewport(0, 0, viewportWidth, viewportHeight);
                 
-                // Clear with dark background
+                // background
                 glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
                 
-                // Calculate scale factor from game window to view window
+                // scale factor from game window to view window
                 auto windowSystem = core->GetWindowSystem();
                 float scaleX = 1.0f;
                 float scaleY = 1.0f;
@@ -1732,38 +1617,25 @@ namespace ENGINE
                         scaleY = static_cast<float>(viewportHeight) / static_cast<float>(gameWindowHeight);
                     }
                 }
-                
-                // UI anchor system handles positioning automatically
-                // No need to manually adjust positions here
-                
-                // Set up rendering state for UI
+             
                 uiSystem->BeginRender();
                 
-                // Render UIObjects - anchor system handles positioning
                 uiSystem->Render(viewportWidth, viewportHeight);
                 
-                // End rendering state
                 uiSystem->EndRender();
                 
-                // Unbind render texture
                 m_uiRenderTexture->Unbind();
-                
-                // Restore viewport (ImGui will set its own viewport)
+
                 if (windowSystem)
                 {
                     glViewport(0, 0, windowSystem->GetWidth(), windowSystem->GetHeight());
                 }
                 
-                // Display the render texture in ImGui at full size
+                // display the render texture in editor
                 auto colorTexture = m_uiRenderTexture->GetColorTexture();
                 if (colorTexture && colorTexture->id() != 0)
                 {
-                    // Display at full viewport size (no aspect ratio scaling for UI)
-                    // UI should fill the view window
-                    ImVec2 displaySize = viewportSize;
-                    
-                    // Display the UI render texture
-                    // ImGui uses (0,1) to (1,0) for texture coordinates (flipped Y)
+                    ImVec2 displaySize = viewportSize;   
                     ImGui::Image((void*)(intptr_t)colorTexture->id(), displaySize, ImVec2(0, 1), ImVec2(1, 0));
                 }
             }
@@ -1781,32 +1653,31 @@ namespace ENGINE
         }
         else // GameObjects mode
         {
-            // Render 3D scene
+            // render 3D scene
             if (colorTexture)
             {
                 if (colorTexture && textureWidth > 0 && textureHeight > 0)
                 {
-                    // Calculate aspect ratio of render texture
+                    // aspect ratio of render texture
                     float textureAspect = static_cast<float>(textureWidth) / static_cast<float>(textureHeight);
                     
-                    // Calculate display size maintaining aspect ratio
                     float viewportAspect = viewportSize.x / viewportSize.y;
                     ImVec2 displaySize;
                     
                     if (viewportAspect > textureAspect)
                     {
-                        // Viewport is wider - fit to height
+                        // fit tp height
                         displaySize.y = viewportSize.y;
                         displaySize.x = viewportSize.y * textureAspect;
                     }
                     else
                     {
-                        // Viewport is taller - fit to width
+                        // fit to width
                         displaySize.x = viewportSize.x;
                         displaySize.y = viewportSize.x / textureAspect;
                     }
                     
-                    // Center the image
+                    // Center image
                     float offsetX = (viewportSize.x - displaySize.x) * 0.5f;
                     float offsetY = (viewportSize.y - displaySize.y) * 0.5f;
                     
@@ -1819,30 +1690,25 @@ namespace ENGINE
                         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + offsetY);
                     }
                     
-                    // Store cursor position before creating widgets
+                    // Store cursor position
                     ImVec2 imageStartPos = ImGui::GetCursorPos();
                     
-                    // Create an invisible button to detect hover
-                    // This button will be overlapped by the image below, but still detects hover
-                    ImGui::InvisibleButton("##SceneViewCameraControl", displaySize);
+                    // create an invisible button to detect when cursor is on view window, for editor camera movement
+                    ImGui::InvisibleButton("SceneViewCameraControl", displaySize);
                     bool imageHovered = ImGui::IsItemHovered();
                     bool rightMouseDownOnImage = ImGui::IsMouseDown(1) && imageHovered;
                     
-                    // Draw the image at the same position (overlapping the invisible button)
                     ImGui::SetCursorPos(imageStartPos);
                     ImGui::Image((void*)(intptr_t)colorTexture->id(), displaySize, ImVec2(0, 1), ImVec2(1, 0));
                     
-                    // Also check if the Image widget itself is hovered (as fallback)
                     bool imageWidgetHovered = ImGui::IsItemHovered();
                     
-                    // Update hover state - check if mouse is over the image
-                    // We'll check right mouse state separately in Update() to avoid frame delay issues
+                    // check if mouse is over view panel
                     m_sceneViewHovered = imageHovered || imageWidgetHovered;
                 }
             }
             else
             {
-                // Fallback: show placeholder
                 ImGui::Text("Scene view not available");
             }
         }
@@ -1858,7 +1724,7 @@ namespace ENGINE
 
         ImGui::Text("Transform");
 
-        // Position
+        // position
         glm::vec3 position = transform->GetPosition();
         float pos[3] = { position.x, position.y, position.z };
         if (ImGui::DragFloat3("Position", pos, 0.1f))
@@ -1876,18 +1742,16 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Scale - editable with validation
+        // Scale 
         glm::vec3 scale = transform->GetScale();
         float scaleArr[3] = { scale.x, scale.y, scale.z };
         
-        // Clamp scale values to prevent zero or negative values
-        const float minScale = 0.001f;  // Minimum scale to prevent rendering issues
-        const float maxScale = 1000.0f; // Maximum scale to prevent extreme values
+        // Clamp scale values to prevent zero or negative values and values too large
+        const float minScale = 0.001f; 
+        const float maxScale = 1000.0f; 
         
-        // Use DragFloat3 with min/max constraints
         if (ImGui::DragFloat3("Scale", scaleArr, 0.01f, minScale, maxScale, "%.3f"))
         {
-            // Validate and clamp each component
             glm::vec3 newScale;
             newScale.x = glm::clamp(scaleArr[0], minScale, maxScale);
             newScale.y = glm::clamp(scaleArr[1], minScale, maxScale);
@@ -1905,7 +1769,7 @@ namespace ENGINE
             return;
         }
 
-        // Control Mode
+        // camera control mode
         int controlMode = static_cast<int>(camera->GetControlMode());
         const char* modeNames[] = { "Rotation", "Look At" };
         if (ImGui::Combo("Control Mode", &controlMode, modeNames, 2))
@@ -1914,7 +1778,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Look At Position (only visible in LOOK_AT mode)
         if (camera->GetControlMode() == CameraComponent::LOOK_AT)
         {
             glm::vec3 lookAt = camera->GetLookAt();
@@ -1926,7 +1789,6 @@ namespace ENGINE
             }
         }
 
-        // FOV
         float fov = camera->GetFOV();
         if (ImGui::DragFloat("FOV", &fov, 1.0f, 30.0f, 120.0f))
         {
@@ -1934,7 +1796,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Near Plane
         float nearPlane = camera->GetNearPlane();
         if (ImGui::DragFloat("Near Plane", &nearPlane, 0.01f, 0.01f, 10.0f))
         {
@@ -1942,7 +1803,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Far Plane
         float farPlane = camera->GetFarPlane();
         if (ImGui::DragFloat("Far Plane", &farPlane, 1.0f, 10.0f, 1000.0f))
         {
@@ -1960,7 +1820,6 @@ namespace ENGINE
 
         auto& resourceManager = ResourceManager::GetInstance();
 
-        // Model dropdown
         std::string currentModel = render->GetModelPath();
         if (ImGui::BeginCombo("Model", currentModel.empty() ? "None" : currentModel.c_str()))
         {
@@ -1986,7 +1845,6 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
-        // Texture dropdown
         std::string currentTexture = render->GetTexturePath();
         if (ImGui::BeginCombo("Texture", currentTexture.empty() ? "None" : currentTexture.c_str()))
         {
@@ -2012,7 +1870,6 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
-        // Texture Filter dropdown (Linear = default, mipmaps; Nearest = pixelated)
         const char* filterLabels[] = { "Linear", "Nearest" };
         TextureFilter currentFilter = render->GetTextureFilter();
         int filterIndex = (currentFilter == TextureFilter::Linear) ? 0 : 1;
@@ -2034,13 +1891,12 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
-        // Shader dropdown
         std::string currentShader = render->GetShaderName();
         if (ImGui::BeginCombo("Shader", currentShader.empty() ? "None" : currentShader.c_str()))
         {
             if (ImGui::Selectable("None", currentShader.empty()))
             {
-                // Set to "default" shader when "None" is selected
+                // set to default when none seleted
                 render->SetShaderName("Default");
                 auto shader = resourceManager.GetShader("Default");
                 if (shader)
@@ -2071,7 +1927,6 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
-        // Texture Tiling controls
         ImGui::Separator();
         ImGui::Spacing();
         bool tilingEnabled = render->IsTextureTilingEnabled();
@@ -2091,7 +1946,6 @@ namespace ENGINE
             }
         }
 
-        // Backface Culling control
         ImGui::Separator();
         ImGui::Spacing();
         bool disableBackfaceCulling = render->IsBackfaceCullingDisabled();
@@ -2111,7 +1965,6 @@ namespace ENGINE
 
         ImGui::Text("BoxCollider");
 
-        // Center Offset
         glm::vec3 centerOffset = boxCollider->GetCenterOffset();
         float center[3] = { centerOffset.x, centerOffset.y, centerOffset.z };
         if (ImGui::DragFloat3("Center Offset", center, 0.1f))
@@ -2120,7 +1973,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Half Extents
         glm::vec3 halfExtents = boxCollider->GetHalfExtents();
         float extents[3] = { halfExtents.x, halfExtents.y, halfExtents.z };
         if (ImGui::DragFloat3("Half Extents", extents, 0.1f, 0.001f, 1000.0f))
@@ -2129,7 +1981,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Is Trigger
         bool isTrigger = boxCollider->IsTrigger();
         if (ImGui::Checkbox("Is Trigger", &isTrigger))
         {
@@ -2147,7 +1998,6 @@ namespace ENGINE
 
         ImGui::Text("Rigidbody");
 
-        // Mass
         float mass = rigidbody->GetMass();
         if (ImGui::DragFloat("Mass", &mass, 0.1f, 0.001f, 1000.0f))
         {
@@ -2155,7 +2005,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Use Gravity
         bool useGravity = rigidbody->GetUseGravity();
         if (ImGui::Checkbox("Use Gravity", &useGravity))
         {
@@ -2163,7 +2012,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Initial Velocity (editable)
         glm::vec3 initialVelocity = rigidbody->GetInitialVelocity();
         float initialVel[3] = { initialVelocity.x, initialVelocity.y, initialVelocity.z };
         if (ImGui::DragFloat3("Initial Velocity", initialVel, 0.1f))
@@ -2172,11 +2020,9 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Velocity (read-only display - current runtime velocity)
         glm::vec3 velocity = rigidbody->GetVelocity();
         ImGui::Text("Velocity: (%.2f, %.2f, %.2f)", velocity.x, velocity.y, velocity.z);
 
-        // Restitution
         float restitution = rigidbody->GetRestitution();
         if (ImGui::DragFloat("Restitution", &restitution, 0.01f, 0.0f, 1.0f))
         {
@@ -2184,7 +2030,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Friction
         float friction = rigidbody->GetFriction();
         if (ImGui::DragFloat("Friction", &friction, 0.01f, 0.0f, 1.0f))
         {
@@ -2200,26 +2045,23 @@ namespace ENGINE
             return;
         }
 
-        // Use ScriptRegistry directly as it's the source of truth for available scripts
         auto& scriptRegistry = ScriptRegistry::GetInstance();
 
-        // Script dropdown with search/filter capability
+        // Script dropdown with search 
         std::string currentScript = script->GetScriptTypeName();
         std::string previewText = currentScript.empty() ? "None" : currentScript;
         
         if (ImGui::BeginCombo("Script", previewText.c_str()))
         {
-            // Always show "None" option to clear the script
             if (ImGui::Selectable("None", currentScript.empty()))
             {
                 script->SetScriptTypeName("");
                 MarkSceneDirty();
             }
-            
-            // Get all available scripts from ScriptRegistry
+
             auto scriptNames = scriptRegistry.GetAllScriptNames();
             
-            // Show all available scripts
+            // show all available scripts
             for (const auto& name : scriptNames)
             {
                 bool isSelected = (name == currentScript);
@@ -2234,7 +2076,6 @@ namespace ENGINE
                 }
             }
             
-            // Show message if no scripts are available
             if (scriptNames.empty())
             {
                 ImGui::TextDisabled("No scripts available");
@@ -2243,7 +2084,7 @@ namespace ENGINE
             ImGui::EndCombo();
         }
         
-        // Show current script status
+        // current script status
         if (!currentScript.empty())
         {
             bool hasScript = scriptRegistry.HasScript(currentScript);
@@ -2269,7 +2110,6 @@ namespace ENGINE
             return;
         }
 
-        // Color
         glm::vec3 color = pointLight->GetColor();
         float colorArray[3] = { color.x, color.y, color.z };
         if (ImGui::ColorEdit3("Color", colorArray))
@@ -2278,7 +2118,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Diffuse Amount
         float diffuseAmount = pointLight->GetDiffuseAmount();
         if (ImGui::SliderFloat("Diffuse Amount", &diffuseAmount, 0.0f, 2.0f))
         {
@@ -2286,7 +2125,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Specular Amount
         float specularAmount = pointLight->GetSpecularAmount();
         if (ImGui::SliderFloat("Specular Amount", &specularAmount, 0.0f, 2.0f))
         {
@@ -2294,7 +2132,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Intensity
         float intensity = pointLight->GetIntensity();
         if (ImGui::SliderFloat("Intensity", &intensity, 0.0f, 10.0f))
         {
@@ -2302,14 +2139,13 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Range
         float range = pointLight->GetRange();
         if (ImGui::SliderFloat("Range", &range, 0.1f, 100.0f))
         {
             pointLight->SetRange(range);
             MarkSceneDirty();
         }
-        ImGui::TextDisabled("Distance at which light fades to zero (higher = longer range)");
+        ImGui::TextDisabled("Distance at which light fades");
     }
 
     void EditorSystem::RenderAudioSourceInspector(std::shared_ptr<AudioSourceComponent> audioSource)
@@ -2321,7 +2157,6 @@ namespace ENGINE
 
         auto& resourceManager = ResourceManager::GetInstance();
 
-        // Audio file dropdown
         std::string currentAudio = audioSource->GetAudioPath();
         if (ImGui::BeginCombo("Audio", currentAudio.empty() ? "None" : currentAudio.c_str()))
         {
@@ -2347,7 +2182,6 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
-        // Volume
         float volume = audioSource->GetVolume();
         if (ImGui::SliderFloat("Volume", &volume, 0.0f, 1.0f))
         {
@@ -2355,7 +2189,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Loop
         bool loop = audioSource->GetLoop();
         if (ImGui::Checkbox("Loop", &loop))
         {
@@ -2363,7 +2196,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Play on Start
         bool playOnStart = audioSource->GetPlayOnStart();
         if (ImGui::Checkbox("Play on Start", &playOnStart))
         {
@@ -2371,7 +2203,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Use Proximity
         bool useProximity = audioSource->GetUseProximity();
         if (ImGui::Checkbox("Use Proximity", &useProximity))
         {
@@ -2379,10 +2210,9 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Proximity settings (only show if proximity is enabled)
+        // only show if proximity is enabled
         if (useProximity)
         {
-            // Radius
             float radius = audioSource->GetRadius();
             if (ImGui::SliderFloat("Radius", &radius, 0.1f, 100.0f))
             {
@@ -2391,7 +2221,6 @@ namespace ENGINE
             }
             ImGui::TextDisabled("Hearing radius for proximity audio");
 
-            // Falloff Gradient
             float falloffGradient = audioSource->GetFalloffGradient();
             if (ImGui::SliderFloat("Falloff Gradient", &falloffGradient, 0.0f, 5.0f))
             {
@@ -2401,7 +2230,6 @@ namespace ENGINE
             ImGui::TextDisabled("Volume falloff curve (1.0 = linear, >1.0 = sharp falloff)");
         }
 
-        // Play/Stop buttons
         ImGui::Separator();
         if (audioSource->IsPlaying())
         {
@@ -2427,8 +2255,7 @@ namespace ENGINE
         }
 
         ImGui::Text("AudioListener Component");
-        ImGui::TextDisabled("Attach to player GameObject to hear proximity-based audio");
-        ImGui::TextDisabled("Position is derived from TransformComponent");
+        ImGui::TextDisabled("Attach to player GameObject to hear proximity based audio");
     }
 
     void EditorSystem::RenderInspector()
@@ -2437,7 +2264,7 @@ namespace ENGINE
         {
             if (m_selectedGameObject)
             {
-                // Name editing at top
+                // gameobject name editing
                 ImGui::Text("Name:");
                 char nameBuffer[256];
                 strncpy_s(nameBuffer, m_selectedGameObject->GetName().c_str(), sizeof(nameBuffer) - 1);
@@ -2445,13 +2272,13 @@ namespace ENGINE
                 if (ImGui::InputText("##GameObjectName", nameBuffer, sizeof(nameBuffer)))
                 {
                     std::string newName = std::string(nameBuffer);
-                    // Prevent empty names - use default if empty
+                    // prevent empty names
                     if (newName.empty())
                     {
                         newName = "GameObject";
                     }
                     
-                    // Check for duplicate names and make unique if needed
+                    // duplicate names check and make unqiue
                     auto core = m_core.lock();
                     if (core)
                     {
@@ -2467,7 +2294,6 @@ namespace ENGINE
                 }
                 ImGui::Separator();
 
-                // Render component list
                 RenderComponentList(m_selectedGameObject);
                 
                 // Delete GameObject button at bottom
@@ -2493,11 +2319,12 @@ namespace ENGINE
                 ImGui::Text("No GameObject selected");
             }
         }
-        else // UIObjects mode
+        // UIObjects mode
+        else 
         {
             if (m_selectedUIObject)
             {
-                // Name editing at top
+                // uiobjet name editing
                 ImGui::Text("Name:");
                 char nameBuffer[256];
                 strncpy_s(nameBuffer, m_selectedUIObject->GetName().c_str(), sizeof(nameBuffer) - 1);
@@ -2505,13 +2332,13 @@ namespace ENGINE
                 if (ImGui::InputText("##UIObjectName", nameBuffer, sizeof(nameBuffer)))
                 {
                     std::string newName = std::string(nameBuffer);
-                    // Prevent empty names - use default if empty
+                    // prevent empty names
                     if (newName.empty())
                     {
                         newName = "UIObject";
                     }
                     
-                    // Check for duplicate names and make unique if needed
+                    // duplicate names check and make unqiue
                     auto core = m_core.lock();
                     if (core)
                     {
@@ -2527,7 +2354,6 @@ namespace ENGINE
                 }
                 ImGui::Separator();
                 
-                // Render UI component list
                 RenderUIComponentList(m_selectedUIObject);
                 
                 // Delete UIObject button at bottom
@@ -2563,10 +2389,6 @@ namespace ENGINE
         }
 
         // Get all components from the GameObject
-        // Since GameObject doesn't expose component iteration directly,
-        // we'll check for known component types
-
-        // Get component references for Add Component popup and rendering
         auto render = gameObject->GetComponent<RenderComponent>();
         auto camera = gameObject->GetComponent<CameraComponent>();
         auto script = gameObject->GetComponent<ScriptComponent>();
@@ -2578,7 +2400,7 @@ namespace ENGINE
         auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
         auto audioListener = gameObject->GetComponent<AudioListenerComponent>();
 
-        // Transform Component (fully implemented, always present, can't remove)
+        // Transform Component allways present
         auto transform = gameObject->GetComponent<TransformComponent>();
         if (transform)
         {
@@ -2588,7 +2410,6 @@ namespace ENGINE
             }
         }
 
-        // Render Component
         if (render)
         {
             if (ImGui::CollapsingHeader("Render Component"))
@@ -2605,7 +2426,6 @@ namespace ENGINE
             }
         }
 
-        // Camera Component
         if (camera)
         {
             if (ImGui::CollapsingHeader("Camera Component"))
@@ -2622,7 +2442,6 @@ namespace ENGINE
             }
         }
 
-        // Script Component
         if (script)
         {
             if (ImGui::CollapsingHeader("Script Component"))
@@ -2639,7 +2458,6 @@ namespace ENGINE
             }
         }
 
-        // BoxCollider Component
         if (boxCollider)
         {
             if (ImGui::CollapsingHeader("BoxCollider Component"))
@@ -2656,7 +2474,6 @@ namespace ENGINE
             }
         }
 
-        // Rigidbody Component
         if (rigidbody)
         {
             if (ImGui::CollapsingHeader("Rigidbody Component"))
@@ -2672,8 +2489,6 @@ namespace ENGINE
                 RenderRigidbodyInspector(rigidbody);
             }
         }
-
-        // Input Component
         if (input)
         {
             if (ImGui::CollapsingHeader("Input Component"))
@@ -2690,7 +2505,6 @@ namespace ENGINE
             }
         }
 
-        // ShaderUniform Component
         if (uniforms)
         {
             if (ImGui::CollapsingHeader("ShaderUniform Component"))
@@ -2707,7 +2521,6 @@ namespace ENGINE
             }
         }
 
-        // PointLight Component
         if (pointLight)
         {
             if (ImGui::CollapsingHeader("PointLight Component"))
@@ -2724,7 +2537,6 @@ namespace ENGINE
             }
         }
 
-        // AudioSource Component
         if (audioSource)
         {
             if (ImGui::CollapsingHeader("AudioSource Component"))
@@ -2741,7 +2553,6 @@ namespace ENGINE
             }
         }
 
-        // AudioListener Component
         if (audioListener)
         {
             if (ImGui::CollapsingHeader("AudioListener Component"))
@@ -2758,7 +2569,7 @@ namespace ENGINE
             }
         }
 
-        // Add Component button
+        // add Component button
         ImGui::Separator();
         if (ImGui::Button("Add Component", ImVec2(-1, 0)))
         {
@@ -2767,7 +2578,7 @@ namespace ENGINE
 
         if (ImGui::BeginPopup("AddComponentPopup"))
         {
-            // List of available component types
+            // available component types list
             std::vector<std::pair<std::string, bool>> componentTypes = {
                 {"RenderComponent", render != nullptr},
                 {"CameraComponent", camera != nullptr},
@@ -2804,11 +2615,9 @@ namespace ENGINE
             return "Unknown";
         }
 
-        // Use typeid to get component type name
+        // typeid to get component type name
         const char* typeName = typeid(*component).name();
         
-        // On MSVC, typeid returns decorated names, so we might want to clean them up
-        // For now, just return as-is
         return std::string(typeName);
     }
 
@@ -2821,7 +2630,6 @@ namespace ENGINE
 
         ImGui::Text("UITransform");
 
-        // Anchor selection
         const char* anchorNames[] = {
             "Top Left", "Top Center", "Top Right",
             "Left Center", "Center", "Right Center",
@@ -2830,33 +2638,25 @@ namespace ENGINE
         int currentAnchor = static_cast<int>(transform->GetAnchor());
         if (ImGui::Combo("Anchor", &currentAnchor, anchorNames, 9))
         {
-            // Use scene view size (viewport) instead of full window size
-            // since UI is rendered in the viewport, not the full window
+            // Use scene view size not full window size
             int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
             int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
             
-            transform->SetAnchor(
-                static_cast<UITransformComponent::Anchor>(currentAnchor),
-                viewportWidth,
-                viewportHeight
-            );
+            transform->SetAnchor(static_cast<UITransformComponent::Anchor>(currentAnchor), viewportWidth, viewportHeight );
             MarkSceneDirty();
         }
 
-        // Position
         glm::vec2 position = transform->GetPosition();
         float pos[2] = { position.x, position.y };
         if (ImGui::DragFloat2("Position", pos, 1.0f))
         {
             transform->SetPosition(glm::vec2(pos[0], pos[1]));
-            // Recalculate anchor with current viewport size to update offset correctly
             int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
             int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
             transform->RecalculateAnchorOffset(viewportWidth, viewportHeight);
             MarkSceneDirty();
         }
 
-        // Size
         glm::vec2 size = transform->GetSize();
         float sizeArr[2] = { size.x, size.y };
         if (ImGui::DragFloat2("Size", sizeArr, 1.0f))
@@ -2875,7 +2675,6 @@ namespace ENGINE
 
         ImGui::Text("UIButton");
 
-        // Text
         std::string text = button->GetText();
         char textBuffer[256];
         strncpy_s(textBuffer, text.c_str(), sizeof(textBuffer) - 1);
@@ -2886,14 +2685,12 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Font selection
         auto& resourceManager = ResourceManager::GetInstance();
         std::string currentFontPath = button->GetFontPath();
         std::string previewText = currentFontPath.empty() ? "Default" : currentFontPath;
         
         if (ImGui::BeginCombo("Font", previewText.c_str()))
         {
-            // Show "Default" option (empty path)
             if (ImGui::Selectable("Default", currentFontPath.empty()))
             {
                 button->SetFontPath("");
@@ -2911,7 +2708,6 @@ namespace ENGINE
                 }
             }
             
-            // Get all available fonts
             auto fontFiles = resourceManager.GetAvailableFontFiles();
             
             // Show all available fonts
@@ -2923,7 +2719,7 @@ namespace ENGINE
                     button->SetFontPath(fontPath);
                     MarkSceneDirty();
                     
-                    // Clean up unused fonts after font change
+                    // clean up unused fonts after font change
                     auto core = m_core.lock();
                     if (core)
                     {
@@ -2940,7 +2736,6 @@ namespace ENGINE
                 }
             }
             
-            // Show message if no fonts are available
             if (fontFiles.empty())
             {
                 ImGui::TextDisabled("No fonts available");
@@ -2949,7 +2744,6 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
-        // Font size
         unsigned int fontSize = button->GetFontSize();
         int fontSizeInt = static_cast<int>(fontSize);
         if (ImGui::DragInt("Font Size", &fontSizeInt, 1.0f, 0, 200, "%d", ImGuiSliderFlags_AlwaysClamp))
@@ -2959,7 +2753,7 @@ namespace ENGINE
                 button->SetFontSize(static_cast<unsigned int>(fontSizeInt));
                 MarkSceneDirty();
                 
-                // Clean up unused fonts after font size change
+                // clean up unused fonts after font size change
                 auto core = m_core.lock();
                 if (core)
                 {
@@ -2972,7 +2766,6 @@ namespace ENGINE
             }
         }
 
-        // Colors
         ImGui::Text("Colors:");
         
         glm::vec4 color = button->GetColor();
@@ -2999,7 +2792,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Text color
         ImGui::Separator();
         ImGui::Text("Text Color:");
         glm::vec4 textColor = button->GetTextColor();
@@ -3010,7 +2802,6 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Script selection
         ImGui::Separator();
         ImGui::Text("Script:");
         auto& scriptRegistry = ScriptRegistry::GetInstance();
@@ -3019,17 +2810,14 @@ namespace ENGINE
         
         if (ImGui::BeginCombo("Button Script", previewText.c_str()))
         {
-            // Always show "None" option to clear the script
             if (ImGui::Selectable("None", currentScript.empty()))
             {
                 button->SetScriptTypeName("");
                 MarkSceneDirty();
             }
             
-            // Get all available scripts from ScriptRegistry
             auto scriptNames = scriptRegistry.GetAllScriptNames();
-            
-            // Show all available scripts
+
             for (const auto& name : scriptNames)
             {
                 bool isSelected = (name == currentScript);
@@ -3044,7 +2832,6 @@ namespace ENGINE
                 }
             }
             
-            // Show message if no scripts are available
             if (scriptNames.empty())
             {
                 ImGui::TextDisabled("No scripts available");
@@ -3063,7 +2850,6 @@ namespace ENGINE
 
         ImGui::Text("UIText");
 
-        // Text content
         std::string textContent = text->GetText();
         char textBuffer[256];
         strncpy_s(textBuffer, textContent.c_str(), sizeof(textBuffer) - 1);
@@ -3074,20 +2860,17 @@ namespace ENGINE
             MarkSceneDirty();
         }
 
-        // Font selection
         auto& resourceManager = ResourceManager::GetInstance();
         std::string currentFontPath = text->GetFontPath();
         std::string previewText = currentFontPath.empty() ? "Default" : currentFontPath;
         
         if (ImGui::BeginCombo("Font", previewText.c_str()))
         {
-            // Show "Default" option (empty path)
             if (ImGui::Selectable("Default", currentFontPath.empty()))
             {
                 text->SetFontPath("");
                 MarkSceneDirty();
                 
-                // Clean up unused fonts after font change
                 auto core = m_core.lock();
                 if (core)
                 {
@@ -3099,10 +2882,7 @@ namespace ENGINE
                 }
             }
             
-            // Get all available fonts
             auto fontFiles = resourceManager.GetAvailableFontFiles();
-            
-            // Show all available fonts
             for (const auto& fontPath : fontFiles)
             {
                 bool isSelected = (fontPath == currentFontPath);
@@ -3111,7 +2891,6 @@ namespace ENGINE
                     text->SetFontPath(fontPath);
                     MarkSceneDirty();
                     
-                    // Clean up unused fonts after font change
                     auto core = m_core.lock();
                     if (core)
                     {
@@ -3128,7 +2907,6 @@ namespace ENGINE
                 }
             }
             
-            // Show message if no fonts are available
             if (fontFiles.empty())
             {
                 ImGui::TextDisabled("No fonts available");
@@ -3137,7 +2915,6 @@ namespace ENGINE
             ImGui::EndCombo();
         }
 
-        // Font size
         unsigned int fontSize = text->GetFontSize();
         int fontSizeInt = static_cast<int>(fontSize);
         if (ImGui::DragInt("Font Size", &fontSizeInt, 1.0f, 0, 200, "%d", ImGuiSliderFlags_AlwaysClamp))
@@ -3147,7 +2924,6 @@ namespace ENGINE
                 text->SetFontSize(static_cast<unsigned int>(fontSizeInt));
                 MarkSceneDirty();
                 
-                // Clean up unused fonts after font size change
                 auto core = m_core.lock();
                 if (core)
                 {
@@ -3160,7 +2936,6 @@ namespace ENGINE
             }
         }
 
-        // Color
         glm::vec4 color = text->GetColor();
         float colorArray[4] = { color.r, color.g, color.b, color.a };
         if (ImGui::ColorEdit4("Color", colorArray, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreview))
@@ -3177,7 +2952,7 @@ namespace ENGINE
             return;
         }
 
-        // UITransform Component (fully implemented, always present, can't remove)
+        // UITransform Component allways present
         auto transform = uiObject->GetComponent<UITransformComponent>();
         if (transform)
         {
@@ -3187,7 +2962,6 @@ namespace ENGINE
             }
         }
 
-        // UIButton Component (display and edit)
         auto button = uiObject->GetComponent<UIButtonComponent>();
         if (button)
         {
@@ -3205,7 +2979,6 @@ namespace ENGINE
             }
         }
 
-        // UIText Component (display and edit)
         auto text = uiObject->GetComponent<UITextComponent>();
         if (text)
         {
@@ -3223,7 +2996,6 @@ namespace ENGINE
             }
         }
 
-        // Add Component button
         ImGui::Separator();
         if (ImGui::Button("Add Component", ImVec2(-1, 0)))
         {
@@ -3232,7 +3004,6 @@ namespace ENGINE
 
         if (ImGui::BeginPopup("AddUIComponentPopup"))
         {
-            // List of available UI component types
             if (!button)
             {
                 if (ImGui::MenuItem("UIButtonComponent"))
@@ -3368,7 +3139,7 @@ namespace ENGINE
         {
             uiObject->AddComponent<UIButtonComponent>();
             
-            // Set initial position to 0,0 with BottomLeft anchor for new buttons
+            // set initiaal position to 0,0 with BottomLeft anchor for new buttons
             auto transform = uiObject->GetComponent<UITransformComponent>();
             if (transform)
             {
@@ -3378,13 +3149,6 @@ namespace ENGINE
                     int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
                     int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
                     
-                    // Get window size as fallback
-                    auto windowSystem = core->GetWindowSystem();
-                    if (windowSystem && viewportWidth <= 0)
-                    {
-                        viewportWidth = windowSystem->GetWidth();
-                        viewportHeight = windowSystem->GetHeight();
-                    }
                     
                     if (viewportWidth > 0 && viewportHeight > 0)
                     {
@@ -3394,14 +3158,12 @@ namespace ENGINE
                 }
             }
             
-            // Ensure UIObject is added to UISystem immediately so it appears in editor view
             auto core = m_core.lock();
             if (core)
             {
                 auto uiSystem = core->GetUISystem();
                 if (uiSystem && uiSystem->IsInitialized())
                 {
-                    // Check if UIObject is already in UISystem
                     const auto& uiObjects = uiSystem->GetUIObjects();
                     bool alreadyAdded = false;
                     for (const auto& existing : uiObjects)
@@ -3413,12 +3175,9 @@ namespace ENGINE
                         }
                     }
                     
-                    // Add to UISystem if not already there
                     if (!alreadyAdded)
                     {
                         uiSystem->AddUIObject(uiObject);
-                        // Ensure UIObject is started so components are initialized
-                        // Start() is safe to call multiple times (checks m_started internally)
                         uiObject->Start();
                     }
                 }
@@ -3428,7 +3187,7 @@ namespace ENGINE
         {
             uiObject->AddComponent<UITextComponent>();
             
-            // Set initial position to 0,0 with BottomLeft anchor for new text components
+            // set initiaal position to 0,0 with BottomLeft anchor for new text
             auto transform = uiObject->GetComponent<UITransformComponent>();
             if (transform)
             {
@@ -3437,14 +3196,7 @@ namespace ENGINE
                 {
                     int viewportWidth = m_sceneViewWidth > 0 ? m_sceneViewWidth : 1280;
                     int viewportHeight = m_sceneViewHeight > 0 ? m_sceneViewHeight : 720;
-                    
-                    // Get window size as fallback
-                    auto windowSystem = core->GetWindowSystem();
-                    if (windowSystem && viewportWidth <= 0)
-                    {
-                        viewportWidth = windowSystem->GetWidth();
-                        viewportHeight = windowSystem->GetHeight();
-                    }
+                 
                     
                     if (viewportWidth > 0 && viewportHeight > 0)
                     {
@@ -3454,14 +3206,12 @@ namespace ENGINE
                 }
             }
             
-            // Ensure UIObject is added to UISystem immediately so it appears in editor view
             auto core = m_core.lock();
             if (core)
             {
                 auto uiSystem = core->GetUISystem();
                 if (uiSystem && uiSystem->IsInitialized())
                 {
-                    // Check if UIObject is already in UISystem
                     const auto& uiObjects = uiSystem->GetUIObjects();
                     bool alreadyAdded = false;
                     for (const auto& existing : uiObjects)
@@ -3473,11 +3223,9 @@ namespace ENGINE
                         }
                     }
                     
-                    // Add to UISystem if not already there
                     if (!alreadyAdded)
                     {
                         uiSystem->AddUIObject(uiObject);
-                        // Ensure UIObject is started so components are initialized
                         uiObject->Start();
                     }
                 }
@@ -3522,13 +3270,11 @@ namespace ENGINE
         std::string candidateName = baseName;
         int suffix = 0;
         
-        // Check if base name is already unique (excluding the object being renamed)
+        // Check if base name is already unique 
         bool isUnique = true;
         for (const auto& gameObject : gameObjects)
         {
-            if (gameObject && gameObject->IsAlive() && 
-                gameObject.get() != excludeObject.get() && 
-                gameObject->GetName() == candidateName)
+            if (gameObject && gameObject->IsAlive() && gameObject.get() != excludeObject.get() && gameObject->GetName() == candidateName)
             {
                 isUnique = false;
                 break;
@@ -3540,7 +3286,7 @@ namespace ENGINE
             return candidateName;
         }
         
-        // Find first available name by appending suffix
+        // find first available name by appenmding suffix
         while (true)
         {
             suffix++;
@@ -3549,9 +3295,7 @@ namespace ENGINE
             bool nameExists = false;
             for (const auto& gameObject : gameObjects)
             {
-                if (gameObject && gameObject->IsAlive() && 
-                    gameObject.get() != excludeObject.get() && 
-                    gameObject->GetName() == candidateName)
+                if (gameObject && gameObject->IsAlive() && gameObject.get() != excludeObject.get() && gameObject->GetName() == candidateName)
                 {
                     nameExists = true;
                     break;
@@ -3576,13 +3320,11 @@ namespace ENGINE
         std::string candidateName = baseName;
         int suffix = 0;
         
-        // Check if base name is already unique (excluding the object being renamed)
+        // Check if base name is already unique 
         bool isUnique = true;
         for (const auto& uiObject : uiObjects)
         {
-            if (uiObject && uiObject->IsAlive() && 
-                uiObject.get() != excludeObject.get() && 
-                uiObject->GetName() == candidateName)
+            if (uiObject && uiObject->IsAlive() && uiObject.get() != excludeObject.get() && uiObject->GetName() == candidateName)
             {
                 isUnique = false;
                 break;
@@ -3594,7 +3336,7 @@ namespace ENGINE
             return candidateName;
         }
         
-        // Find first available name by appending suffix
+        // find first available name by appenmding suffix
         while (true)
         {
             suffix++;
@@ -3603,9 +3345,7 @@ namespace ENGINE
             bool nameExists = false;
             for (const auto& uiObject : uiObjects)
             {
-                if (uiObject && uiObject->IsAlive() && 
-                    uiObject.get() != excludeObject.get() && 
-                    uiObject->GetName() == candidateName)
+                if (uiObject && uiObject->IsAlive() && uiObject.get() != excludeObject.get() && uiObject->GetName() == candidateName)
                 {
                     nameExists = true;
                     break;
@@ -3645,7 +3385,8 @@ namespace ENGINE
             duplicated->SetParent(newParent);
         }
 
-        // Copy TransformComponent
+        // copy all components (if present) over to duplicate object
+
         if (auto srcTransform = source->GetComponent<TransformComponent>())
         {
             auto dstTransform = duplicated->GetComponent<TransformComponent>();
@@ -3657,7 +3398,6 @@ namespace ENGINE
             }
         }
 
-        // Copy RenderComponent
         if (auto srcRender = source->GetComponent<RenderComponent>())
         {
             auto dstRender = duplicated->AddComponent<RenderComponent>();
@@ -3672,7 +3412,6 @@ namespace ENGINE
             dstRender->SetDisableBackfaceCulling(srcRender->IsBackfaceCullingDisabled());
         }
 
-        // Copy CameraComponent
         if (auto srcCamera = source->GetComponent<CameraComponent>())
         {
             auto dstCamera = duplicated->AddComponent<CameraComponent>(
@@ -3684,7 +3423,6 @@ namespace ENGINE
             dstCamera->SetUpVector(srcCamera->GetUp());
         }
 
-        // Copy ScriptComponent
         if (auto srcScript = source->GetComponent<ScriptComponent>())
         {
             auto dstScript = duplicated->AddComponent<ScriptComponent>();
@@ -3694,7 +3432,6 @@ namespace ENGINE
             }
         }
 
-        // Copy BoxColliderComponent
         if (auto srcCollider = source->GetComponent<BoxColliderComponent>())
         {
             auto dstCollider = duplicated->AddComponent<BoxColliderComponent>(
@@ -3703,7 +3440,6 @@ namespace ENGINE
             dstCollider->SetIsTrigger(srcCollider->IsTrigger());
         }
 
-        // Copy RigidbodyComponent
         if (auto srcRigidbody = source->GetComponent<RigidbodyComponent>())
         {
             auto dstRigidbody = duplicated->AddComponent<RigidbodyComponent>(
@@ -3714,14 +3450,12 @@ namespace ENGINE
             dstRigidbody->SetFriction(srcRigidbody->GetFriction());
         }
 
-        // Copy ShaderUniformComponent
         if (auto srcUniforms = source->GetComponent<ShaderUniformComponent>())
         {
             auto dstUniforms = duplicated->AddComponent<ShaderUniformComponent>();
             dstUniforms->SetShaderName(srcUniforms->GetShaderName());
         }
 
-        // Copy PointLightComponent
         if (auto srcPointLight = source->GetComponent<PointLightComponent>())
         {
             auto dstPointLight = duplicated->AddComponent<PointLightComponent>();
@@ -3732,7 +3466,6 @@ namespace ENGINE
             dstPointLight->SetRange(srcPointLight->GetRange());
         }
 
-        // Recursively duplicate all children, preserving hierarchy and order
         for (const auto& child : source->GetChildren())
         {
             if (child && child->IsAlive())

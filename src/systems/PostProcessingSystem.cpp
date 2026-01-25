@@ -10,11 +10,10 @@ namespace ENGINE
         , m_enabled(false)
         , m_initialized(false)
     {
-        // Initialize default parameters for common shaders
-        // Bloom shader parameters
-        m_shaderParameters["blurPasses"] = 10.0f;  // Number of blur passes for bloom
-        m_shaderParameters["blurDistance"] = 2.5f;  // Blur distance (tex_offset multiplier)
-        m_shaderParameters["gamma"] = 1.0f;  // Gamma correction for bloom
+        // default parameters 
+        m_shaderParameters["blurPasses"] = 10.0f;  
+        m_shaderParameters["blurDistance"] = 2.5f; 
+        m_shaderParameters["gamma"] = 1.0f;  
     }
 
     PostProcessingSystem::~PostProcessingSystem()
@@ -33,18 +32,16 @@ namespace ENGINE
         m_width = width;
         m_height = height;
 
-        // Initialize fullscreen quad
         m_fullscreenQuad.Initialize();
 
-        // Load Blur shader (needed for bloom effects)
         auto& resourceManager = ResourceManager::GetInstance();
         m_blurShader = resourceManager.GetShader("Blur");
         if (!m_blurShader)
         {
-            std::cerr << "PostProcessingSystem: Blur shader not found! Make sure Blur-VS.vs and Blur-FS.fs exist." << std::endl;
+            std::cerr << "PostProcessingSystem: blur shader not found" << std::endl;
         }
 
-        // Only create bloom textures if they're needed
+        // only create bloom textures if needd
         if (NeedsBloomTextures())
         {
             CreateBloomTextures();
@@ -64,7 +61,7 @@ namespace ENGINE
             m_selectedShaderName.clear();
             m_enabled = false;
             
-            // Destroy bloom textures if they're no longer needed
+            // dstroy bloom textures if theyre no longer needed
             if (previousNeededBloom && !NeedsBloomTextures())
             {
                 DestroyBloomTextures();
@@ -74,10 +71,10 @@ namespace ENGINE
 
         auto& resourceManager = ResourceManager::GetInstance();
         
-        // Validate that it's a post-processing shader
+        // check its a post-processing shader
         if (!resourceManager.IsPostProcessingShader(shaderName))
         {
-            std::cerr << "PostProcessingSystem: Shader '" << shaderName << "' is not a post-processing shader!" << std::endl;
+            std::cerr << "PostProcessingSystem: Shader '" << shaderName << "' is not a post-processing shader" << std::endl;
             return;
         }
 
@@ -90,13 +87,12 @@ namespace ENGINE
 
         m_selectedShader = shader;
         m_selectedShaderName = shaderName;
-        m_enabled = true;  // Auto-enable when shader is selected
+        m_enabled = true;
         
-        // Check if we need to create or destroy bloom textures
+        // check if we need to create or destroy bloom textures
         bool nowNeedsBloom = NeedsBloomTextures();
         if (nowNeedsBloom && !previousNeededBloom)
         {
-            // Need to create bloom textures
             if (m_initialized)
             {
                 CreateBloomTextures();
@@ -104,7 +100,6 @@ namespace ENGINE
         }
         else if (!nowNeedsBloom && previousNeededBloom)
         {
-            // No longer need bloom textures
             DestroyBloomTextures();
         }
         
@@ -118,16 +113,14 @@ namespace ENGINE
             return;
         }
 
-        // Only resize if dimensions actually changed
         if (m_initialized && m_width == width && m_height == height)
         {
-            return;  // Already correct size, no need to resize
+            return;  // no need to resize
         }
 
         m_width = width;
         m_height = height;
 
-        // Only resize bloom textures if they exist
         if (m_bloomPingPongTextures[0])
         {
             m_bloomPingPongTextures[0]->Resize(width, height);
@@ -140,7 +133,6 @@ namespace ENGINE
 
     void PostProcessingSystem::ApplyBloom(std::shared_ptr<Texture> inputTexture, std::shared_ptr<RenderTexture> outputRenderTexture)
     {
-        // Determine output dimensions
         int outputWidth = m_width;
         int outputHeight = m_height;
         if (outputRenderTexture && outputRenderTexture->IsValid())
@@ -151,7 +143,7 @@ namespace ENGINE
 
         if (!m_enabled || !m_selectedShader)
         {
-            // Post-processing disabled or no shader selected, just render the input texture directly
+            // post-processing disabled render the input texture directly
             if (outputRenderTexture && outputRenderTexture->IsValid())
             {
                 outputRenderTexture->Bind();
@@ -162,7 +154,7 @@ namespace ENGINE
             }
             glViewport(0, 0, outputWidth, outputHeight);
             
-            // Use PostProcessing shader as fallback for simple passthrough
+            // PostProcessing shader as fallback
             auto& resourceManager = ResourceManager::GetInstance();
             auto fallbackShader = resourceManager.GetShader("PostProcessing");
             if (fallbackShader && inputTexture)
@@ -170,80 +162,68 @@ namespace ENGINE
                 GLuint textureId = inputTexture->id();
                 if (textureId == 0)
                 {
-                    std::cerr << "PostProcessingSystem: Input texture ID is 0!" << std::endl;
+                    std::cerr << "PostProcessingSystem: Input texture ID is 0" << std::endl;
                     return;
                 }
                 
                 // Ensure fullscreen quad is initialized
                 if (!m_fullscreenQuad.IsInitialized())
                 {
-                    std::cout << "PostProcessingSystem: FullscreenQuad not initialized, initializing now..." << std::endl;
+                    std::cout << "PostProcessingSystem: FullscreenQuad not initialized, initializing now" << std::endl;
                     m_fullscreenQuad.Initialize();
                 }
                 
-                // Clear any previous OpenGL errors
+                // clear any previous OpenGL errors
                 while (glGetError() != GL_NO_ERROR) {}
                 
                 glDisable(GL_DEPTH_TEST);
                 
-                // Use the shader first to ensure it's compiled
-                // This will compile the shader if it hasn't been compiled yet
                 fallbackShader->Use();
-                
-                // Now verify shader program is valid after Use()
+
                 GLuint programId = fallbackShader->getProgramId();
                 if (programId == 0)
                 {
-                    std::cerr << "PostProcessingSystem: Shader program ID is still 0 after Use()! Shader may not have compiled correctly." << std::endl;
+                    std::cerr << "PostProcessingSystem: Shader not have compiled correctly" << std::endl;
                     glEnable(GL_DEPTH_TEST);
                     return;
                 }
                 
-                // Check for errors after Use()
                 GLenum error = glGetError();
                 if (error != GL_NO_ERROR)
                 {
-                    std::cerr << "PostProcessingSystem: OpenGL error after shader Use(): 0x" << std::hex << error << std::dec << std::endl;
+                    std::cerr << "PostProcessingSystem: OpenGL error after shader use()" << std::endl;
                     glEnable(GL_DEPTH_TEST);
                     return;
                 }
                 
-                // Bind texture
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, textureId);
                 
-                // Check for errors after texture bind
                 error = glGetError();
                 if (error != GL_NO_ERROR)
                 {
-                    std::cerr << "PostProcessingSystem: OpenGL error after texture bind: 0x" << std::hex << error << std::dec << std::endl;
+                    std::cerr << "PostProcessingSystem: OpenGL error after texture bind" << std::endl;
                     glEnable(GL_DEPTH_TEST);
                     return;
                 }
                 
-                // Set uniform
                 fallbackShader->SetUniform("uScreenTexture", 0);
-                
-                // Check for errors after uniform set
                 error = glGetError();
                 if (error != GL_NO_ERROR)
                 {
-                    std::cerr << "PostProcessingSystem: OpenGL error after uniform set: 0x" << std::hex << error << std::dec << std::endl;
+                    std::cerr << "PostProcessingSystem: OpenGL error after uniform set" << std::endl;
                     glEnable(GL_DEPTH_TEST);
                     return;
                 }
                 
-                // Render fullscreen quad
                 m_fullscreenQuad.Render();
-                
-                // Check for errors after render
                 error = glGetError();
                 if (error != GL_NO_ERROR)
                 {
-                    std::cerr << "PostProcessingSystem: OpenGL error after FullscreenQuad::Render(): 0x" << std::hex << error << std::dec << std::endl;
+                    std::cerr << "PostProcessingSystem: OpenGL error after FullscreenQuad render" << std::endl;
                 }
                 
-                // Cleanup
+                // cleanup
                 glBindTexture(GL_TEXTURE_2D, 0);
                 glEnable(GL_DEPTH_TEST);
             }
@@ -252,28 +232,22 @@ namespace ENGINE
 
         if (!m_initialized || !inputTexture || !m_selectedShader)
         {
-            std::cerr << "PostProcessingSystem: Cannot apply post-processing - system not properly initialized or no shader selected" << std::endl;
+            std::cerr << "PostProcessingSystem: Cannot apply post-processing  system not properly initialized or no shader selected" << std::endl;
             return;
         }
 
-        // Check if this is a bloom shader (needs blur passes)
+        // Check bloom shader (needs blur passes)
         bool isBloomShader = (m_selectedShaderName == "Bloom");
         bool isBlurShader = (m_selectedShaderName == "Blur");
 
         if (isBloomShader && m_blurShader)
-        {
-            // Step 1: Extract bright areas
-            // For simplicity, we'll use the input texture directly as the bloom source
-            // In a full implementation, you'd render to m_bloomExtractTexture with a threshold shader
-            
-            // Step 2: Blur the input texture (ping-pong blur)
-            // This simulates bloom by blurring bright areas
+        {      
+            // Blur the input texture (ping-pong blur)
             int blurPasses = static_cast<int>(GetParameter("blurPasses"));
-            blurPasses = std::max(1, std::min(blurPasses, 50));  // Clamp between 1 and 50
+            blurPasses = std::max(1, std::min(blurPasses, 50));
             int blurredTextureIndex = BlurTexture(inputTexture, blurPasses);
 
-            // Step 3: Combine original scene with blurred bloom
-            // Render to output render texture or default framebuffer
+            // combine original scene with blurred bloom
             if (outputRenderTexture && outputRenderTexture->IsValid())
             {
                 outputRenderTexture->Bind();
@@ -287,7 +261,7 @@ namespace ENGINE
             glDisable(GL_DEPTH_TEST);
             m_selectedShader->Use();
             
-            // Bind scene texture
+            // Bind texture
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, inputTexture->id());
             m_selectedShader->SetUniform("uScene", 0);
@@ -300,7 +274,7 @@ namespace ENGINE
             }
             m_selectedShader->SetUniform("uBloomBlur", 1);
 
-            // Apply shader parameters
+            // apply shader parameters
             m_selectedShader->SetUniform("uGamma", GetParameter("gamma"));
 
             m_fullscreenQuad.Render();
@@ -310,12 +284,11 @@ namespace ENGINE
         }
         else if (isBlurShader && m_blurShader)
         {
-            // For Blur shader, apply blur passes with ping-pong
+            // For blur shader apply blur passes with ping-pong
             int blurPasses = static_cast<int>(GetParameter("blurPasses"));
-            blurPasses = std::max(1, std::min(blurPasses, 50));  // Clamp between 1 and 50
+            blurPasses = std::max(1, std::min(blurPasses, 50));
             int blurredTextureIndex = BlurTexture(inputTexture, blurPasses);
 
-            // Render the final blurred result to output
             if (outputRenderTexture && outputRenderTexture->IsValid())
             {
                 outputRenderTexture->Bind();
@@ -328,7 +301,7 @@ namespace ENGINE
 
             glDisable(GL_DEPTH_TEST);
             
-            // Use a simple passthrough shader to render the blurred texture
+            // just render blurred texture
             auto& resourceManager = ResourceManager::GetInstance();
             auto postProcessingShader = resourceManager.GetShader("PostProcessing");
             if (postProcessingShader)
@@ -352,7 +325,7 @@ namespace ENGINE
         }
         else
         {
-            // For other shaders, just apply the selected shader directly
+            // for other shaders apply the selectd shader directly
             if (outputRenderTexture && outputRenderTexture->IsValid())
             {
                 outputRenderTexture->Bind();
@@ -366,12 +339,10 @@ namespace ENGINE
             glDisable(GL_DEPTH_TEST);
             m_selectedShader->Use();
             
-            // Bind input texture
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, inputTexture->id());
             m_selectedShader->SetUniform("uScreenTexture", 0);
 
-            // Apply shader parameters
             for (const auto& param : m_shaderParameters)
             {
                 m_selectedShader->SetUniform(param.first, param.second);
@@ -386,13 +357,12 @@ namespace ENGINE
 
     int PostProcessingSystem::BlurTexture(std::shared_ptr<Texture> input, int blurPasses)
     {
-        // Ensure bloom textures exist before using them
         if (!m_blurShader)
         {
             return -1;
         }
         
-        // Create bloom textures if they don't exist but are needed
+        // create bloom textures if they dont exist
         if (!m_bloomPingPongTextures[0] || !m_bloomPingPongTextures[1])
         {
             CreateBloomTextures();
@@ -410,12 +380,10 @@ namespace ENGINE
 
         for (int i = 0; i < blurPasses; i++)
         {
-            // Bind the appropriate render texture
             auto& targetTexture = horizontal ? m_bloomPingPongTextures[0] : m_bloomPingPongTextures[1];
             targetTexture->Bind();
             glViewport(0, 0, m_width, m_height);
 
-            // Bind source texture and ensure CLAMP_TO_EDGE wrapping to prevent edge bleeding
             if (i == 0)
             {
                 glBindTexture(GL_TEXTURE_2D, input->id());
@@ -426,7 +394,7 @@ namespace ENGINE
                 glBindTexture(GL_TEXTURE_2D, sourceTexture->GetColorTexture()->id());
             }
             
-            // Explicitly set wrapping mode to CLAMP_TO_EDGE to prevent edge bleeding
+            // wrapping mode to CLAMP_TO_EDGE to prevent edge bleeding
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
@@ -444,9 +412,7 @@ namespace ENGINE
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glEnable(GL_DEPTH_TEST);
 
-        // Return index of texture containing final blurred result
-        // After blurPasses, if horizontal started as true and we do even passes, result is in [1]
-        // If odd passes, result is in [0]
+        // return index of texture containing final blurred result, if even [1], if odd [0]
         return (blurPasses % 2 == 0) ? 1 : 0;
     }
 
@@ -472,9 +438,7 @@ namespace ENGINE
 
     void PostProcessingSystem::ReinitializeFullscreenQuad()
     {
-        // Cleanup existing quad
         m_fullscreenQuad.Cleanup();
-        // Reinitialize in current context
         m_fullscreenQuad.Initialize();
         std::cout << "PostProcessingSystem: FullscreenQuad reinitialized for new context" << std::endl;
     }
@@ -485,10 +449,9 @@ namespace ENGINE
         m_enabled = enabled;
         bool nowNeedsBloom = NeedsBloomTextures();
         
-        // Create or destroy bloom textures based on new state
         if (nowNeedsBloom && !previousNeededBloom)
         {
-            // Need to create bloom textures
+            // need to create bloom textures
             if (m_initialized)
             {
                 CreateBloomTextures();
@@ -496,34 +459,28 @@ namespace ENGINE
         }
         else if (!nowNeedsBloom && previousNeededBloom)
         {
-            // No longer need bloom textures
             DestroyBloomTextures();
         }
     }
 
     void PostProcessingSystem::Cleanup()
     {
-        // Destroy bloom textures if they exist
         DestroyBloomTextures();
-        
-        // Cleanup fullscreen quad VAO/VBO
         m_fullscreenQuad.Cleanup();
-
         m_initialized = false;
     }
 
     bool PostProcessingSystem::NeedsBloomTextures() const
     {
-        // Bloom textures are needed for Bloom and Blur shaders
         return m_enabled && (m_selectedShaderName == "Bloom" || m_selectedShaderName == "Blur");
     }
 
     void PostProcessingSystem::CreateBloomTextures()
     {
-        // Only create if they don't already exist
+        // only create if they dont already exist
         if (m_bloomPingPongTextures[0] && m_bloomPingPongTextures[1])
         {
-            // Already exist, just resize if needed
+            // resizie if needed
             if (m_bloomPingPongTextures[0]->GetWidth() != m_width || m_bloomPingPongTextures[0]->GetHeight() != m_height)
             {
                 m_bloomPingPongTextures[0]->Resize(m_width, m_height);
@@ -532,11 +489,10 @@ namespace ENGINE
             return;
         }
 
-        // Create ping-pong textures for blur
         m_bloomPingPongTextures[0] = std::make_shared<RenderTexture>();
         if (!m_bloomPingPongTextures[0]->Create(m_width, m_height))
         {
-            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 0!" << std::endl;
+            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 0" << std::endl;
             m_bloomPingPongTextures[0].reset();
             return;
         }
@@ -544,9 +500,9 @@ namespace ENGINE
         m_bloomPingPongTextures[1] = std::make_shared<RenderTexture>();
         if (!m_bloomPingPongTextures[1]->Create(m_width, m_height))
         {
-            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 1!" << std::endl;
+            std::cerr << "PostProcessingSystem: Failed to create bloom ping-pong texture 1" << std::endl;
             m_bloomPingPongTextures[1].reset();
-            // Cleanup the first one if second failed
+            // cleanup the first one if second failed
             if (m_bloomPingPongTextures[0])
             {
                 m_bloomPingPongTextures[0]->Cleanup();
@@ -555,12 +511,11 @@ namespace ENGINE
             return;
         }
 
-        std::cout << "PostProcessingSystem: Created bloom ping-pong textures (" << m_width << "x" << m_height << ")" << std::endl;
+        std::cout << "PostProcessingSystem: Created bloom ping pong textures (" << m_width << "x" << m_height << ")" << std::endl;
     }
 
     void PostProcessingSystem::DestroyBloomTextures()
     {
-        // Cleanup and destroy bloom textures
         if (m_bloomPingPongTextures[0])
         {
             m_bloomPingPongTextures[0]->Cleanup();
@@ -571,8 +526,7 @@ namespace ENGINE
             m_bloomPingPongTextures[1]->Cleanup();
             m_bloomPingPongTextures[1].reset();
         }
-        
-        // Note: m_bloomExtractTexture is not used in the current implementation, but clean it up if it exists
+
         if (m_bloomExtractTexture)
         {
             m_bloomExtractTexture->Cleanup();
