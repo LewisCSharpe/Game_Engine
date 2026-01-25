@@ -6,7 +6,7 @@ list(FILTER SOURCE_FILES EXCLUDE REGEX ".*imgui.*")
 
 # Note: User scripts in assets/scripts/ are compiled separately as DLLs
 # They are not included here because GLOB_RECURSE only searches within src/
-# If any user scripts are accidentally placed in src/scripts/, they would be excluded here
+# If any user scripts are accidentally placed in src/Scripting/, they would be excluded here
 # Core script system files (Script.cpp, ScriptRegistry.cpp, ScriptLoader.cpp, etc.) are included
 
 # Add ImGui source files explicitly
@@ -33,14 +33,20 @@ target_include_directories(Game_Engine PRIVATE
     ${CMAKE_SOURCE_DIR}/external/include/imgui
     ${CMAKE_SOURCE_DIR}/external/include/imgui/backends
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/core
-    ${CMAKE_CURRENT_SOURCE_DIR}/components
-    ${CMAKE_CURRENT_SOURCE_DIR}/ecs
-    ${CMAKE_CURRENT_SOURCE_DIR}/systems
-    ${CMAKE_CURRENT_SOURCE_DIR}/rendering
-    ${CMAKE_CURRENT_SOURCE_DIR}/resources
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts
-    ${CMAKE_CURRENT_SOURCE_DIR}/utils
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core
+    ${CMAKE_CURRENT_SOURCE_DIR}/Components
+    ${CMAKE_CURRENT_SOURCE_DIR}/Rendering
+    ${CMAKE_CURRENT_SOURCE_DIR}/Scene
+    ${CMAKE_CURRENT_SOURCE_DIR}/PostProcessing
+    ${CMAKE_CURRENT_SOURCE_DIR}/Lighting
+    ${CMAKE_CURRENT_SOURCE_DIR}/ResourceManagement
+    ${CMAKE_CURRENT_SOURCE_DIR}/Scripting
+    ${CMAKE_CURRENT_SOURCE_DIR}/Audio
+    ${CMAKE_CURRENT_SOURCE_DIR}/Editor
+    ${CMAKE_CURRENT_SOURCE_DIR}/Ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/Input
+    ${CMAKE_CURRENT_SOURCE_DIR}/Physics
+    ${CMAKE_CURRENT_SOURCE_DIR}/Window
 )
 
 # Link libraries

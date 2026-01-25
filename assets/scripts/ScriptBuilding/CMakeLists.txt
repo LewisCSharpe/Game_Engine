@@ -24,13 +24,20 @@ add_library(${PROJECT_NAME} SHARED ${USER_SCRIPT_SOURCES})
 # Include directories
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${ENGINE_SOURCE_DIR}
-    ${ENGINE_SOURCE_DIR}/scripts
-    ${ENGINE_SOURCE_DIR}/ecs
-    ${ENGINE_SOURCE_DIR}/components
-    ${ENGINE_SOURCE_DIR}/rendering
-    ${ENGINE_SOURCE_DIR}/resources
-    ${ENGINE_SOURCE_DIR}/systems
-    ${ENGINE_SOURCE_DIR}/core
+    ${ENGINE_SOURCE_DIR}/Scripting
+    ${ENGINE_SOURCE_DIR}/Core
+    ${ENGINE_SOURCE_DIR}/Components
+    ${ENGINE_SOURCE_DIR}/Rendering
+    ${ENGINE_SOURCE_DIR}/Scene
+    ${ENGINE_SOURCE_DIR}/PostProcessing
+    ${ENGINE_SOURCE_DIR}/Lighting
+    ${ENGINE_SOURCE_DIR}/ResourceManagement
+    ${ENGINE_SOURCE_DIR}/Audio
+    ${ENGINE_SOURCE_DIR}/Editor
+    ${ENGINE_SOURCE_DIR}/Ui
+    ${ENGINE_SOURCE_DIR}/Input
+    ${ENGINE_SOURCE_DIR}/Physics
+    ${ENGINE_SOURCE_DIR}/Window
     ${EXTERNAL_INCLUDE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/..
 )
