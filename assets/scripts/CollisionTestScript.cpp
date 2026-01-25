@@ -43,7 +43,7 @@ namespace ENGINE
             auto audioSource = gameObject->GetComponent<AudioSourceComponent>();
             if (audioSource)
             {
-                Engine::PlayAudio(audioSource);
+                API::PlayAudio(audioSource);
                 std::cout << "CollisionTestScript: Playing audio on collision" << std::endl;
             }
         }

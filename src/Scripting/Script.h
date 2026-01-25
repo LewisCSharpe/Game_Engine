@@ -74,7 +74,7 @@ namespace ENGINE
             auto button = GetUIButtonComponent();
             if (button)
             {
-                Engine::SetButtonText(button, text);
+                API::SetButtonText(button, text);
             }
         }
         
@@ -83,7 +83,7 @@ namespace ENGINE
             auto textComponent = GetUITextComponent();
             if (textComponent)
             {
-                Engine::SetTextComponentText(textComponent, text);
+                API::SetTextComponentText(textComponent, text);
             }
         }
 
