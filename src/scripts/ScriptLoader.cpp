@@ -28,7 +28,7 @@ namespace ENGINE
 
         int loadedCount = 0;
         
-#ifdef _WIN32
+#ifdef _WIN32 // define .dll file for windows (dynamic linked libraruy)
         const std::string scriptExtension = ".dll";
 #endif
 
@@ -59,7 +59,7 @@ namespace ENGINE
         DLLHandle handle = LoadLibraryA(dllPath.c_str());
         if (!handle)
         {
-            std::cerr << "Failed to load DLL: " << dllPath << " (Error: " << GetLastError() << ")" << std::endl;
+            std::cerr << "Failed to load DLL Error: " << GetLastError() << std::endl;
             return false;
         }
 #endif
@@ -80,7 +80,7 @@ namespace ENGINE
             return false;
         }
 
-        // Track which scripts were registered from this DLL
+        // track which scripts were registered from this DLL
         auto scriptsAfter = scriptRegistry.GetAllScriptNames();
         std::vector<std::string> newScripts;
         for (const auto& name : scriptsAfter)
@@ -91,7 +91,7 @@ namespace ENGINE
             }
         }
 
-        // Store the loaded DLL with script names
+        // store the loaded DLL with script names
         LoadedDLL loadedDLL;
         loadedDLL.handle = handle;
         loadedDLL.path = dllPath;
@@ -120,9 +120,7 @@ namespace ENGINE
             return;
         }
 
-        // IMPORTANT: Unregister scripts BEFORE unloading the DLL
-        // This prevents access violations when ScriptRegistry tries to destroy
-        // function objects that reference code in the DLL
+        // unregister scripts before unloading the DLL preventing read acess violations
         auto& scriptRegistry = ScriptRegistry::GetInstance();
         for (const auto& scriptName : it->second.scriptNames)
         {
@@ -176,7 +174,7 @@ namespace ENGINE
         
         if (!registerFunc)
         {
-            std::cerr << "DLL does not export 'RegisterScripts' function: " << dllPath << std::endl;
+            std::cerr << "WARNING:DLL does not export RegisterScripts function: " << dllPath << std::endl;
             return false;
         }
 
@@ -200,7 +198,7 @@ namespace ENGINE
         }
         else
         {
-            std::cerr << "WARNING: Scripts DLL does not export 'RegisterEngineAPI' function. Engine API functions will not be available to scripts!" << std::endl;
+            std::cerr << "WARNING: Scripts DLL does not export RegisterEngineAPI function" << std::endl;
         }
     }
 }

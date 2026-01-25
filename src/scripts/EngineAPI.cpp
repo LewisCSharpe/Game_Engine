@@ -9,14 +9,12 @@ namespace ENGINE
 {
     namespace Engine
     {
-        // GetEngineAPIFunctions is now inline in the header
-        // Each module (main executable and scripts DLL) has its own instance
         // The engine sets the function pointers in the scripts DLL via RegisterEngineAPI
 
         // Internal storage for Core instance
         static std::weak_ptr<Core> s_core;
 
-        // Implementation functions (called through function pointers)
+        // implementation functions (calld through function pointers)
         static void Impl_RequestReturnToEditor()
         {
             if (auto core = s_core.lock())
