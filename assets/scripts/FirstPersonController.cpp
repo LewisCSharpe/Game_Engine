@@ -15,9 +15,9 @@
 namespace ENGINE
 {
     FirstPersonController::FirstPersonController()
-        : m_walkSpeed(5.0f),
-        m_sprintSpeed(8.0f),
-        m_mouseSensitivity(0.1f)
+        : m_walkSpeed(7.0f),
+        m_sprintSpeed(11.0f),
+        m_mouseSensitivity(0.3f)
     {
     }
 
@@ -29,7 +29,6 @@ namespace ENGINE
         {
             API::InputSetMouseLock(inputMgr, false);
             API::ShowCursor(true);
-            std::cout << "DESTROY CALLL ON CAMERA -----------------------------------------------------------------------------------------------------" << std::endl;
         }
     }
 
@@ -44,6 +43,12 @@ namespace ENGINE
         // Get transform component directly (like ExampleUserScript)
         m_transform = gameObject->GetComponent<TransformComponent>();
         if (!m_transform)
+        {
+            return;
+        }
+
+        m_collecterTransform = gameObject->GetParent()->GetComponent<TransformComponent>();
+        if (!m_collecterTransform)
         {
             return;
         }
@@ -63,7 +68,6 @@ namespace ENGINE
         }
         else
         {
-            std::cout << "input manager not found ------------------------------------------------------------------" << std::endl;
             return;
         }
 
@@ -76,6 +80,7 @@ namespace ENGINE
                 API::ShowCursor(false);
             }
         }
+        
     }
 
     void FirstPersonController::OnUpdate(float deltaTime)
@@ -188,8 +193,13 @@ namespace ENGINE
             movement = glm::normalize(movement) * currentSpeed * deltaTime;
             // Use direct transform methods like ExampleUserScript
             glm::vec3 currentPos = m_transform->GetPosition();
+            glm::vec3 collecterCurrent = m_collecterTransform->GetPosition();
+
             glm::vec3 newPos = currentPos + movement;
+
             m_transform->SetPosition(newPos);
+            
+            m_collecterTransform->SetPosition(glm::vec3(newPos.x, collecterCurrent.y, newPos.z));
         }
     }
 }

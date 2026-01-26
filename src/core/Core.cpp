@@ -699,7 +699,7 @@ namespace ENGINE
         }
         
         // create game window to use shared context
-        m_gameWindowSystem = std::make_shared<WindowSystem>("Game", 1280, 720);
+        m_gameWindowSystem = std::make_shared<WindowSystem>("Game", 1920, 1080);
         if (!m_gameWindowSystem->Initialize())
         {
             std::cerr << "Failed to initialize game window!" << std::endl;
@@ -1066,6 +1066,10 @@ namespace ENGINE
         {
             m_inputManager->ResetAllState();
         }
+
+        // Unlock mouse and show cursor when returning to editor
+        m_inputManager->SetMouseLock(false);
+        m_inputManager->ShowCursor(true);
         
         m_running = true;
         
@@ -1553,6 +1557,22 @@ namespace ENGINE
                 m_uiSystem->AddUIObject(uiObject);
             }
         }
+    }
+
+    UIObjectPtr Core::GetUIObjectByName(const std::string& name) const
+    {
+        if (name.empty())
+        {
+            return nullptr;
+        }
+        for (const auto& uiObject : m_uiObjects)
+        {
+            if (uiObject && uiObject->IsAlive() && uiObject->GetName() == name)
+            {
+                return uiObject;
+            }
+        }
+        return nullptr;
     }
 
     void Core::SetActiveScene(ScenePtr scene)

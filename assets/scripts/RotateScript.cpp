@@ -11,7 +11,7 @@
 namespace ENGINE
 {
     RotateScript::RotateScript()
-        : m_rotationSpeed(90.0f)
+        : m_rotationSpeed(50.0f)
     {
     }
 

@@ -219,7 +219,8 @@ namespace ENGINE
         std::stringstream ss;
         ss << "    {\n";
         ss << "      \"name\": \"" << EscapeString(gameObject->GetName()) << "\",\n";
-        
+        ss << "      \"tag\": \"" << EscapeString(gameObject->GetTag()) << "\",\n";
+
         if (auto parent = gameObject->GetParent())
         {
             ss << "      \"parent\": \"" << EscapeString(parent->GetName()) << "\",\n";
@@ -728,11 +729,15 @@ namespace ENGINE
     {
         std::string name = ExtractStringValue(jsonObj, "name");
         if (name.empty()) name = "GameObject";
-        
+
+        std::string tag = ExtractStringValue(jsonObj, "tag");
+        if (tag.empty()) tag = "Untagged";
+
         outParentName = ExtractStringValue(jsonObj, "parent");
 
         auto gameObject = scene->CreateGameObject();
         gameObject->SetName(name);
+        gameObject->SetTag(tag);
 
         // Find components object
         size_t componentsStart = jsonObj.find("\"components\":");

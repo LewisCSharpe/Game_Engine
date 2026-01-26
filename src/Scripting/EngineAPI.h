@@ -25,6 +25,7 @@ namespace ENGINE
 {
     // Forward declarations
     class Core;
+    class UIObject;
     class UIButtonComponent;
     class UITextComponent;
     class AudioSourceComponent;
@@ -57,6 +58,7 @@ namespace ENGINE
         using InputGetMouseXYFunc = void(*)(std::shared_ptr<InputManager>, int&, int&);
         using TransformGetForwardFunc = glm::vec3(*)(std::shared_ptr<TransformComponent>);
         using TransformGetRightFunc = glm::vec3(*)(std::shared_ptr<TransformComponent>);
+        using GetUIObjectByNameFunc = std::shared_ptr<UIObject>(*)(const std::string&);
 
         // Function pointer storage structure
         // This is passed to scripts DLL at runtime to avoid linking issues
@@ -81,6 +83,7 @@ namespace ENGINE
             InputGetMouseXYFunc inputGetMouseXY = nullptr;
             TransformGetForwardFunc transformGetForward = nullptr;
             TransformGetRightFunc transformGetRight = nullptr;
+            GetUIObjectByNameFunc getUIObjectByName = nullptr;
         };
 
         // Global function pointer storage (one instance per module, set at runtime)
@@ -427,6 +430,29 @@ namespace ENGINE
                 return funcs.transformGetRight(transform);
             }
             return glm::vec3(1.0f, 0.0f, 0.0f);
+        }
+
+        // ============================================
+        // UI Object Lookup
+        // ============================================
+
+        /**
+         * @brief Find a UIObject by name (e.g. "ScoreText")
+         * @param name The exact name of the UIObject
+         * @return Shared pointer to the UIObject, or nullptr if not found
+         */
+        inline std::shared_ptr<UIObject> GetUIObjectByName(const std::string& name)
+        {
+            if (name.empty())
+            {
+                return nullptr;
+            }
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.getUIObjectByName)
+            {
+                return funcs.getUIObjectByName(name);
+            }
+            return nullptr;
         }
         
         // ============================================

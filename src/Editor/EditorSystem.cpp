@@ -2140,7 +2140,7 @@ namespace ENGINE
         }
 
         float range = pointLight->GetRange();
-        if (ImGui::SliderFloat("Range", &range, 0.1f, 100.0f))
+        if (ImGui::SliderFloat("Range", &range, 0.1f, 1000.0f))
         {
             pointLight->SetRange(range);
             MarkSceneDirty();
@@ -2292,6 +2292,27 @@ namespace ENGINE
                     m_selectedGameObject->SetName(newName);
                     MarkSceneDirty();
                 }
+
+                // Tag dropdown (Unity-like)
+                ImGui::Text("Tag:");
+                static const char* s_tagOptions[] = { "Untagged", "Collectable" };
+                static const int s_tagCount = sizeof(s_tagOptions) / sizeof(s_tagOptions[0]);
+                int tagIndex = 0;
+                const std::string& currentTag = m_selectedGameObject->GetTag();
+                for (int i = 0; i < s_tagCount; ++i)
+                {
+                    if (currentTag == s_tagOptions[i])
+                    {
+                        tagIndex = i;
+                        break;
+                    }
+                }
+                if (ImGui::Combo("##GameObjectTag", &tagIndex, s_tagOptions, s_tagCount))
+                {
+                    m_selectedGameObject->SetTag(s_tagOptions[tagIndex]);
+                    MarkSceneDirty();
+                }
+
                 ImGui::Separator();
 
                 RenderComponentList(m_selectedGameObject);
@@ -3379,6 +3400,7 @@ namespace ENGINE
         std::string uniqueName = MakeUniqueGameObjectName(scene, nullptr, source->GetName() + "_Copy");
         auto duplicated = scene->CreateGameObject();
         duplicated->SetName(uniqueName);
+        duplicated->SetTag(source->GetTag());
 
         if (newParent)
         {

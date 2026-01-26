@@ -3,11 +3,12 @@
   "gameObjects": [
     {
       "name": "GrassFloor",
+      "tag": "Untagged",
       "components": {
         "TransformComponent": {
-          "position": [0, 0, 0],
+          "position": [0, 0, -30],
           "rotation": [0, 0, 0],
-          "scale": [50, 0.001, 50]
+          "scale": [100, 0.001, 100]
         },
         "RenderComponent": {
           "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\cube\\CubePrimitive.obj",
@@ -15,17 +16,27 @@
           "shader": "DiffuseSpecular",
           "textureFilter": "Linear",
           "textureTilingEnabled": true,
-          "textureTilingScale": [20, 20],
+          "textureTilingScale": [50, 50],
           "disableBackfaceCulling": false
+        },
+        "AudioSourceComponent": {
+          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\forestAmbience.mp3",
+          "volume": 0.816,
+          "loop": true,
+          "playOnStart": true,
+          "useProximity": false,
+          "radius": 10,
+          "falloffGradient": 1
         }
       }
     },
     {
       "name": "curnthers reference",
+      "tag": "Untagged",
       "components": {
         "TransformComponent": {
-          "position": [0, 2.4, 0],
-          "rotation": [0, 0, 0],
+          "position": [-12.5, 2.1, -24.5],
+          "rotation": [0, 131, 0],
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
@@ -41,10 +52,12 @@
     },
     {
       "name": "Camera",
+      "tag": "Untagged",
+      "parent": "player",
       "components": {
         "TransformComponent": {
-          "position": [0, 5, 15.3],
-          "rotation": [0, -19, 0],
+          "position": [0, 5, 0],
+          "rotation": [0, 0, 0],
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
@@ -57,57 +70,69 @@
           "disableBackfaceCulling": false
         },
         "CameraComponent": {
-          "fov": 45,
+          "fov": 50,
           "near": 0.1,
           "far": 100
         },
-        "AudioListenerComponent": {}
+        "ScriptComponent": {
+          "scriptType": "FirstPersonController"
+        }
       }
     },
     {
       "name": "yellowLight",
+      "tag": "Untagged",
+      "parent": "rotatelight",
       "components": {
         "TransformComponent": {
-          "position": [8.9, 4.9, -10.5],
+          "position": [0, 4.8, -10.5],
           "rotation": [0, 0, 0],
           "scale": [1, 1, 1]
         },
-        "ScriptComponent": {
-          "scriptType": "ExampleUserScript"
-        },
         "PointLightComponent": {
           "color": [1, 0.647059, 0],
-          "diffuseAmount": 1.385,
+          "diffuseAmount": 1.117,
           "specularAmount": 0,
-          "intensity": 2.123,
-          "range": 26.331
+          "intensity": 3.073,
+          "range": 31.917
+        },
+        "AudioSourceComponent": {
+          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\strangeAmbience.mp3",
+          "volume": 1,
+          "loop": true,
+          "playOnStart": true,
+          "useProximity": true,
+          "radius": 35.26,
+          "falloffGradient": 1.056
         }
       }
     },
     {
       "name": "moonLight",
+      "tag": "Untagged",
       "components": {
         "TransformComponent": {
-          "position": [0, 54.3, 0],
+          "position": [0, 59.5, -42],
           "rotation": [0, 0, 0],
           "scale": [1, 1, 1]
         },
         "PointLightComponent": {
           "color": [0.161765, 0.679498, 1],
-          "diffuseAmount": 1.257,
+          "diffuseAmount": 0.933,
           "specularAmount": 0,
-          "intensity": 0.782,
-          "range": 100
+          "intensity": 0.335,
+          "range": 1000
         }
       }
     },
     {
       "name": "PineTree",
+      "tag": "Untagged",
       "components": {
         "TransformComponent": {
-          "position": [7, 0, 0],
+          "position": [8.7, 0, -17.9],
           "rotation": [0, 0, 0],
-          "scale": [1, 1, 1]
+          "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
           "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
@@ -122,6 +147,7 @@
     },
     {
       "name": "PineTreeLeaves",
+      "tag": "Untagged",
       "parent": "PineTree",
       "components": {
         "TransformComponent": {
@@ -139,23 +165,1420 @@
           "disableBackfaceCulling": true
         }
       }
+    },
+    {
+      "name": "player",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0.6, 0],
+          "rotation": [0, 0, 0],
+          "scale": [2, 2, 2]
+        },
+        "ScriptComponent": {
+          "scriptType": "CollectorScript"
+        },
+        "BoxColliderComponent": {
+          "centerOffset": [0, 0, 0],
+          "halfExtents": [0.5, 0.5, 0.5],
+          "isTrigger": false
+        },
+        "AudioSourceComponent": {
+          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\pickupThud.mp3",
+          "volume": 0.715,
+          "loop": false,
+          "playOnStart": false,
+          "useProximity": false,
+          "radius": 10,
+          "falloffGradient": 1
+        },
+        "AudioListenerComponent": {}
+      }
+    },
+    {
+      "name": "Collectable1",
+      "tag": "Collectable",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 2, -29.1],
+          "rotation": [0, 0, 0],
+          "scale": [2, 2, 2]
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
+        },
+        "BoxColliderComponent": {
+          "centerOffset": [0, 0, 0],
+          "halfExtents": [0.5, 0.5, 0.5],
+          "isTrigger": false
+        }
+      }
+    },
+    {
+      "name": "MOAI",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 5.8, -42],
+          "rotation": [0, 180, 0],
+          "scale": [3, 4, 3]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\moai\\moai.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\moaiMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "rotatelight",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, -42],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-7.9, 0, -15.5],
+          "rotation": [0, 113, -3],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [20.8, 0, -29.3],
+          "rotation": [-1, 198, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [16.9, 0, -20.1],
+          "rotation": [0, 203, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "RenderCollectable",
+      "tag": "Untagged",
+      "parent": "Collectable1",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.5, 0.5, 0.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\gnome\\gnome.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\gnomeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Linear",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [22.1, 0, -36.3],
+          "rotation": [0, 242, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [21.6, 0, -48.7],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [19.6, 0, -56.3],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [14.5, 0, -62.2],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [8, 0, -67.1],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-0.9, 0, -66.2],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-9.6, 0, -63.1],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-15.6, 0, -57.4],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-18.6, 0, -48.9],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-19.1, 0, -40.8],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_1",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [23.4, 0, -41.6],
+          "rotation": [0, 242, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_1",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_1",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-17.4, 0, -32.5],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-15.2, 0, -25.5],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-12.8, 0, -19.5],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-9.2, 0, -9],
+          "rotation": [0, 277, -2],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "Tree cirle",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_2",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-9.5, 0, -1],
+          "rotation": [-1, 198, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_2",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_2",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "Car",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [-12.9, -0.1, -50.5],
+          "rotation": [0, -15, 0],
+          "scale": [3, 3, 3]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\cars\\coveredCar.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\coveredCarMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        },
+        "BoxColliderComponent": {
+          "centerOffset": [0, 0, 0],
+          "halfExtents": [0.5, 0.5, 0.5],
+          "isTrigger": false
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_2_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-8.1, 0, 5.6],
+          "rotation": [-1, 198, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_2_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_2_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_2_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [-0.9, 0, 8.9],
+          "rotation": [-1, 198, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_2_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_2_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_2_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [7.3, 0, 5.8],
+          "rotation": [-1, 198, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_2_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_2_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_2_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [8, 0, -0.2],
+          "rotation": [-1, 198, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_2_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_2_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "PineTree_Copy_Copy_Copy_2_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Tree cirle",
+      "components": {
+        "TransformComponent": {
+          "position": [8, 0, -8],
+          "rotation": [-1, 198, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "PineTreeLeaves_Copy_Copy_Copy_2_Copy_Copy_Copy_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "PineTree_Copy_Copy_Copy_2_Copy_Copy_Copy_Copy_Copy",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "strangeTree",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [8.6, 0, -44.5],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\deadTree.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\bushMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": true
+        }
+      }
+    },
+    {
+      "name": "rock1",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [-3.7, -0.5, -38.8],
+          "rotation": [0, -52, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "rock2",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [18.3, 0, -42.6],
+          "rotation": [0, -94, -101],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "rock3",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [4.2, -0.5, -63.8],
+          "rotation": [0, -52, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "rock4",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [3.8, -0.5, -18.6],
+          "rotation": [0, -52, 0],
+          "scale": [1, 1, 1]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "Deadtree",
+      "tag": "Untagged",
+      "components": {
+        "TransformComponent": {
+          "position": [-6.1, 0, -58.8],
+          "rotation": [0, -13, 0],
+          "scale": [1.5, 1.5, 1.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\deadTree.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\deadTreeMat.png",
+          "shader": "DiffuseSpecular",
+          "textureFilter": "Nearest",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "Collectable2",
+      "tag": "Collectable",
+      "components": {
+        "TransformComponent": {
+          "position": [-3, 1.6, -56.1],
+          "rotation": [0, 0, 0],
+          "scale": [2, 2, 2]
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
+        },
+        "BoxColliderComponent": {
+          "centerOffset": [0, 0, 0],
+          "halfExtents": [0.5, 0.5, 0.5],
+          "isTrigger": false
+        }
+      }
+    },
+    {
+      "name": "RenderCollectable_Copy",
+      "tag": "Untagged",
+      "parent": "Collectable2",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.2, 0.2, 0.2]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\curuthers\\curuthers.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\curuthers\\Whiskers_diffuse.png",
+          "shader": "Lava",
+          "textureFilter": "Linear",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "light",
+      "tag": "Untagged",
+      "parent": "RenderCollectable",
+      "components": {
+        "TransformComponent": {
+          "position": [0, -0.6, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "PointLightComponent": {
+          "color": [0.852941, 0, 1],
+          "diffuseAmount": 1,
+          "specularAmount": 0,
+          "intensity": 2.062,
+          "range": 16.858
+        }
+      }
+    },
+    {
+      "name": "Collectable3",
+      "tag": "Collectable",
+      "components": {
+        "TransformComponent": {
+          "position": [14.1, 1.6, -44.8],
+          "rotation": [0, 0, 0],
+          "scale": [2, 2, 2]
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
+        },
+        "BoxColliderComponent": {
+          "centerOffset": [0, 0, 0],
+          "halfExtents": [0.5, 0.5, 0.5],
+          "isTrigger": false
+        }
+      }
+    },
+    {
+      "name": "RenderCollectable_Copy_Copy",
+      "tag": "Untagged",
+      "parent": "Collectable3",
+      "components": {
+        "TransformComponent": {
+          "position": [0, 0.1, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.5, 0.5, 0.5]
+        },
+        "RenderComponent": {
+          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\sphere\\SpherePrimitive.obj",
+          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\curuthers\\Whiskers_diffuse.png",
+          "shader": "Plasma",
+          "textureFilter": "Linear",
+          "textureTilingEnabled": false,
+          "textureTilingScale": [1, 1],
+          "disableBackfaceCulling": false
+        }
+      }
     }
   ],
   "uiObjects": [
-
+    {
+      "name": "TextBackground",
+      "components": {
+        "UITransformComponent": {
+          "size": [100, 40],
+          "anchor": "BottomLeft",
+          "anchorOffset": [27, 30]
+        },
+        "UITextComponent": {
+          "text": "artefacts",
+          "fontPath": "fonts/Jacquard/Jacquard12-Regular.ttf",
+          "fontSize": 150,
+          "color": [0.607735, 0, 0, 1]
+        }
+      }
+    },
+    {
+      "name": "ScoreText",
+      "components": {
+        "UITransformComponent": {
+          "size": [100, 40],
+          "anchor": "BottomLeft",
+          "anchorOffset": [29, 33]
+        },
+        "UITextComponent": {
+          "text": "artefacts: 0",
+          "fontPath": "fonts/Jacquard/Jacquard12-Regular.ttf",
+          "fontSize": 150,
+          "color": [0.548152, 0.276243, 1, 1]
+        }
+      }
+    }
   ],
   "postProcessing": {
     "enabled": true,
     "shader": "Bloom",
     "parameters": {
       "blurPasses": 20,
-      "blurDistance": 1.865,
+      "blurDistance": 3.239,
       "gamma": 0.669
     }
   },
   "shadowSettings": {
     "enabled": true,
-    "resolution": 2048
+    "resolution": 1280
   },
-  "backgroundColor": [0.372549, 0.372549, 0.372549, 1]
+  "backgroundColor": [0, 0, 0, 1]
 }

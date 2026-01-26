@@ -45,6 +45,10 @@ namespace ENGINE
         const std::string& GetName() const { return m_name; }
         void SetName(const std::string& name) { m_name = name.empty() ? "GameObject" : name; }
 
+        // Tag management
+        const std::string& GetTag() const { return m_tag; }
+        void SetTag(const std::string& tag) { m_tag = tag.empty() ? "Untagged" : tag; }
+
         // Core access
         std::shared_ptr<Core> GetCore() const { return m_core.lock(); }
         CoreWeakPtr GetWeakCore() const { return m_core; }
@@ -63,7 +67,8 @@ namespace ENGINE
         bool m_alive = true;
         bool m_started = false;
         std::string m_name;
-        
+        std::string m_tag = "Untagged";
+
         // Parent/Child hierarchy
         std::weak_ptr<GameObject> m_parent;
         std::vector<GameObjectPtr> m_children;

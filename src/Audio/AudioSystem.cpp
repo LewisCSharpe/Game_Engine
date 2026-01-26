@@ -294,6 +294,19 @@ namespace ENGINE
                 audioSource->ClearStopRequest();
             }
 
+            // Check if channel has stopped naturally (for non-looping audio) and free it
+            // This must happen BEFORE play request handling to ensure channel is available
+            int channel = audioSource->GetChannel();
+            if (channel >= 0 && !audioSource->GetLoop())
+            {
+                if (Mix_Playing(channel) == 0)
+                {
+                    FreeChannel(channel);
+                    audioSource->SetChannel(-1);
+                    audioSource->SetLastLoopState(false);
+                }
+            }
+
             // handle play requests, restart audio if already playing 
             bool playRequested = audioSource->GetPlayRequested();
             if (playRequested && audioSource->IsPlaying())
@@ -360,14 +373,6 @@ namespace ENGINE
 
                 // Update SDL_mixer volume
                 UpdateSourceVolume(audioSource, calculatedVolume);
-
-                // check if channel has stopped to free it
-                if (!audioSource->GetLoop() && Mix_Playing(audioSource->GetChannel()) == 0)
-                {
-                    FreeChannel(audioSource->GetChannel());
-                    audioSource->SetChannel(-1);
-                    audioSource->SetLastLoopState(false);
-                }
             }
         }
 

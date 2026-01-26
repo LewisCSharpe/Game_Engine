@@ -111,6 +111,9 @@ namespace ENGINE
         
         // Helper methods for UIObject management
         void LoadUIObjectsFromScene();
+
+        // Find UIObject by name (e.g. "ScoreText")
+        UIObjectPtr GetUIObjectByName(const std::string& name) const;
         
         // Clear all script instances from components (called before DLL unloading)
         void ClearAllScriptInstances();

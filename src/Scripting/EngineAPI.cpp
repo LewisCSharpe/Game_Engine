@@ -1,5 +1,6 @@
 #include "EngineAPI.h"
 #include "Core.h"
+#include "UIObject.h"
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
 #include "AudioSourceComponent.h"
@@ -189,6 +190,15 @@ namespace ENGINE
             return glm::vec3(1.0f, 0.0f, 0.0f);
         }
 
+        static std::shared_ptr<UIObject> Impl_GetUIObjectByName(const std::string& name)
+        {
+            if (auto core = s_core.lock())
+            {
+                return core->GetUIObjectByName(name);
+            }
+            return nullptr;
+        }
+
         void Initialize(std::shared_ptr<Core> core)
         {
             s_core = core;
@@ -214,6 +224,7 @@ namespace ENGINE
             funcs.inputGetMouseXY = Impl_InputGetMouseXY;
             funcs.transformGetForward = Impl_TransformGetForward;
             funcs.transformGetRight = Impl_TransformGetRight;
+            funcs.getUIObjectByName = Impl_GetUIObjectByName;
         }
 
         void Shutdown()
@@ -239,6 +250,7 @@ namespace ENGINE
             funcs.inputGetMouseXY = nullptr;
             funcs.transformGetForward = nullptr;
             funcs.transformGetRight = nullptr;
+            funcs.getUIObjectByName = nullptr;
             
             s_core.reset();
         }
