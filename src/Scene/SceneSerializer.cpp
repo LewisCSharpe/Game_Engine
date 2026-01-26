@@ -376,8 +376,10 @@ namespace ENGINE
     {
         std::stringstream ss;
         ss << "        \"RenderComponent\": {\n";
-        ss << "          \"model\": \"" << EscapeString(render->GetModelPath()) << "\",\n";
-        ss << "          \"texture\": \"" << EscapeString(render->GetTexturePath()) << "\",\n";
+        std::string modelPath = ConvertToRelativeAssetPath(render->GetModelPath());
+        std::string texturePath = ConvertToRelativeAssetPath(render->GetTexturePath());
+        ss << "          \"model\": \"" << EscapeString(modelPath) << "\",\n";
+        ss << "          \"texture\": \"" << EscapeString(texturePath) << "\",\n";
         ss << "          \"shader\": \"" << EscapeString(render->GetShaderName()) << "\",\n";
         ss << "          \"textureFilter\": \"" << (render->GetTextureFilter() == TextureFilter::Nearest ? "Nearest" : "Linear") << "\",\n";
         ss << "          \"textureTilingEnabled\": " << (render->IsTextureTilingEnabled() ? "true" : "false") << ",\n";
@@ -448,7 +450,8 @@ namespace ENGINE
     {
         std::stringstream ss;
         ss << "        \"AudioSourceComponent\": {\n";
-        ss << "          \"audioPath\": \"" << EscapeString(audioSource->GetAudioPath()) << "\",\n";
+        std::string audioPath = ConvertToRelativeAssetPath(audioSource->GetAudioPath());
+        ss << "          \"audioPath\": \"" << EscapeString(audioPath) << "\",\n";
         ss << "          \"volume\": " << audioSource->GetVolume() << ",\n";
         ss << "          \"loop\": " << (audioSource->GetLoop() ? "true" : "false") << ",\n";
         ss << "          \"playOnStart\": " << (audioSource->GetPlayOnStart() ? "true" : "false") << ",\n";
@@ -501,6 +504,7 @@ namespace ENGINE
         std::string fontPath = button->GetFontPath();
         if (!fontPath.empty())
         {
+            fontPath = ConvertToRelativeAssetPath(fontPath);
             ss << "          \"fontPath\": \"" << EscapeString(fontPath) << "\",\n";
         }
         ss << "          \"fontSize\": " << button->GetFontSize() << ",\n";
@@ -553,6 +557,107 @@ namespace ENGINE
             else result += c;
         }
         return result;
+    }
+
+    std::string SceneSerializer::ConvertToRelativeAssetPath(const std::string& path)
+    {
+        if (path.empty())
+            return path;
+
+        if (path.find("models/") == 0 || path.find("textures/") == 0 || 
+        path.find("audio/") == 0 || path.find("fonts/") == 0 ||
+        path.find("shaders/") == 0 || path.find("scenes/") == 0)
+        {
+            return path;
+        }
+
+        if (path.find(":\\") == std::string::npos && path.find("/") != 0)
+        {
+            if (path.find("models") != std::string::npos || 
+                path.find("textures") != std::string::npos ||
+                path.find("audio") != std::string::npos)
+            {
+                return path;
+            }
+        }
+
+        auto& resourceManager = ResourceManager::GetInstance();
+        
+        std::filesystem::path assetRoot = std::filesystem::path("assets");
+        if (std::filesystem::exists(assetRoot))
+        {
+            assetRoot = std::filesystem::absolute(assetRoot);
+        }
+
+        std::filesystem::path fullPath(path);
+        
+        try
+        {
+            if (fullPath.is_absolute())
+            {
+                fullPath = std::filesystem::canonical(fullPath);
+            }
+            
+            if (assetRoot.is_absolute() && std::filesystem::exists(assetRoot))
+            {
+                assetRoot = std::filesystem::canonical(assetRoot);
+                
+                std::filesystem::path relativePath;
+                try
+                {
+                    relativePath = std::filesystem::relative(fullPath, assetRoot);
+                    if (!relativePath.empty() && relativePath != ".")
+                    {
+                        std::string result = relativePath.string();
+                        std::replace(result.begin(), result.end(), '\\', '/');
+                        return result;
+                    }
+                }
+                catch (...)
+                {
+                }
+            }
+            
+            std::string pathStr = path;
+            std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
+            
+            size_t assetsPos = pathStr.find("/assets/");
+            if (assetsPos != std::string::npos)
+            {
+                std::string relative = pathStr.substr(assetsPos + 8);
+                return relative;
+            }
+            
+            assetsPos = pathStr.find("assets/");
+            if (assetsPos != std::string::npos)
+            {
+                std::string relative = pathStr.substr(assetsPos + 7);
+                return relative;
+            }
+            
+            size_t modelsPos = pathStr.find("/models/");
+            if (modelsPos != std::string::npos)
+            {
+                return pathStr.substr(modelsPos + 1);
+            }
+            
+            size_t texturesPos = pathStr.find("/textures/");
+            if (texturesPos != std::string::npos)
+            {
+                return pathStr.substr(texturesPos + 1);
+            }
+            
+            size_t audioPos = pathStr.find("/audio/");
+            if (audioPos != std::string::npos)
+            {
+                return pathStr.substr(audioPos + 1);
+            }
+        }
+        catch (...)
+        {
+        }
+
+        return path;
     }
 
     bool SceneSerializer::ParseScene(const std::string& json, ScenePtr scene, CoreWeakPtr core)
@@ -1309,6 +1414,7 @@ namespace ENGINE
         std::string fontPath = text->GetFontPath();
         if (!fontPath.empty())
         {
+            fontPath = ConvertToRelativeAssetPath(fontPath);
             ss << "          \"fontPath\": \"" << EscapeString(fontPath) << "\",\n";
         }
         ss << "          \"fontSize\": " << text->GetFontSize() << ",\n";

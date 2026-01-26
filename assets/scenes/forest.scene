@@ -11,8 +11,8 @@
           "scale": [100, 0.001, 100]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\cube\\CubePrimitive.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\grassMat.png",
+          "model": "models/cube/CubePrimitive.obj",
+          "texture": "textures/ForestMats/grassMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Linear",
           "textureTilingEnabled": true,
@@ -20,7 +20,7 @@
           "disableBackfaceCulling": false
         },
         "AudioSourceComponent": {
-          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\forestAmbience.mp3",
+          "audioPath": "audio/forestAmbience.mp3",
           "volume": 0.816,
           "loop": true,
           "playOnStart": true,
@@ -40,8 +40,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\curuthers\\curuthers.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\curuthers\\Whiskers_diffuse.png",
+          "model": "models/curuthers/curuthers.obj",
+          "texture": "textures/curuthers/Whiskers_diffuse.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Linear",
           "textureTilingEnabled": false,
@@ -97,7 +97,7 @@
           "range": 31.917
         },
         "AudioSourceComponent": {
-          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\strangeAmbience.mp3",
+          "audioPath": "audio/strangeAmbience.mp3",
           "volume": 1,
           "loop": true,
           "playOnStart": true,
@@ -135,8 +135,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -156,8 +156,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -184,7 +184,7 @@
           "isTrigger": false
         },
         "AudioSourceComponent": {
-          "audioPath": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\audio\\pickupThud.mp3",
+          "audioPath": "audio/pickupThud.mp3",
           "volume": 0.715,
           "loop": false,
           "playOnStart": false,
@@ -200,12 +200,9 @@
       "tag": "Collectable",
       "components": {
         "TransformComponent": {
-          "position": [0, 2, -29.1],
+          "position": [0, 2, -29.6],
           "rotation": [0, 0, 0],
           "scale": [2, 2, 2]
-        },
-        "ScriptComponent": {
-          "scriptType": "RotateScript"
         },
         "BoxColliderComponent": {
           "centerOffset": [0, 0, 0],
@@ -224,8 +221,8 @@
           "scale": [3, 4, 3]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\moai\\moai.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\moaiMat.png",
+          "model": "models/moai/moai.obj",
+          "texture": "textures/moaiMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -259,8 +256,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -280,8 +277,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -301,8 +298,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -322,8 +319,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -343,8 +340,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -364,8 +361,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -385,13 +382,16 @@
           "scale": [0.5, 0.5, 0.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\gnome\\gnome.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\gnomeMat.png",
+          "model": "models/gnome/gnome.obj",
+          "texture": "textures/gnomeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Linear",
           "textureTilingEnabled": false,
           "textureTilingScale": [1, 1],
           "disableBackfaceCulling": false
+        },
+        "ScriptComponent": {
+          "scriptType": "RotateScript"
         }
       }
     },
@@ -406,8 +406,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -427,8 +427,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -448,8 +448,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -469,8 +469,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -490,8 +490,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -511,8 +511,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -532,8 +532,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -553,8 +553,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -574,8 +574,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -595,8 +595,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -616,8 +616,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -637,8 +637,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -658,8 +658,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -679,8 +679,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -700,8 +700,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -721,8 +721,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -742,8 +742,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -763,8 +763,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -784,8 +784,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -805,8 +805,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -826,8 +826,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -847,8 +847,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -868,8 +868,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -889,8 +889,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -910,8 +910,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -931,8 +931,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -952,8 +952,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -973,8 +973,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -994,8 +994,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1015,8 +1015,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1047,8 +1047,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1068,8 +1068,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1088,8 +1088,8 @@
           "scale": [3, 3, 3]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\cars\\coveredCar.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\coveredCarMat.png",
+          "model": "models/cars/coveredCar.obj",
+          "texture": "textures/coveredCarMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1114,8 +1114,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1135,8 +1135,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1156,8 +1156,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1177,8 +1177,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1198,8 +1198,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1219,8 +1219,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1240,8 +1240,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1261,8 +1261,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1282,8 +1282,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeTrunk.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeTrunk.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1303,8 +1303,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\pineTreeLeaves.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\pineTreeMat.png",
+          "model": "models/ForestEnvironment/pineTreeLeaves.obj",
+          "texture": "textures/ForestMats/pineTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1323,8 +1323,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\deadTree.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\bushMat.png",
+          "model": "models/ForestEnvironment/deadTree.obj",
+          "texture": "textures/bushMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1343,8 +1343,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "model": "models/ForestEnvironment/rock.obj",
+          "texture": "textures/ForestMats/stoneMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1363,8 +1363,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "model": "models/ForestEnvironment/rock.obj",
+          "texture": "textures/ForestMats/stoneMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1383,8 +1383,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "model": "models/ForestEnvironment/rock.obj",
+          "texture": "textures/ForestMats/stoneMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1403,8 +1403,8 @@
           "scale": [1, 1, 1]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\rock.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\stoneMat.png",
+          "model": "models/ForestEnvironment/rock.obj",
+          "texture": "textures/ForestMats/stoneMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1423,8 +1423,8 @@
           "scale": [1.5, 1.5, 1.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\ForestEnvironment\\deadTree.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\ForestMats\\deadTreeMat.png",
+          "model": "models/ForestEnvironment/deadTree.obj",
+          "texture": "textures/ForestMats/deadTreeMat.png",
           "shader": "DiffuseSpecular",
           "textureFilter": "Nearest",
           "textureTilingEnabled": false,
@@ -1463,8 +1463,8 @@
           "scale": [0.2, 0.2, 0.2]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\curuthers\\curuthers.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\curuthers\\Whiskers_diffuse.png",
+          "model": "models/curuthers/curuthers.obj",
+          "texture": "textures/curuthers/Whiskers_diffuse.png",
           "shader": "Lava",
           "textureFilter": "Linear",
           "textureTilingEnabled": false,
@@ -1522,13 +1522,32 @@
           "scale": [0.5, 0.5, 0.5]
         },
         "RenderComponent": {
-          "model": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\models\\sphere\\SpherePrimitive.obj",
-          "texture": "D:\\Github\\Game_Engine\\out\\build\\x64-Debug\\bin\\assets\\textures\\curuthers\\Whiskers_diffuse.png",
+          "model": "models/sphere/SpherePrimitive.obj",
+          "texture": "textures/curuthers/Whiskers_diffuse.png",
           "shader": "Plasma",
           "textureFilter": "Linear",
           "textureTilingEnabled": false,
           "textureTilingScale": [1, 1],
           "disableBackfaceCulling": false
+        }
+      }
+    },
+    {
+      "name": "light_Copy",
+      "tag": "Untagged",
+      "parent": "Collectable1",
+      "components": {
+        "TransformComponent": {
+          "position": [0, -0.6, 2.9],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "PointLightComponent": {
+          "color": [0.852941, 0, 1],
+          "diffuseAmount": 1,
+          "specularAmount": 0,
+          "intensity": 3.123,
+          "range": 11.272
         }
       }
     }

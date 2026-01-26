@@ -4,7 +4,7 @@ FOR RUNNING BUILT GAME ENGINE EXECUTABLE:
 
 Editor Mode:
 
-.Navigate to engine exe file and run : 
+.Navigate to engine exe file and run
 . Right click on scene view panel and hold to engage with view panel
    - Move camera around scene when engaged using: 
 	-WASD for Forward, Left, Right, Backwards

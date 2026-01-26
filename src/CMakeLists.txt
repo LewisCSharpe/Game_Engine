@@ -1,15 +1,8 @@
-# Let CMake find all .cpp files automatically
 file(GLOB_RECURSE SOURCE_FILES "*.cpp")
 
-# Exclude ImGui source files from automatic glob (we'll add them separately)
+# ImGui source files separately
 list(FILTER SOURCE_FILES EXCLUDE REGEX ".*imgui.*")
 
-# Note: User scripts in assets/scripts/ are compiled separately as DLLs
-# They are not included here because GLOB_RECURSE only searches within src/
-# If any user scripts are accidentally placed in src/Scripting/, they would be excluded here
-# Core script system files (Script.cpp, ScriptRegistry.cpp, ScriptLoader.cpp, etc.) are included
-
-# Add ImGui source files explicitly
 file(GLOB IMGUI_SOURCE_FILES 
     "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui.cpp"
     "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui_draw.cpp"
@@ -19,7 +12,7 @@ file(GLOB IMGUI_SOURCE_FILES
     "${CMAKE_SOURCE_DIR}/external/src/imgui/imgui_impl_opengl3.cpp"
 )
 
-# Combine source files
+# combine source files
 list(APPEND SOURCE_FILES ${IMGUI_SOURCE_FILES})
 
 file(GLOB_RECURSE HEADER_FILES "*.h" "*.hpp")
@@ -27,7 +20,7 @@ file(GLOB_RECURSE HEADER_FILES "*.h" "*.hpp")
 # Create executable
 add_executable(Game_Engine ${SOURCE_FILES} ${HEADER_FILES})
 
-# Set target properties
+# set target properties
 target_include_directories(Game_Engine PRIVATE
     ${CMAKE_SOURCE_DIR}/external/include
     ${CMAKE_SOURCE_DIR}/external/include/imgui
@@ -85,7 +78,6 @@ add_custom_command(TARGET Game_Engine POST_BUILD
 )
 
 # Copy assets
-# Note: This will copy the UserScripts.dll if it exists in assets/scripts/
 add_custom_command(TARGET Game_Engine POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/assets
@@ -94,7 +86,6 @@ add_custom_command(TARGET Game_Engine POST_BUILD
 )
 
 # Setup standalone script building in output
-# Copies CMakeLists.txt to scripts/ and RegisterScripts.cpp to ScriptBuilding/
 add_custom_command(TARGET Game_Engine POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory
         $<TARGET_FILE_DIR:Game_Engine>/assets/scripts/ScriptBuilding
@@ -111,8 +102,7 @@ add_custom_command(TARGET Game_Engine POST_BUILD
     COMMENT "Setting up standalone script build"
 )
 
-# Make Game_Engine depend on UserScripts if it exists
-# This ensures the DLL is built before the engine tries to copy assets
+# this ensures the DLL is built before the engine tries to copy assets
 if(TARGET UserScripts)
     add_dependencies(Game_Engine UserScripts)
 endif()

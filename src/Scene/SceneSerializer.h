@@ -123,6 +123,10 @@ namespace ENGINE
          * @brief Escape string for JSON
          */
         static std::string EscapeString(const std::string& str);
+        /**
+         * @brief Convert full path to relative path from assets folder
+         */
+        static std::string ConvertToRelativeAssetPath(const std::string& path);
 
         /**
          * @brief Parse scene from JSON

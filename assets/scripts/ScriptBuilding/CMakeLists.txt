@@ -1,5 +1,4 @@
 # CMakeLists.txt for User Scripts (Building WITH Engine)
-# Located in: assets/scripts/ScriptBuilding/
 
 cmake_minimum_required(VERSION 3.10)
 project(UserScripts)
@@ -8,11 +7,11 @@ project(UserScripts)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Fixed paths from project root
+# fixed paths from project root
 get_filename_component(ENGINE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/src" ABSOLUTE)
 get_filename_component(EXTERNAL_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/external/include" ABSOLUTE)
 
-# Find script source files
+# find script source files
 file(GLOB USER_SCRIPT_SOURCES "../*.cpp")
 file(GLOB REGISTER_SCRIPT_SOURCE "RegisterScripts.cpp")
 list(REMOVE_ITEM USER_SCRIPT_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../RegisterScripts.cpp")
@@ -48,7 +47,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
-# Copy DLL to engine output
+# copy DLL to engine output
 if(TARGET Game_Engine)
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory
@@ -60,7 +59,6 @@ if(TARGET Game_Engine)
     )
 endif()
 
-# Windows DLL exports
 if(WIN32)
     set_target_properties(${PROJECT_NAME} PROPERTIES
         WINDOWS_EXPORT_ALL_SYMBOLS ON

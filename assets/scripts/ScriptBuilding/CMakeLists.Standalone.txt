@@ -1,12 +1,3 @@
-# Standalone CMakeLists.txt for User Scripts
-# This file is copied to: out/build/x64-Debug/bin/assets/scripts/CMakeLists.txt
-#
-# Usage:
-#   1. Open Visual Studio -> File -> Open -> CMake...
-#   2. Navigate to bin/assets/scripts/ and select CMakeLists.txt
-#   3. Build -> Build All (Ctrl+Shift+B)
-#   4. Build outputs (.dll, .ilk, .pdb) will be in ScriptBuilding/ subfolder
-
 cmake_minimum_required(VERSION 3.15)
 project(UserScripts)
 
@@ -16,12 +7,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Fixed paths - structure is: [ProjectRoot]/out/build/x64-Debug/bin/assets/scripts/
-# Engine source: [ProjectRoot]/src (7 levels up from scripts/)
 get_filename_component(ENGINE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../src" ABSOLUTE)
 get_filename_component(PROJECT_ROOT "${ENGINE_SOURCE_DIR}/.." ABSOLUTE)
 get_filename_component(EXTERNAL_INCLUDE_DIR "${PROJECT_ROOT}/external/include" ABSOLUTE)
 
-# Find script source files
 file(GLOB USER_SCRIPT_SOURCES "*.cpp")
 file(GLOB REGISTER_SCRIPT_SOURCE "ScriptBuilding/RegisterScripts.cpp")
 list(REMOVE_ITEM USER_SCRIPT_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/RegisterScripts.cpp")
@@ -55,7 +44,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# Output to ScriptBuilding subfolder
+# output to ScriptBuilding subfolder
 set(OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ScriptBuilding")
 file(MAKE_DIRECTORY "${OUTPUT_DIR}")
 
@@ -64,7 +53,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${OUTPUT_DIR}"
 )
 
-# Windows DLL exports
 if(WIN32)
     set_target_properties(${PROJECT_NAME} PROPERTIES
         WINDOWS_EXPORT_ALL_SYMBOLS ON
