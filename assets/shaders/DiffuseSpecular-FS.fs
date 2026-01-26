@@ -6,7 +6,7 @@ struct Light
     vec3 diffuse;
     vec3 specular;
     float intensity;
-    float range;  // Light range/falloff distance
+    float range; 
 };
 
 uniform sampler2D uTexture;    
@@ -15,17 +15,17 @@ uniform Light uLights[32]; // maximum of 32 lights
 uniform int uLightCount;
 uniform vec2 uTextureTilingScale;
 uniform bool uTextureTilingEnabled;
-uniform samplerCube uShadowMaps[8];  // Cube shadow map depth textures (up to 8)
-uniform int uShadowLightCount;  // Number of shadow-casting lights
-uniform bool uShadowEnabled;  // Whether shadow mapping is enabled
-uniform vec3 uShadowLightPositions[8];  // Positions of shadow-casting lights
-uniform float uShadowFarPlanes[8];  // Far planes for shadow calculation
+uniform samplerCube uShadowMaps[8];  
+uniform int uShadowLightCount; 
+uniform bool uShadowEnabled; 
+uniform vec3 uShadowLightPositions[8]; 
+uniform float uShadowFarPlanes[8];  
                           
 in vec2 vTexCoord;  
 in vec3 vNormal;  
-in vec3 vFragPos;  // Fragment position in world space
+in vec3 vFragPos;  
 
-out vec4 FragColor;// Main color output
+out vec4 FragColor;
 
 // Calculate shadow factor using cube shadow map for a specific point light
 float CalculateShadowForLight(int lightIndex)
@@ -54,13 +54,10 @@ float CalculateShadowForLight(int lightIndex)
     // Check if current fragment is in shadow
     float shadow = currentDepth - bias > closestDepth ? 0.0 : 1.0;
     
-    // Optional: PCF (Percentage Closer Filtering) for softer shadows
-    // For now, using hard shadows for performance
-    
     return shadow;
 }
 
-// Calculate combined shadow factor for a specific light (checks if light casts shadows)
+// Calculate combined shadow factor
 float CalculateShadow(int lightIndex)
 {
     if (lightIndex < uShadowLightCount)
@@ -72,7 +69,6 @@ float CalculateShadow(int lightIndex)
 
 void main()               
 {                         
-    // Apply texture tiling if enabled
     vec2 texCoord = vTexCoord;
     if (uTextureTilingEnabled)
     {
@@ -92,8 +88,6 @@ void main()
         float distance = length(lightVector);
         
         // Calculate attenuation based on range
-        // Smooth falloff: attenuation = max(0.0, 1.0 - (distance/range)^2)^2
-        // This provides smooth falloff from full intensity at distance 0 to 0 at range
         float range = uLights[i].range;
         float distanceRatio = distance / range;
         float attenuation = pow(max(0.0, 1.0 - distanceRatio * distanceRatio), 2.0);

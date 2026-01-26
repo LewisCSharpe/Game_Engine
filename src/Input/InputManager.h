@@ -21,32 +21,76 @@ namespace ENGINE
 
         InputManager();
 
+        /**
+         * @brief Poll SDL events
+         */
         void PollEvents();
-        void ProcessEvent(const SDL_Event& event);  // Process a single event (used when events are polled elsewhere)
-        void ResetFrameState();  // Reset per-frame states (call at start of each frame)
-        void ResetAllState();    // Reset all input state (used when switching modes)
+        /**
+         * @brief Process a single SDL event
+         */
+        void ProcessEvent(const SDL_Event& event);
+        /**
+         * @brief Reset per-frame input state
+         */
+        void ResetFrameState();
+        /**
+         * @brief Reset all input state
+         */
+        void ResetAllState();
 
-        // Mouse input
+        /**
+         * @brief Check if mouse button is down
+         */
         bool GetMouseDown(int button);
+        /**
+         * @brief Check if any mouse button is down
+         */
         bool GetAnyMouseDown() const { return m_mouseDown; }
+        /**
+         * @brief Check if mouse is moving
+         */
         bool GetMouseMove() const { return m_mouseMoving; }
+        /**
+         * @brief Get mouse motion delta
+         */
         MouseXY GetMouseXY() const { return m_mouseMotion; }
+        /**
+         * @brief Get mouse position
+         */
         MouseXY GetMousePos() const { return m_mousePosition; }
 
-        // Keyboard input
+        /**
+         * @brief Check if key is down
+         */
         bool GetKeyDown(const std::string& key);
+        /**
+         * @brief Check if any key is down
+         */
         bool GetAnyKeyDown() const { return m_keyDown; }
 
-        // Window events
+        /**
+         * @brief Check if quit requested
+         */
         bool GetQuit() const { return m_quit; }
+        /**
+         * @brief Set quit flag
+         */
         void SetQuit(bool quit) { m_quit = quit; }
 
+        /**
+         * @brief Lock or unlock mouse cursor
+         */
         void SetMouseLock(bool lock);
+        /**
+         * @brief Show or hide cursor
+         */
         void ShowCursor(bool show);
+        /**
+         * @brief Check if cursor is visible
+         */
         bool IsCursorVisible() const { return m_cursorVisible; }
 
     private:
-        // Mouse state
         MouseXY m_mouseMotion;
         MouseXY m_mousePosition;
         bool m_mouseMoving;
@@ -56,14 +100,18 @@ namespace ENGINE
         bool m_mouse1Down;
         bool m_mouse2Down;
 
-        // Keyboard state
         bool m_keyDown;
         std::unordered_map<std::string, bool> m_keyStates;
 
-        // Window state
         bool m_quit;
 
+        /**
+         * @brief Update key state
+         */
         void UpdateKeyState(SDL_Keycode key, bool pressed);
+        /**
+         * @brief Convert keycode to string
+         */
         std::string KeycodeToString(SDL_Keycode key);
     };
 }

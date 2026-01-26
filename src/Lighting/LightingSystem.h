@@ -17,7 +17,7 @@ namespace ENGINE
         glm::vec3 diffuse;
         glm::vec3 specular;
         float intensity;
-        float range;  // Light range/falloff distance
+        float range; 
     };
 
     /**

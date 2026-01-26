@@ -22,22 +22,16 @@ namespace ENGINE
 
         /**
          * @brief Initialize post-processing system
-         * @param width Screen width
-         * @param height Screen height
          */
         void Initialize(int width, int height);
 
         /**
          * @brief Apply bloom effect to input texture
-         * @param inputTexture Scene texture to process
-         * @param outputRenderTexture Output render texture (can be nullptr to render to default framebuffer)
          */
         void ApplyBloom(std::shared_ptr<Texture> inputTexture, std::shared_ptr<RenderTexture> outputRenderTexture = nullptr);
 
         /**
          * @brief Resize post-processing buffers
-         * @param width New width
-         * @param height New height
          */
         void Resize(int width, int height);
 
@@ -118,22 +112,18 @@ namespace ENGINE
 
         /**
          * @brief Apply blur to texture (ping-pong between two render textures)
-         * @return Index (0 or 1) of the ping-pong texture containing the final blurred result
          */
         int BlurTexture(std::shared_ptr<Texture> input, int blurPasses = 10);
 
         FullscreenQuad m_fullscreenQuad;
 
-        // Bloom render textures (ping-pong for blur)
         std::shared_ptr<RenderTexture> m_bloomExtractTexture;
         std::shared_ptr<RenderTexture> m_bloomPingPongTextures[2];
 
-        // Shaders
-        std::shared_ptr<Shader> m_selectedShader;        // Currently selected post-processing shader
-        std::shared_ptr<Shader> m_blurShader;           // Blur shader (used for bloom effects)
-        std::string m_selectedShaderName;                 // Name of selected shader
+        std::shared_ptr<Shader> m_selectedShader;        
+        std::shared_ptr<Shader> m_blurShader;          
+        std::string m_selectedShaderName;                
 
-        // Shader parameters
         std::unordered_map<std::string, float> m_shaderParameters;
 
         int m_width;

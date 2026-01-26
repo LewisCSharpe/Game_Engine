@@ -1,6 +1,3 @@
-// Exit button script implementation
-// Returns to editor when clicked
-
 #include "ExitButtonScript.h"
 #include "UserScriptInterface.h"
 #include <iostream>
@@ -14,5 +11,4 @@ namespace ENGINE
     }
 }
 
-// Auto-register this script (must be at global scope, outside namespace)
 REGISTER_USER_SCRIPT(ENGINE::ExitButtonScript, "ExitButtonScript", ExitButtonScript)

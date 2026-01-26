@@ -7,11 +7,11 @@ in vec3 aNormal;
 uniform mat4 uProjection;
 uniform mat4 uModel;
 uniform mat4 uView;
-uniform int uShadowLightCount;  // Number of shadow-casting lights
+uniform int uShadowLightCount; 
                                        
 out vec2 vTexCoord;
 out vec3 vNormal;
-out vec3 vFragPos;  // Fragment position in world space
+out vec3 vFragPos; 
                                        
 void main()                             
 {                                      

@@ -26,69 +26,95 @@ namespace ENGINE
         PhysicsSystem();
         ~PhysicsSystem() = default;
 
+        /**
+         * @brief Initialize physics system
+         */
         void Initialize(CoreWeakPtr core);
+        /**
+         * @brief Update physics system
+         */
         void Update(float deltaTime);
 
-        // Gravity constant (can be adjusted)
+        /**
+         * @brief Gravity constant
+         */
         static constexpr float GRAVITY = -9.8f;
 
     private:
-        // Collision detection structures
+        /**
+         * @brief Collision information structure
+         */
         struct CollisionInfo
         {
             bool isColliding;
-            glm::vec3 normal;           // Collision normal (points from A to B)
-            float penetrationDepth;     // How much objects are penetrating
+            glm::vec3 normal;
+            float penetrationDepth;
         };
 
+        /**
+         * @brief Collision pair structure
+         */
         struct CollisionPair
         {
             GameObjectPtr objA;
             GameObjectPtr objB;
             
+            /**
+             * @brief Equality operator for collision pairs
+             */
             bool operator==(const CollisionPair& other) const
             {
-                return (objA == other.objA && objB == other.objB) ||
-                       (objA == other.objB && objB == other.objA);
+                return (objA == other.objA && objB == other.objB) || (objA == other.objB && objB == other.objA);
             }
         };
 
+        /**
+         * @brief Hash function for collision pairs
+         */
         struct CollisionPairHash
         {
+            /**
+             * @brief Hash operator for collision pairs
+             */
             std::size_t operator()(const CollisionPair& pair) const
             {
-                // Use pointer addresses for hashing (order-independent)
                 std::size_t h1 = std::hash<void*>()(pair.objA.get());
                 std::size_t h2 = std::hash<void*>()(pair.objB.get());
-                // Combine hashes in a way that's order-independent
                 return h1 ^ (h2 << 1);
             }
         };
 
-        // Collision detection
-        CollisionInfo CheckOBBCollision(
-            std::shared_ptr<BoxColliderComponent> colliderA,
-            std::shared_ptr<BoxColliderComponent> colliderB) const;
+        /**
+         * @brief Check OBB collision between two colliders
+         */
+        CollisionInfo CheckOBBCollision(std::shared_ptr<BoxColliderComponent> colliderA, std::shared_ptr<BoxColliderComponent> colliderB) const;
 
-        // SAT (Separating Axis Theorem) implementation
-        bool TestSeparatingAxis(
-            const glm::vec3& axis,
+        /**
+         * @brief Test separating axis for SAT collision detection
+         */
+        bool TestSeparatingAxis( const glm::vec3& axis,
             const glm::vec3& centerA, const glm::vec3& halfExtentsA, const glm::vec3 axesA[3],
             const glm::vec3& centerB, const glm::vec3& halfExtentsB, const glm::vec3 axesB[3],
             float& overlap) const;
 
-        // Collision response
-        void ResolveCollision(
-            GameObjectPtr objA, GameObjectPtr objB,
-            const CollisionInfo& collisionInfo);
+        /**
+         * @brief Resolve collision between two GameObjects
+         */
+        void ResolveCollision(GameObjectPtr objA, GameObjectPtr objB, const CollisionInfo& collisionInfo);
 
-        // Physics integration
+        /**
+         * @brief Integrate rigidbody physics
+         */
         void IntegrateRigidbody(std::shared_ptr<RigidbodyComponent> rigidbody, float deltaTime);
 
-        // Collision callbacks
+        /**
+         * @brief Process collision callbacks
+         */
         void ProcessCollisionCallbacks();
 
-        // Trigger collision callbacks
+        /**
+         * @brief Process trigger callbacks
+         */
         void ProcessTriggerCallbacks();
 
         CoreWeakPtr m_core;

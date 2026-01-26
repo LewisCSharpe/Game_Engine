@@ -14,7 +14,6 @@ namespace ENGINE
 
     /**
      * @brief Base class for all scripts that can be attached to GameObjects or UIObjects
-     * Scripts provide custom behavior through lifecycle methods
      */
     class Script
     {
@@ -22,32 +21,67 @@ namespace ENGINE
         Script() = default;
         virtual ~Script() = default;
 
-        // Lifecycle methods - called by ScriptComponent
+        /**
+         * @brief Called when script starts
+         */
         virtual void OnStart() {}
+        /**
+         * @brief Called every frame
+         */
         virtual void OnUpdate(float deltaTime) {}
+        /**
+         * @brief Called when script is destroyed
+         */
         virtual void OnDestroy() {}
 
-        // Button-specific lifecycle methods (for scripts attached to buttons)
-        virtual void OnClick() {}  // Called when button is clicked
-        virtual void OnRelease() {}  // Called when button is released
+        /**
+         * @brief Called when button is clicked
+         */
+        virtual void OnClick() {}
+        /**
+         * @brief Called when button is released
+         */
+        virtual void OnRelease() {}
 
-        // Physics collision callbacks (called by PhysicsSystem)
-        virtual void OnCollisionEnter(std::shared_ptr<GameObject> other) {}  // Called when collision starts
-        virtual void OnCollisionExit(std::shared_ptr<GameObject> other) {}   // Called when collision ends
+        /**
+         * @brief Called when collision starts
+         */
+        virtual void OnCollisionEnter(std::shared_ptr<GameObject> other) {}
+        /**
+         * @brief Called when collision ends
+         */
+        virtual void OnCollisionExit(std::shared_ptr<GameObject> other) {}
         
-        // Physics trigger callbacks (called by PhysicsSystem for trigger colliders)
-        virtual void OnTriggerEnter(std::shared_ptr<GameObject> other) {}  // Called when trigger collision starts
-        virtual void OnTriggerExit(std::shared_ptr<GameObject> other) {}   // Called when trigger collision ends
+        /**
+         * @brief Called when trigger collision starts
+         */
+        virtual void OnTriggerEnter(std::shared_ptr<GameObject> other) {}
+        /**
+         * @brief Called when trigger collision ends
+         */
+        virtual void OnTriggerExit(std::shared_ptr<GameObject> other) {}
 
-        // Set the GameObject this script is attached to
+        /**
+         * @brief Set GameObject this script is attached to
+         */
         void SetGameObject(std::shared_ptr<GameObject> gameObject) { m_gameObject = gameObject; }
+        /**
+         * @brief Get GameObject this script is attached to
+         */
         std::shared_ptr<GameObject> GetGameObject() const { return m_gameObject.lock(); }
 
-        // Set the UIObject this script is attached to
+        /**
+         * @brief Set UIObject this script is attached to
+         */
         void SetUIObject(std::shared_ptr<UIObject> uiObject) { m_uiObject = uiObject; }
+        /**
+         * @brief Get UIObject this script is attached to
+         */
         std::shared_ptr<UIObject> GetUIObject() const { return m_uiObject.lock(); }
 
-        // Helper methods for accessing UI components (inline to avoid linking issues)
+        /**
+         * @brief Get UIButtonComponent from attached UIObject
+         */
         inline std::shared_ptr<UIButtonComponent> GetUIButtonComponent() const
         {
             auto uiObject = GetUIObject();
@@ -58,6 +92,9 @@ namespace ENGINE
             return nullptr;
         }
         
+        /**
+         * @brief Get UITextComponent from attached UIObject
+         */
         inline std::shared_ptr<UITextComponent> GetUITextComponent() const
         {
             auto uiObject = GetUIObject();
@@ -68,7 +105,9 @@ namespace ENGINE
             return nullptr;
         }
         
-        // Convenience methods for setting UI text (inline to avoid linking issues)
+        /**
+         * @brief Set button text
+         */
         inline void SetButtonText(const std::string& text)
         {
             auto button = GetUIButtonComponent();
@@ -78,6 +117,9 @@ namespace ENGINE
             }
         }
         
+        /**
+         * @brief Set text component text
+         */
         inline void SetTextComponentText(const std::string& text)
         {
             auto textComponent = GetUITextComponent();

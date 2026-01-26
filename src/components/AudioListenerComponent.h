@@ -8,7 +8,7 @@ namespace ENGINE
 {
     /**
      * @brief Audio listener component for 3D audio positioning
-     * Attach to player GameObject to hear proximity-based audio
+     * Attach to player GameObject to hear proximity based audio
      */
     class AudioListenerComponent : public Component
     {
@@ -16,7 +16,9 @@ namespace ENGINE
         AudioListenerComponent() = default;
         virtual ~AudioListenerComponent() = default;
 
-        // Get world position from TransformComponent
+        /**
+         * @brief Get world position from TransformComponent
+         */
         glm::vec3 GetPosition() const;
     };
 }

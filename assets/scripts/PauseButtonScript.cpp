@@ -1,6 +1,3 @@
-// Pause button script implementation
-// Toggles game pause state and updates button text
-
 #include "PauseButtonScript.h"
 #include "UserScriptInterface.h"
 #include <iostream>
@@ -14,16 +11,13 @@ namespace ENGINE
 
     void PauseButtonScript::OnStart()
     {
-        // Initialize pause state tracking
         m_lastPauseState = ENGINE::API::IsPaused();
     }
 
     void PauseButtonScript::OnUpdate(float deltaTime)
     {
-        // Update button text based on pause state
         bool currentPauseState = ENGINE::API::IsPaused();
         
-        // Only update text if pause state changed
         if (currentPauseState != m_lastPauseState)
         {
             m_lastPauseState = currentPauseState;
@@ -47,5 +41,4 @@ namespace ENGINE
     }
 }
 
-// Auto-register this script (must be at global scope, outside namespace)
 REGISTER_USER_SCRIPT(ENGINE::PauseButtonScript, "PauseButtonScript", PauseButtonScript)

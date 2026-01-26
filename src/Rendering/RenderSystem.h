@@ -31,44 +31,102 @@ namespace ENGINE
     public:
         RenderSystem();
 
+        /**
+         * @brief Initialize render system
+         */
         void Initialize(int width, int height);
         
-        // Camera management (use camera GameObjects instead)
+        /**
+         * @brief Set active camera GameObject
+         */
         void SetActiveCamera(GameObjectPtr camera);
+        /**
+         * @brief Get active camera GameObject
+         */
         GameObjectPtr GetActiveCamera() const { return m_activeCamera; }
         
-        // Legacy methods (deprecated - cameras should use GameObjects now)
-        void SetViewMatrix(const glm::mat4& viewMatrix);  // Deprecated
-        void SetProjectionMatrix(const glm::mat4& projectionMatrix);  // Deprecated
+        /**
+         * @brief Set view matrix 
+         */
+        void SetViewMatrix(const glm::mat4& viewMatrix);
+        /**
+         * @brief Set projection matrix
+         */
+        void SetProjectionMatrix(const glm::mat4& projectionMatrix);
 
+        /**
+         * @brief Draw all entities
+         */
         void DrawEntities(const std::vector<GameObjectPtr>& gameObjects);
 
+        /**
+         * @brief Clear screen
+         */
         void Clear(float r = 0.1f, float g = 0.1f, float b = 0.1f, float a = 1.0f);
 
-        // Render texture support
+        /**
+         * @brief Set render texture for scene rendering
+         */
         void SetRenderTexture(std::shared_ptr<RenderTexture> renderTexture);
+        /**
+         * @brief Begin scene rendering
+         */
         void BeginSceneRender(ScenePtr scene = nullptr);
+        /**
+         * @brief End scene rendering
+         */
         void EndSceneRender();
+        /**
+         * @brief Resize render texture
+         */
         void ResizeRenderTexture(int width, int height);
+        /**
+         * @brief Get render texture
+         */
         std::shared_ptr<RenderTexture> GetRenderTexture() const { return m_renderTexture; }
 
-        // Public method to force camera matrix update (useful for game mode)
-        void UpdateCameraMatrices();  // Update view/projection from active camera
+        /**
+         * @brief Update camera matrices from active camera
+         */
+        void UpdateCameraMatrices();
 
-        // Shadow mapping settings
+        /**
+         * @brief Enable or disable shadow mapping
+         */
         void SetShadowEnabled(bool enabled);
+        /**
+         * @brief Check if shadow mapping is enabled
+         */
         bool IsShadowEnabled() const { return m_shadowEnabled; }
+        /**
+         * @brief Set shadow map resolution
+         */
         void SetShadowResolution(int resolution);
+        /**
+         * @brief Get shadow map resolution
+         */
         int GetShadowResolution() const { return (m_shadowMaps[0] && m_shadowMaps[0]->IsValid()) ? m_shadowMaps[0]->GetResolution() : m_shadowResolution; }
 
     private:
+        /**
+         * @brief Draw single entity
+         */
         void DrawEntity(GameObjectPtr gameObject);
+        /**
+         * @brief Draw entity shadow
+         */
         void DrawEntityShadow(GameObjectPtr gameObject, std::shared_ptr<Shader> shadowShader, const glm::mat4& lightView, const glm::mat4& lightProjection);
+        /**
+         * @brief Render shadow pass
+         */
         void RenderShadowPass(const std::vector<GameObjectPtr>& gameObjects);
+        /**
+         * @brief Sort transparent entities
+         */
         void SortTransparentEntities(std::vector<GameObjectPtr>& gameObjects);
 
         GameObjectPtr m_activeCamera;
-        bool m_useManualMatrices = false;  // Flag to prevent UpdateCameraMatrices() from overwriting manually set matrices
+        bool m_useManualMatrices = false; 
         
         std::string m_shaderName;
         glm::mat4 m_viewMatrix;
@@ -76,18 +134,15 @@ namespace ENGINE
         std::shared_ptr<Shader> m_defaultShader;
         glm::vec3 m_cameraPosition;
 
-        // Render texture for scene rendering
         std::shared_ptr<RenderTexture> m_renderTexture;
         int m_width;
         int m_height;
 
-        // Shadow mapping (support up to 8 shadow-casting lights)
-        // Limited by GPU varying output limit (8 vec4s = 32 components, safe for all GPUs)
         static constexpr int MAX_SHADOW_LIGHTS = 8;
         std::array<std::shared_ptr<ShadowMap>, MAX_SHADOW_LIGHTS> m_shadowMaps;
-        int m_shadowLightCount = 0;  // Number of active shadow-casting lights
+        int m_shadowLightCount = 0;  // Number of active shadow casting lights
         bool m_shadowEnabled = false;
-        int m_shadowResolution = 2048;  // Stored resolution setting (used when enabling shadows)
+        int m_shadowResolution = 2048; 
         std::shared_ptr<Shader> m_shadowShader;
     };
 }

@@ -7,7 +7,7 @@
 namespace ENGINE
 {
     /**
-     * @brief Render texture (framebuffer) for render-to-texture operations
+     * @brief Render texture (framebuffer) for render to texture operations
      */
     class RenderTexture
     {
@@ -15,15 +15,17 @@ namespace ENGINE
         RenderTexture();
         ~RenderTexture();
 
-        // Disable copy constructor and assignment
+        /**
+         * @brief Delete copy constructor
+         */
         RenderTexture(const RenderTexture&) = delete;
+        /**
+         * @brief Delete assignment operator
+         */
         RenderTexture& operator=(const RenderTexture&) = delete;
 
         /**
          * @brief Create render texture with color and depth attachments
-         * @param width Width of the render texture
-         * @param height Height of the render texture
-         * @return True if creation was successful
          */
         bool Create(int width, int height);
 
@@ -39,26 +41,21 @@ namespace ENGINE
 
         /**
          * @brief Resize the render texture
-         * @param width New width
-         * @param height New height
          */
         void Resize(int width, int height);
 
         /**
          * @brief Get the color texture attachment
-         * @return Shared pointer to the color texture
          */
         std::shared_ptr<Texture> GetColorTexture() const { return m_colorTexture; }
 
         /**
          * @brief Get the framebuffer ID
-         * @return OpenGL framebuffer ID
          */
         GLuint GetFBO() const { return m_fbo; }
 
         /**
          * @brief Get the renderbuffer ID (depth attachment)
-         * @return OpenGL renderbuffer ID
          */
         GLuint GetRBO() const { return m_rbo; }
 
@@ -83,9 +80,9 @@ namespace ENGINE
         void Cleanup();
 
     private:
-        GLuint m_fbo;              // Framebuffer object
-        GLuint m_rbo;              // Renderbuffer object (for depth)
-        std::shared_ptr<Texture> m_colorTexture;  // Color texture attachment
+        GLuint m_fbo;              
+        GLuint m_rbo;            
+        std::shared_ptr<Texture> m_colorTexture;  
         int m_width;
         int m_height;
         bool m_valid;

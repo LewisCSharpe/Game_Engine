@@ -9,44 +9,84 @@
 
 namespace ENGINE
 {
-    /*
-    * UIObject class for all UI objects to inherit from, with component support (separate from GameObject)
-    */
+    /**
+     * @brief UIObject class for all UI objects with component support
+     */
     class UIObject : public Entity, public std::enable_shared_from_this<UIObject>
     {
     public:
+        /**
+         * @brief Construct UIObject
+         */
         UIObject(CoreWeakPtr core, const std::string& name = "");
         virtual ~UIObject();
 
-        // Lifecycle methods
+        /**
+         * @brief Start UIObject lifecycle
+         */
         virtual void Start();
+        /**
+         * @brief Update UIObject
+         */
         virtual void Update(float deltaTime);
+        /**
+         * @brief Draw UIObject
+         */
         virtual void Draw();
+        /**
+         * @brief Cleanup UIObject
+         */
         virtual void OnDestroy();
 
-        // Component management
+        /**
+         * @brief Add component to UIObject
+         */
         template<typename T, typename... Args>
         std::shared_ptr<T> AddComponent(Args&&... args);
 
+        /**
+         * @brief Get component from UIObject
+         */
         template<typename T>
         std::shared_ptr<T> GetComponent();
 
+        /**
+         * @brief Check if UIObject has component
+         */
         template<typename T>
         bool HasComponent() const;
 
+        /**
+         * @brief Remove component from UIObject
+         */
         template<typename T>
         void RemoveComponent();
 
-        // UIObject state
+        /**
+         * @brief Mark UIObject as dead
+         */
         void Kill();
+        /**
+         * @brief Check if UIObject is alive
+         */
         bool IsAlive() const { return m_alive; }
 
-        // Core access
+        /**
+         * @brief Get core instance
+         */
         std::shared_ptr<Core> GetCore() const { return m_core.lock(); }
+        /**
+         * @brief Get weak pointer to core
+         */
         CoreWeakPtr GetWeakCore() const { return m_core; }
 
-        // Name access
+        /**
+         * @brief Get UIObject name
+         */
         const std::string& GetName() const { return m_name; }
+        /**
+         * @brief Set UIObject name
+         */
         void SetName(const std::string& name) { m_name = name.empty() ? "UIObject" : name; }
 
     private:
@@ -57,7 +97,6 @@ namespace ENGINE
         std::string m_name;
     };
 
-    // Template implementations for UIObject
     template<typename T, typename... Args>
     std::shared_ptr<T> UIObject::AddComponent(Args&&... args)
     {

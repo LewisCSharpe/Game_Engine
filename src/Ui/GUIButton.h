@@ -19,75 +19,128 @@ namespace ENGINE
         GUIButton();
         ~GUIButton();
 
-        // Position and size (screen-space coordinates, bottom-left origin)
+        /**
+         * @brief Set button position
+         */
         void SetPosition(const glm::vec2& position) { m_position = position; }
+        /**
+         * @brief Set button size
+         */
         void SetSize(const glm::vec2& size) { m_size = size; }
+        /**
+         * @brief Get button position
+         */
         glm::vec2 GetPosition() const { return m_position; }
+        /**
+         * @brief Get button size
+         */
         glm::vec2 GetSize() const { return m_size; }
 
-        // Text label
+        /**
+         * @brief Set button text
+         */
         void SetText(const std::string& text) { m_text = text; }
+        /**
+         * @brief Get button text
+         */
         const std::string& GetText() const { return m_text; }
 
-        // Font size (0 = use default from UISystem)
+        /**
+         * @brief Set font size
+         */
         void SetFontSize(unsigned int fontSize) { m_fontSize = fontSize; }
+        /**
+         * @brief Get font size
+         */
         unsigned int GetFontSize() const { return m_fontSize; }
 
-        // Click callback
+        /**
+         * @brief Set click callback
+         */
         void SetOnClick(std::function<void()> callback);
         
-        // Release callback
+        /**
+         * @brief Set release callback
+         */
         void SetOnRelease(std::function<void()> callback);
 
-        // Colors
+        /**
+         * @brief Set button color
+         */
         void SetColor(const glm::vec4& color) { m_color = color; }
+        /**
+         * @brief Set hover color
+         */
         void SetHoverColor(const glm::vec4& color) { m_hoverColor = color; }
+        /**
+         * @brief Set pressed color
+         */
         void SetPressedColor(const glm::vec4& color) { m_pressedColor = color; }
+        /**
+         * @brief Get button color
+         */
         glm::vec4 GetColor() const { return m_color; }
+        /**
+         * @brief Get hover color
+         */
         glm::vec4 GetHoverColor() const { return m_hoverColor; }
+        /**
+         * @brief Get pressed color
+         */
         glm::vec4 GetPressedColor() const { return m_pressedColor; }
 
-        // Update button state (call each frame)
+        /**
+         * @brief Update button state
+         */
         void Update(InputManager* inputManager, int screenWidth, int screenHeight);
 
-        // Render button (call during UI rendering)
+        /**
+         * @brief Render button
+         */
         void Render(std::shared_ptr<Shader> shader, int screenWidth, int screenHeight);
 
-        // Check if point is inside button bounds
+        /**
+         * @brief Check if point is inside button bounds
+         */
         bool IsPointInside(const glm::vec2& point) const;
 
-        // Get current visual state
+        /**
+         * @brief Check if button is hovered
+         */
         bool IsHovered() const { return m_hovered; }
+        /**
+         * @brief Check if button is pressed
+         */
         bool IsPressed() const { return m_pressed; }
 
     private:
+        /**
+         * @brief Create quad for rendering
+         */
         void CreateQuad();
 
-        glm::vec2 m_position;  // Bottom-left corner (screen-space)
-        glm::vec2 m_size;       // Width and height
+        glm::vec2 m_position;  // bottom left corner (screen-space)
+        glm::vec2 m_size;    
         std::string m_text;
-        unsigned int m_fontSize; // Font size (0 = use default)
+        unsigned int m_fontSize; 
 
-        glm::vec4 m_color;       // Normal color (RGBA)
-        glm::vec4 m_hoverColor; // Hover color
-        glm::vec4 m_pressedColor; // Pressed color
+        glm::vec4 m_color;      
+        glm::vec4 m_hoverColor; 
+        glm::vec4 m_pressedColor;
 
         std::function<void()> m_onClick;
         std::function<void()> m_onRelease;
 
-        // State
         bool m_hovered;
         bool m_pressed;
-        bool m_wasPressed;  // Track previous frame pressed state for click detection
-        bool m_wasMouseDown;  // Track previous frame mouse button state
+        bool m_wasPressed;  
+        bool m_wasMouseDown;  
 
-        // Rendering
         unsigned int m_vao;
         unsigned int m_vbo;
-        unsigned int m_ebo;  // Element buffer object
+        unsigned int m_ebo; 
         bool m_quadInitialized;
         
-        // Debug: Unique ID for each button instance
         int m_buttonId;
     };
 }

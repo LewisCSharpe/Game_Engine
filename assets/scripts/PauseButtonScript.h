@@ -1,14 +1,9 @@
 #pragma once
 
-// Include the user script interface - this provides access to ENGINE::Script and ENGINE::API
 #include "UserScriptInterface.h"
 
 namespace ENGINE
 {
-    /**
-     * @brief Script for pause button that toggles game pause state
-     * Updates button text to reflect current pause state
-     */
     class PauseButtonScript : public Script
     {
     public:

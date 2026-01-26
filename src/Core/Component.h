@@ -14,19 +14,44 @@ namespace ENGINE
         Component() = default;
         virtual ~Component() = default;
 
-        // Lifecycle methods
+        /**
+         * @brief Called when component is added to entity
+         */
         virtual void OnStart() {}
+        /**
+         * @brief Called every frame
+         */
         virtual void OnUpdate(float deltaTime) {}
+        /**
+         * @brief Called during render phase
+         */
         virtual void OnDraw() {}
+        /**
+         * @brief Called when component is removed from entity
+         */
         virtual void OnDestroy() {}
 
-        // Getters/Setters work with entity base class
+        /**
+         * @brief Get parent entity
+         */
         std::weak_ptr<Entity> GetParent() const { return m_parent; }
+        /**
+         * @brief Set parent entity
+         */
         void SetParent(std::weak_ptr<Entity> parent) { m_parent = parent; }
 
+        /**
+         * @brief Check if component is alive
+         */
         bool IsAlive() const { return m_alive; }
+        /**
+         * @brief Mark component as dead
+         */
         void Kill() { m_alive = false; }
 
+        /**
+         * @brief Get component type ID
+         */
         template<typename T>
         static ComponentTypeId GetTypeId()
         {

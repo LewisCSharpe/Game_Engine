@@ -6,6 +6,7 @@
 
 namespace ENGINE
 {
+    // Forward Delcartion
     class Script;
     class GameObject;
     class UIObject;
@@ -17,29 +18,51 @@ namespace ENGINE
     {
     public:
         ScriptComponent();
+        /**
+         * @brief Construct script component with script type name
+         */
         ScriptComponent(const std::string& scriptTypeName);
         virtual ~ScriptComponent() = default;
 
-        // Script type management
+        /**
+         * @brief Get script type name
+         */
         const std::string& GetScriptTypeName() const { return m_scriptTypeName; }
+        /**
+         * @brief Set script type name
+         */
         void SetScriptTypeName(const std::string& scriptTypeName);
 
-        // Lifecycle methods
+        /**
+         * @brief Initialize script component
+         */
         virtual void OnStart() override;
+        /**
+         * @brief Update script component
+         */
         virtual void OnUpdate(float deltaTime) override;
+        /**
+         * @brief Cleanup script component
+         */
         virtual void OnDestroy() override;
 
-        // Clear script instance without calling OnDestroy for dll unloading
+        /**
+         * @brief Clear script instance without calling OnDestroy
+         */
         void ClearScriptInstance() { m_scriptInstance.reset(); }
         
-        // get script instance
+        /**
+         * @brief Get script instance
+         */
         std::shared_ptr<Script> GetScriptInstance() const { return m_scriptInstance; }
 
     private:
         std::string m_scriptTypeName;
         std::shared_ptr<Script> m_scriptInstance;
         
-        // Create or update script instance when script type name changes
+        /**
+         * @brief Create or update script instance when script type name changes
+         */
         void UpdateScriptInstance();
     };
 }

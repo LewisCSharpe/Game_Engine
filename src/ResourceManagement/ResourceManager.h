@@ -10,7 +10,6 @@
 
 namespace ENGINE
 {
-    // Forward declarations
     class Model;
     class Texture;
     class Shader;
@@ -18,7 +17,9 @@ namespace ENGINE
     class Script;
     class Audio;
 
-    // Font data structure for caching font file data
+    /**
+    * @brief Font data structure for caching font file data
+    */
     struct FontData
     {
         std::string path;
@@ -31,172 +32,316 @@ namespace ENGINE
 
     /**
      * @brief Resource manager for caching and managing game resources
-     * Single source of truth for all loaded resources
-     * 
-     * RESOURCE LIFECYCLE AND CONTEXT SHARING:
      * 
      * The engine uses shared OpenGL contexts between editor and game windows.
-     * This allows most resources to be shared, but some are context-specific:
+     * This allows most resources to be shared, but some are context specific:
      * 
-     * SHARED RESOURCES (work across contexts):
+     * Shared Resources (work across contexts):
      * - Shaders: Compiled shader programs are shared
-     * - Textures: Texture data is shared (loaded from files)
-     * - Models: Model data (meshes, vertices) is shared
+     * - Textures: Texture data is shared 
+     * - Models: Model data is shared
      * - Font Data: Cached font file data is shared
      * 
-     * CONTEXT-SPECIFIC RESOURCES (must be recreated per context):
-     * - VAOs (Vertex Array Objects): Must be invalidated and recreated when switching contexts
-     * - Font Textures: Font texture atlases are context-specific and recreated per context
-     * - Framebuffers/RenderTextures: Must be recreated per context
-     * 
-     * MEMORY MANAGEMENT:
-     * - Resources are reference-counted via shared_ptr
-     * - Resources persist across context switches (shared resources)
-     * - Context-specific resources are invalidated but not destroyed
-     * - Resources are cleaned up when last reference is released
-     * - No duplicate loading: Resources are cached and reused
+     * Context-Specific resources (must be recreated per context):
+     * - VAOs : Must be invalidated and recreated when switiching contexts
+     * - Font Textures: Font texture are context-specific and recreated per context
      */
     class ResourceManager
     {
     public:
+        /**
+         * @brief Get singleton instance
+         */
         static ResourceManager& GetInstance();
 
-        // Delete copy constructor and assignment operator
+        /**
+         * @brief Delete copy constructor
+         */
         ResourceManager(const ResourceManager&) = delete;
+        /**
+         * @brief Delete assignment operator
+         */
         ResourceManager& operator=(const ResourceManager&) = delete;
 
-        // Asset path management
+        /**
+         * @brief Set asset root path
+         */
         void SetAssetRoot(const std::string& path);
+        /**
+         * @brief Get asset path from relative path
+         */
         std::string GetAssetPath(const std::string& relativePath) const;
+        /**
+         * @brief Resolve path to absolute path
+         */
         std::string ResolvePath(const std::string& path) const;
 
-        // Model management
-        // NOTE: Model data (meshes, vertices) is shared across contexts
-        // However, VAOs (Vertex Array Objects) are context-specific and must be invalidated
-        // when switching contexts. Models handle VAO invalidation internally.
+        /**
+         * @brief Get model by path
+         */
         std::shared_ptr<Model> GetModel(const std::string& path);
+        /**
+         * @brief Unload model
+         */
         void UnloadModel(const std::string& path);
+        /**
+         * @brief Clear all models
+         */
         void ClearModels();
 
-        // Model queries
+        /**
+         * @brief Check if model exists
+         */
         bool HasModel(const std::string& path) const;
+        /**
+         * @brief Get all model paths
+         */
         std::vector<std::string> GetAllModelPaths() const;
+        /**
+         * @brief Get model count
+         */
         int GetModelCount() const { return m_models.size(); }
 
-        // Texture management
-        // NOTE: Textures are shared across contexts (loaded from files)
-        // Texture data persists when switching between editor and game contexts
+        /**
+         * @brief Get texture by path
+         */
         std::shared_ptr<Texture> GetTexture(const std::string& path);
+        /**
+         * @brief Create color texture
+         */
         std::shared_ptr<Texture> CreateColorTexture(const glm::vec4& color);
+        /**
+         * @brief Unload texture
+         */
         void UnloadTexture(const std::string& path);
+        /**
+         * @brief Clear all textures
+         */
         void ClearTextures();
 
-        // Texture queries
+        /**
+         * @brief Check if texture exists
+         */
         bool HasTexture(const std::string& path) const;
+        /**
+         * @brief Get all texture paths
+         */
         std::vector<std::string> GetAllTexturePaths() const;
+        /**
+         * @brief Get texture count
+         */
         int GetTextureCount() const { return m_textures.size() + m_colorTextures.size(); }
 
-        // Shader management
-        // NOTE: Shaders are shared across contexts
-        // Compiled shader programs work in both editor and game contexts
+        /**
+         * @brief Get shader by name
+         */
         std::shared_ptr<Shader> GetShader(const std::string& name);
+        /**
+         * @brief Register shader
+         */
         void RegisterShader(const std::string& name, std::shared_ptr<Shader> shader);
+        /**
+         * @brief Unload shader
+         */
         void UnloadShader(const std::string& name);
+        /**
+         * @brief Clear all shaders
+         */
         void ClearShaders();
 
-        // Shader queries
+        /**
+         * @brief Check if shader exists
+         */
         bool HasShader(const std::string& name) const;
+        /**
+         * @brief Get all shader names
+         */
         std::vector<std::string> GetAllShaderNames() const;
+        /**
+         * @brief Get shader count
+         */
         int GetShaderCount() const { return m_shaders.size() + m_postProcessingShaders.size(); }
         
-        // Post-processing shader management
+        /**
+         * @brief Register post-processing shader
+         */
         void RegisterPostProcessingShader(const std::string& name, std::shared_ptr<Shader> shader);
+        /**
+         * @brief Check if shader is post-processing shader
+         */
         bool IsPostProcessingShader(const std::string& name) const;
+        /**
+         * @brief Get all post-processing shader names
+         */
         std::vector<std::string> GetPostProcessingShaderNames() const;
+        /**
+         * @brief Get all regular shader names
+         */
         std::vector<std::string> GetRegularShaderNames() const;
 
-        // Font data management (caches font file data, not Font objects)
-        // NOTE: Font data is shared across contexts - cached once, used everywhere
+        /**
+         * @brief Cache font file data
+         */
         void CacheFontData(const std::string& path, const std::vector<unsigned char>& fontData);
+        /**
+         * @brief Check if font data is cached
+         */
         bool HasFontData(const std::string& path) const;
+        /**
+         * @brief Get cached font data
+         */
         FontData GetFontData(const std::string& path) const;
+        /**
+         * @brief Clear font data cache
+         */
         void ClearFontData();
 
-        // Font management (generates textures on-demand from cached data)
-        // NOTE: Font textures are context-specific - recreated per context
-        // The font data is shared, but texture atlases are context-specific
+        /**
+         * @brief Get font by path and size
+         */
         std::shared_ptr<Font> GetFont(const std::string& path, unsigned int fontSize = 48);
+        /**
+         * @brief Unload font
+         */
         void UnloadFont(const std::string& path, unsigned int fontSize);
+        /**
+         * @brief Clear all fonts
+         */
         void ClearFonts();
-        // Clean up fonts that are no longer referenced (only ResourceManager holds them)
+        /**
+         * @brief Cleanup unused fonts
+         */
         void CleanupUnusedFonts();
 
-        // Font queries
+        /**
+         * @brief Check if font exists
+         */
         bool HasFont(const std::string& path, unsigned int fontSize) const;
+        /**
+         * @brief Get all font paths
+         */
         std::vector<std::string> GetAllFontPaths() const;
-        // Get all available font files from assets/fonts directory (relative paths)
+        /**
+         * @brief Get available font files
+         */
         std::vector<std::string> GetAvailableFontFiles() const;
+        /**
+         * @brief Get font data count
+         */
         int GetFontDataCount() const { return m_fontDataCache.size(); }
+        /**
+         * @brief Get font count
+         */
         int GetFontCount() const { return m_fonts.size(); }
 
-        // Script management
-        // NOTE: Scripts are registered via ScriptRegistry, but ResourceManager provides
-        // a unified interface for querying all resources including scripts
+        /**
+         * @brief Register script
+         */
         void RegisterScript(const std::string& name, std::shared_ptr<Script> script);
+        /**
+         * @brief Get script by name
+         */
         std::shared_ptr<Script> GetScript(const std::string& name);
+        /**
+         * @brief Check if script exists
+         */
         bool HasScript(const std::string& name) const;
+        /**
+         * @brief Get all script names
+         */
         std::vector<std::string> GetAllScriptNames() const;
+        /**
+         * @brief Get script count
+         */
         int GetScriptCount() const { return m_scripts.size(); }
         
-        // Scene file management
+        /**
+         * @brief Get all scene paths
+         */
         std::vector<std::string> GetAllScenePaths() const;
+        /**
+         * @brief Get scene count
+         */
         int GetSceneCount() const { return m_scenePaths.size(); }
-        void AddScenePath(const std::string& scenePath);  // Add a scene path (e.g., after saving a new scene)
-        void RefreshScenePaths();  // Re-discover scene files from assets/scenes directory
+        /**
+         * @brief Add scene path
+         */
+        void AddScenePath(const std::string& scenePath);
+        /**
+         * @brief Refresh scene paths from directory
+         */
+        void RefreshScenePaths();
 
-        // Audio management
-        // NOTE: Audio files are shared across contexts
+        /**
+         * @brief Get audio by path
+         */
         std::shared_ptr<Audio> GetAudio(const std::string& path);
+        /**
+         * @brief Unload audio
+         */
         void UnloadAudio(const std::string& path);
+        /**
+         * @brief Clear all audio
+         */
         void ClearAudio();
 
-        // Audio queries
+        /**
+         * @brief Check if audio exists
+         */
         bool HasAudio(const std::string& path) const;
+        /**
+         * @brief Get all audio paths
+         */
         std::vector<std::string> GetAllAudioPaths() const;
+        /**
+         * @brief Get audio count
+         */
         int GetAudioCount() const { return m_audio.size(); }
 
-        // Resource queries
+        /**
+         * @brief Print resource list
+         */
         void PrintResourceList() const;
 
-        // Cleanup
+        /**
+         * @brief Clear all resources
+         */
         void ClearAll();
 
     private:
         ResourceManager();
         ~ResourceManager() = default;
 
-        // Helper to generate a key for color textures
+        /**
+         * @brief Generate key for color textures
+         */
         size_t GenerateColorKey(const glm::vec4& color) const;
 
-        // Color texture helper
+        /**
+         * @brief Generate color texture name
+         */
         std::string GenerateColorTextureName(const glm::vec4& color) const;
 
-        // Font helper
+        /**
+         * @brief Generate font key
+         */
         std::string GenerateFontKey(const std::string& path, unsigned int fontSize) const;
 
+        /**
+         * @brief Normalize storage path
+         */
         std::string NormalizeStoragePath(const std::string& path) const;
 
-        // Resource storage - SINGLE SOURCE OF TRUTH
         std::unordered_map<std::string, std::shared_ptr<Model>> m_models;
         std::unordered_map<std::string, std::shared_ptr<Texture>> m_textures;
-        std::unordered_map<std::string, std::shared_ptr<Shader>> m_shaders;  // Regular shaders
-        std::unordered_map<std::string, std::shared_ptr<Shader>> m_postProcessingShaders;  // Post-processing shaders
-        std::unordered_map<std::string, FontData> m_fontDataCache;  // Cached font file data
-        std::unordered_map<std::string, std::shared_ptr<Font>> m_fonts;  // Font objects with textures (generated on-demand)
+        std::unordered_map<std::string, std::shared_ptr<Shader>> m_shaders;  
+        std::unordered_map<std::string, std::shared_ptr<Shader>> m_postProcessingShaders;  
+        std::unordered_map<std::string, FontData> m_fontDataCache; 
+        std::unordered_map<std::string, std::shared_ptr<Font>> m_fonts;  
         std::unordered_map<size_t, std::shared_ptr<Texture>> m_colorTextures;
-        std::unordered_map<std::string, std::shared_ptr<Script>> m_scripts;  // Registered scripts
-        std::unordered_map<std::string, std::shared_ptr<Audio>> m_audio;  // Audio files
-        std::vector<std::string> m_scenePaths;  // Discovered scene file paths
+        std::unordered_map<std::string, std::shared_ptr<Script>> m_scripts;  
+        std::unordered_map<std::string, std::shared_ptr<Audio>> m_audio; 
+        std::vector<std::string> m_scenePaths;  
 
         // Color to name mapping for better debugging
         std::unordered_map<size_t, std::string> m_colorTextureNames;

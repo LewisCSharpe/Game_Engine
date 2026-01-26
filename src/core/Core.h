@@ -38,113 +38,265 @@ namespace ENGINE
     // Component type ID
     using ComponentTypeId = std::type_index;
 
-    /*
-     * Singleton core class managing the ECS system
+    /**
+     * @brief Singleton core class managing the ECS system
      */
     class Core : public std::enable_shared_from_this<Core>
     {
     public:
+        /**
+         * @brief Create core instance
+         */
         static std::shared_ptr<Core> Create(const std::string& windowTitle = "Engine", int width = 800, int height = 600, const std::string& resourcePath = "assets");
 
         ~Core();
 
-        // GameObject management (delegates to active scene if available)
+        /**
+         * @brief Create new GameObject
+         */
         GameObjectPtr CreateGameObject();
+        /**
+         * @brief Add GameObject to scene
+         */
         void AddGameObject(GameObjectPtr gameObject);
+        /**
+         * @brief Remove GameObject from scene
+         */
         void RemoveGameObject(GameObjectPtr gameObject);
+        /**
+         * @brief Remove all dead GameObjects
+         */
         void RemoveDeadGameObjects();
 
-        // UIObject management
+        /**
+         * @brief Create new UIObject
+         */
         UIObjectPtr CreateUIObject();
+        /**
+         * @brief Add UIObject to scene
+         */
         void AddUIObject(UIObjectPtr uiObject);
+        /**
+         * @brief Remove UIObject from scene
+         */
         void RemoveUIObject(UIObjectPtr uiObject);
+        /**
+         * @brief Remove all dead UIObjects
+         */
         void RemoveDeadUIObjects();
 
-        // Scene management
+        /**
+         * @brief Set active scene
+         */
         void SetActiveScene(ScenePtr scene);
+        /**
+         * @brief Get active scene
+         */
         ScenePtr GetActiveScene() const { return m_activeScene; }
 
-        // Engine lifecycle
+        /**
+         * @brief Initialize engine sytems
+         */
         void Initialize();
+        /**
+         * @brief Start engine
+         */
         void Start();
+        /**
+         * @brief Run main loop
+         */
         void Run();
+        /**
+         * @brief Stop engine
+         */
         void Stop();
 
-        // Frame updates
+        /**
+         * @brief Update engine systems
+         */
         void Update(float deltaTime);
+        /**
+         * @brief Draw all entities
+         */
         void Draw();
 
-        // Time management
+        /**
+         * @brief Get delta time
+         */
         float GetDeltaTime() const { return m_deltaTime; }
+        /**
+         * @brief Get current game time
+         */
         float GetCurrentTime() const { return m_currentTime; }
+        /**
+         * @brief Get scaled time
+         */
         float GetScaledTime(float speed) const { return m_currentTime * speed; }
 
-        // Pause management
+        /**
+         * @brief Set pause state
+         */
         void SetPaused(bool paused) { m_paused = paused; }
+        /**
+         * @brief Check if paused
+         */
         bool IsPaused() const { return m_paused; }
 
-        // Mode switching
-        void RequestReturnToEditor();  // Request to return to editor mode from game mode
-        void RequestExit();  // Request to exit the application (sets m_running = false, allows current frame to complete)
+        /**
+         * @brief Request to return to editor mode
+         */
+        void RequestReturnToEditor();
+        /**
+         * @brief Request to exit application
+         */
+        void RequestExit();
         
-        // Game state management
-        void ResetGameState();         // Reset all game-specific state (pause, timers, etc.)
-        void RestartActiveScene();     // Restart the active scene from scratch
-        void ReloadActiveScene();      // Reload the active scene (cleanup and re-setup to restore original state)
+        /**
+         * @brief Reset all game-specific state
+         */
+        void ResetGameState();
+        /**
+         * @brief Restart active scene from scratch
+         */
+        void RestartActiveScene();
+        /**
+         * @brief Reload active scene
+         */
+        void ReloadActiveScene();
 
-        // Core getters
+        /**
+         * @brief Check if engine is running
+         */
         bool IsRunning() const { return m_running; }
+        /**
+         * @brief Check if in editor mode
+         */
         bool IsEditorMode() const { return m_editorMode; }
+        /**
+         * @brief Get all GameObjects
+         */
         const std::vector<GameObjectPtr>& GetGameObjects() const;
+        /**
+         * @brief Get all UIObjects
+         */
         const std::vector<UIObjectPtr>& GetUIObjects() const;
+        /**
+         * @brief Get window system
+         */
         std::shared_ptr<WindowSystem> GetWindowSystem() { return m_editorMode ? m_windowSystem : (m_gameWindowSystem ? m_gameWindowSystem : m_windowSystem); }
+        /**
+         * @brief Get render system
+         */
         std::shared_ptr<RenderSystem> GetRenderSystem() { return m_renderSystem; }
+        /**
+         * @brief Get post-processing system
+         */
         std::shared_ptr<PostProcessingSystem> GetPostProcessingSystem() { return m_postProcessingSystem; }
+        /**
+         * @brief Get UI system
+         */
         std::shared_ptr<UISystem> GetUISystem() { return m_uiSystem; }
+        /**
+         * @brief Get input manager
+         */
         std::shared_ptr<InputManager> GetInputManager() { return m_inputManager; }
+        /**
+         * @brief Get editor system
+         */
         std::shared_ptr<EditorSystem> GetEditorSystem() { return m_editorSystem; }
+        /**
+         * @brief Get scene manager
+         */
         std::shared_ptr<SceneManager> GetSceneManager() { return m_sceneManager; }
+        /**
+         * @brief Get physics system
+         */
         std::shared_ptr<PhysicsSystem> GetPhysicsSystem() { return m_physicsSystem; }
+        /**
+         * @brief Get lighting system
+         */
         std::shared_ptr<LightingSystem> GetLightingSystem() { return m_lightingSystem; }
+        /**
+         * @brief Get audio system
+         */
         std::shared_ptr<AudioSystem> GetAudioSystem() { return m_audioSystem; }
+        /**
+         * @brief Get weak pointer to core
+         */
         std::weak_ptr<Core> GetWeakCore() { return std::weak_ptr<Core>(shared_from_this()); }
         
-        // Helper methods for UIObject management
+        /**
+         * @brief Load UIObjects from active scene
+         */
         void LoadUIObjectsFromScene();
 
-        // Find UIObject by name (e.g. "ScoreText")
+        /**
+         * @brief Find UIObject by name
+         */
         UIObjectPtr GetUIObjectByName(const std::string& name) const;
         
-        // Clear all script instances from components (called before DLL unloading)
+        /**
+         * @brief Clear all script instances from components
+         */
         void ClearAllScriptInstances();
 
     private:
         Core(const std::string& windowTitle, int width, int height, const std::string& resourcePath);
 
+        /**
+         * @brief Process SDL events
+         */
         void ProcessEvents();
+        /**
+         * @brief Calculate delta time
+         */
         void CalculateDeltaTime();
+        /**
+         * @brief Switch to game mode
+         */
         void SwitchToGameMode();
+        /**
+         * @brief Switch to editor mode
+         */
         void SwitchToEditorMode();
         
-        // Helper methods for mode switching
+        /**
+         * @brief Handle mode switching logic
+         */
         void HandleModeSwitching();
+        /**
+         * @brief Update editor mode
+         */
         void UpdateEditorMode();
+        /**
+         * @brief Update game mode
+         */
         void UpdateGameMode();
         
-        // Helper methods for GameObject management
+        /**
+         * @brief Process pending GameObjects
+         */
         void ProcessPendingGameObjects();
         
-        // Helper methods for UIObject management
+        /**
+         * @brief Process pending UIObjects
+         */
         void ProcessPendingUIObjects();
         
-        // Helper methods for context switching
+        /**
+         * @brief Setup OpenGL context
+         */
         void SetupOpenGLContext(std::shared_ptr<WindowSystem> windowSystem);
+        /**
+         * @brief Invalidate context-specific resources
+         */
         void InvalidateContextSpecificResources();
         
-        // Frame rate capping
+        /**
+         * @brief Cap frame rate to target FPS
+         */
         void CapFrameRate();
 
-        // Engine systems
         std::shared_ptr<WindowSystem> m_windowSystem;
         std::shared_ptr<RenderSystem> m_renderSystem;
         std::shared_ptr<PostProcessingSystem> m_postProcessingSystem;
@@ -156,40 +308,32 @@ namespace ENGINE
         std::shared_ptr<LightingSystem> m_lightingSystem;
         std::shared_ptr<AudioSystem> m_audioSystem;
 
-        // Scene management
         ScenePtr m_activeScene;
         
-        // Legacy GameObject storage (kept for backwards compatibility, but delegates to scene if available)
         std::vector<GameObjectPtr> m_gameObjects;
         std::vector<GameObjectPtr> m_gameObjectsToAdd;
 
-        // UIObject storage (loaded from Scene into UISystem)
         std::vector<UIObjectPtr> m_uiObjects;
         std::vector<UIObjectPtr> m_uiObjectsToAdd;
 
-        // Timing
         float m_deltaTime = 0.0f;
         float m_currentTime = 0.0f;  // Game time (relative to game start, starts at 0)
         float m_lastFrameTime = 0.0f;
         float m_gameStartTime = 0.0f;  // Absolute SDL time when current game run started
         
-        // Frame rate capping (60 FPS = 16.666... ms per frame)
         static constexpr double TARGET_FRAME_TIME = 1.0 / 60.0;  // Target frame time in seconds
-        Uint64 m_lastFrameCounter = 0;  // Last frame's performance counter value
-        Uint64 m_performanceFrequency = 0;  // Performance counter frequency (cached)
+        Uint64 m_lastFrameCounter = 0;  
+        Uint64 m_performanceFrequency = 0;
 
-        // Engine state
         bool m_running = false;
         bool m_started = false;
         bool m_initialized = false;
         bool m_paused = false;
-        bool m_editorMode = true;  // Start in editor mode by default
-        bool m_stopped = false;  // Track if Stop() has been called (for idempotency)
+        bool m_editorMode = true;  
+        bool m_stopped = false; 
         
-        // Resource loading
         std::string m_resourcePath;
         
-        // Window management
         std::shared_ptr<WindowSystem> m_gameWindowSystem;  // Separate window for game mode
     };
 

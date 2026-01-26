@@ -14,10 +14,10 @@ namespace ENGINE
      */
     struct Character
     {
-        std::shared_ptr<Texture> texture;  // Texture containing the character glyph
-        glm::ivec2 size;                   // Size of the character
-        glm::ivec2 bearing;                // Offset from baseline to left/top of glyph
-        unsigned int advance;              // Offset to advance to next glyph (in 1/64 pixels)
+        std::shared_ptr<Texture> texture; 
+        glm::ivec2 size; 
+        glm::ivec2 bearing; // Offset from baseline to left/top of glyph
+        unsigned int advance; // Offset to advance to next glyph
     };
 
     /**
@@ -31,25 +31,16 @@ namespace ENGINE
 
         /**
          * @brief Load a font from a TTF file
-         * @param fontPath Path to the TTF font file
-         * @param fontSize Font size in pixels
-         * @return true if loaded successfully, false otherwise
          */
         bool Load(const std::string& fontPath, unsigned int fontSize = 48);
 
         /**
          * @brief Load a font from cached font data (faster, no file I/O)
-         * @param fontPath Path to the font file (for reference)
-         * @param fontData Cached font file data
-         * @param fontSize Font size in pixels
-         * @return true if loaded successfully, false otherwise
          */
         bool LoadFromData(const std::string& fontPath, const std::vector<unsigned char>& fontData, unsigned int fontSize);
 
         /**
          * @brief Get a character's glyph information
-         * @param c Character to get
-         * @return Pointer to Character struct, or nullptr if not found
          */
         const Character* GetCharacter(char c) const;
 
@@ -65,8 +56,6 @@ namespace ENGINE
 
         /**
          * @brief Get text width in pixels
-         * @param text Text to measure
-         * @param scale Text scale factor
          */
         float GetTextWidth(const std::string& text, float scale = 1.0f) const;
 
@@ -86,20 +75,23 @@ namespace ENGINE
         int GetDescent() const { return m_descender; }
 
     private:
+        /**
+         * @brief Load all character glyphs
+         */
         void LoadCharacters();
+        /**
+         * @brief Load single character glyph
+         */
         void LoadCharacter(unsigned char c);
 
         std::string m_fontPath;
         unsigned int m_fontSize;
         bool m_loaded;
         
-        // Font data loaded from file
         std::vector<unsigned char> m_fontData;
         
-        // Character glyph cache
         std::unordered_map<char, Character> m_characters;
         
-        // Font metrics
         int m_ascender;
         int m_descender;
         int m_lineHeight;

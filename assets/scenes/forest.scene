@@ -1545,7 +1545,7 @@
         "UITextComponent": {
           "text": "artefacts",
           "fontPath": "fonts/Jacquard/Jacquard12-Regular.ttf",
-          "fontSize": 150,
+          "fontSize": 200,
           "color": [0.607735, 0, 0, 1]
         }
       }
@@ -1561,7 +1561,7 @@
         "UITextComponent": {
           "text": "artefacts: 0",
           "fontPath": "fonts/Jacquard/Jacquard12-Regular.ttf",
-          "fontSize": 150,
+          "fontSize": 200,
           "color": [0.548152, 0.276243, 1, 1]
         }
       }

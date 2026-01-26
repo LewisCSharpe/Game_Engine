@@ -16,36 +16,29 @@
 namespace ENGINE
 {
     /**
-     * @brief Loads and manages dynamically loaded script DLLs/shared libraries
+     * @brief Loads and manages dynamically loaded script DLLs / shared libraries
      * Allows user scripts to be compiled separately and loaded at runtime
-     * Similar to Unity's script compilation system
      */
     class ScriptLoader
     {
     public:
         static ScriptLoader& GetInstance();
 
-        // Delete copy constructor and assignment operator
         ScriptLoader(const ScriptLoader&) = delete;
         ScriptLoader& operator=(const ScriptLoader&) = delete;
 
         /**
          * @brief Load all script DLLs from a directory
-         * @param scriptsPath Path to directory containing script DLLs
-         * @return Number of scripts successfully loaded
          */
         int LoadScriptsFromDirectory(const std::string& scriptsPath);
 
         /**
          * @brief Load a single script DLL
-         * @param dllPath Full path to the DLL file
-         * @return true if loaded successfully, false otherwise
          */
         bool LoadScriptDLL(const std::string& dllPath);
 
         /**
          * @brief Unload a script DLL
-         * @param dllPath Full path to the DLL file
          */
         void UnloadScriptDLL(const std::string& dllPath);
 
@@ -56,8 +49,6 @@ namespace ENGINE
 
         /**
          * @brief Reload a script DLL (useful for hot-reloading during development)
-         * @param dllPath Full path to the DLL file
-         * @return true if reloaded successfully, false otherwise
          */
         bool ReloadScriptDLL(const std::string& dllPath);
 
@@ -89,13 +80,11 @@ namespace ENGINE
 
         /**
          * @brief Extract script factory functions from a loaded DLL
-         * DLLs must export a function: void RegisterScripts(ScriptRegistry*)
          */
         bool RegisterScriptsFromDLL(DLLHandle handle, const std::string& dllPath);
 
         /**
          * @brief Register Engine API functions in a loaded DLL
-         * DLLs must export a function: void RegisterEngineAPI(const EngineAPIFunctions*)
          */
         void RegisterEngineAPIInDLL(DLLHandle handle);
 

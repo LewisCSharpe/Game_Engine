@@ -10,46 +10,58 @@
 namespace ENGINE
 {
     /**
-     * @brief Registry for managing script instances
-     * Maps script type names to script factory functions or instances
+     * @brief Registry for managing script instances, maps script type names to script factory functions or instances
      */
     class ScriptRegistry
     {
     public:
         static ScriptRegistry& GetInstance();
 
-        // Delete copy constructor and assignment operator
+        /**
+         * @brief Delete copy constructor
+         */
         ScriptRegistry(const ScriptRegistry&) = delete;
+        /**
+         * @brief Delete assignment operator
+         */
         ScriptRegistry& operator=(const ScriptRegistry&) = delete;
 
-        // Register a script type with a factory function
-        // The factory function creates a new instance of the script
-        // Made inline so DLLs can use it without linking to the main executable
+        /**
+         * @brief Script factory function type
+         */
         using ScriptFactory = std::function<std::shared_ptr<Script>()>;
+        /**
+         * @brief Register script type with factory function
+         */
         inline void RegisterScript(const std::string& name, ScriptFactory factory)
         {
             m_scriptFactories[name] = factory;
         }
 
-        // Unregister a script type
-        // Important: Call this before unloading DLLs to prevent access violations
+        /**
+         * @brief Unregister script type
+         */
         void UnregisterScript(const std::string& name);
 
-        // Create a new instance of a script by name
+        /**
+         * @brief Create script instance by name
+         */
         std::shared_ptr<Script> CreateScript(const std::string& name);
 
-        // Check if a script is registered
+        /**
+         * @brief Check if script is registered
+         */
         bool HasScript(const std::string& name) const;
 
-        // Get all registered script names
+        /**
+         * @brief Get all registered script names
+         */
         std::vector<std::string> GetAllScriptNames() const;
 
     private:
         ScriptRegistry() = default;
         ~ScriptRegistry()
         {
-            // Defensive cleanup: clear all factory functions before destruction
-            // This prevents access violations if DLLs are unloaded before this destructor runs
             for (auto& pair : m_scriptFactories)
             {
                 pair.second = nullptr;

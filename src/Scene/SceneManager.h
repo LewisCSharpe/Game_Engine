@@ -17,32 +17,49 @@ namespace ENGINE
     class SceneManager
     {
     public:
+        /**
+         * @brief Construct scene manager
+         */
         SceneManager(std::shared_ptr<Core> core);
         ~SceneManager();
 
-        // Scene management
+        /**
+         * @brief Register scene type
+         */
         template<typename T, typename... Args>
         void RegisterScene(const std::string& sceneName, Args&&... args);
         
+        /**
+         * @brief Set initial scene to load
+         */
         void SetInitialScene(const std::string& sceneName);
+        /**
+         * @brief Load scene by name
+         */
         void LoadScene(const std::string& sceneName);
+        /**
+         * @brief Get current scene name
+         */
         std::string GetCurrentSceneName() const { return m_currentSceneName; }
+        /**
+         * @brief Get current scene
+         */
         ScenePtr GetCurrentScene() const { return m_currentScene; }
 
-        // Core access
+        /**
+         * @brief Get core instance
+         */
         std::shared_ptr<Core> GetCore() const { return m_core; }
 
     private:
         std::shared_ptr<Core> m_core;
 
-        // Scene registry
         std::unordered_map<std::string, ScenePtr> m_sceneRegistry;
         ScenePtr m_currentScene;
         std::string m_currentSceneName;
         std::string m_initialSceneName;
     };
 
-    // Template implementation for RegisterScene
     template<typename T, typename... Args>
     void SceneManager::RegisterScene(const std::string& sceneName, Args&&... args)
     {

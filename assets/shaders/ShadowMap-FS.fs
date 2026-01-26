@@ -1,19 +1,15 @@
 #version 330 core
 
-// Depth-only fragment shader for shadow mapping
-// For point lights (cube maps), we write linear depth (distance from light)
-// Supports alpha-based shadow casting - transparent areas don't cast shadows
+in vec4 vFragPos;  
+in vec2 vTexCoord;  
 
-in vec4 vFragPos;  // Fragment position in world space
-in vec2 vTexCoord;  // Texture coordinates
-
-uniform vec3 uLightPos;  // Light position
-uniform float uFarPlane;  // Far plane distance
-uniform sampler2D uTexture;  // Texture for alpha testing
-uniform bool uHasTexture;  // Whether texture is available
-uniform bool uTextureTilingEnabled;  // Whether texture tiling is enabled
-uniform vec2 uTextureTilingScale;  // Texture tiling scale
-uniform float uAlphaThreshold;  // Alpha threshold below which fragments are discarded (default 0.5)
+uniform vec3 uLightPos;  
+uniform float uFarPlane; 
+uniform sampler2D uTexture; 
+uniform bool uHasTexture; 
+uniform bool uTextureTilingEnabled;  
+uniform vec2 uTextureTilingScale; 
+uniform float uAlphaThreshold; 
 
 void main()
 {
@@ -29,17 +25,17 @@ void main()
         
         vec4 texColor = texture(uTexture, texCoord);
         
-        // Discard fragment if alpha is below threshold (transparent = no shadow)
+        // discard fragment if alpha is below threshold (transparent = no shadow)
         if (texColor.a < uAlphaThreshold)
         {
             discard;
         }
     }
     
-    // Calculate linear depth (distance from light)
+    // Calculate distance from light
     float lightDistance = length(vFragPos.xyz - uLightPos);
     
-    // Normalize to [0, 1] range using far plane
+    // normalize to [0, 1] range using far plane
     lightDistance = lightDistance / uFarPlane;
     
     // Write linear depth to depth buffer

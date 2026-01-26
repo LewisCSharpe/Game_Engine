@@ -294,8 +294,7 @@ namespace ENGINE
                 audioSource->ClearStopRequest();
             }
 
-            // Check if channel has stopped naturally (for non-looping audio) and free it
-            // This must happen BEFORE play request handling to ensure channel is available
+            // Check if channel has stopped naturally and free it
             int channel = audioSource->GetChannel();
             if (channel >= 0 && !audioSource->GetLoop())
             {

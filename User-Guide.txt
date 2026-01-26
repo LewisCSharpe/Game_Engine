@@ -1,0 +1,61 @@
+USER - GUIDE
+
+FOR RUNNING BUILT GAME ENGINE EXECUTABLE:
+
+Editor Mode:
+
+.Navigate to engine exe file and run : 
+. Right click on scene view panel and hold to engage with view panel
+   - Move camera around scene when engaged using: 
+	-WASD for Forward, Left, Right, Backwards
+	- Q and E for up and down
+	- Left Shift to speed up camera
+	- Move mouse to aim camera view
+. To switch to game mode and run the game click on the Run Game button in top right corner
+. To Exit the editor press exit in Engine menu bar option OR, close window. This will close program
+
+. Menu bar:
+	. Menu bar options are self explanatory
+
+. Hierarchy panel on the left of editor window:
+	. Select view mode Gameobjects or UIObjects at top
+	. Click on gameobjects in hierarhcy to select
+	. Click dropdown arrow to view child objects
+	. To Parent an object select parent option
+		. select child object you want to parent in hierarchy
+		. select parent object you want to parent to in hierarchy
+	. Edit gameobjects in Inspector panel on right
+
+. Inspector Panel on the right of editor window:
+	. Addcomponents using button at bottom of components list
+	. Edit Components in editor window
+	. Can only have one of each type component currently
+
+. Scripting
+	. Open assets/scripts folder, rightclick and open with visual studio (requires cmake minimum VERSION 3.15)
+	. add edit scripts correctly
+	. Editor must be closed before rebuilding scripts
+	. Build all : ctrl + shift + B
+	. re open editor and if build suceeded scripts will be updated
+. To add assets simply place them in the appropriate folder and reload the program
+
+
+Game Mode:
+
+. Interact with demo game by using WASD , shift and mouse to move camera
+. Walk around level and pick up collectable artefacts that are small rotating objects in the scene
+. Press Escape key to exit game mode OR, close window
+
+
+
+FOR RUNNING SOURCE CODE IN VS:
+
+. requires cmake minimum VERSION 3.15 in visual studio
+. Same as built version except for in source code you can edit scripts within the source and use build all to build engine and scripts
+. Select startup item Game_Engine.exe
+
+
+
+
+
+

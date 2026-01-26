@@ -12,31 +12,61 @@ namespace ENGINE
     class GameObject;
 
     /**
-     * @brief Box collider component for OBB (Oriented Bounding Box) collision detection
-     * Can be used standalone for static colliders 
+     * @brief Box collider component for OBB (Oriernted Bounding Box) collision detection
+     * Can be used standalone for static non rigidbody colliders 
      */
     class BoxColliderComponent : public Component
     {
     public:
         BoxColliderComponent();
+        /**
+         * @brief Construct box collider with center offset and half extents
+         */
         BoxColliderComponent(const glm::vec3& centerOffset, const glm::vec3& halfExtents);
         virtual ~BoxColliderComponent() = default;
 
-
+        /**
+         * @brief Get center offset from transform
+         */
         glm::vec3 GetCenterOffset() const { return m_centerOffset; }
+        /**
+         * @brief Get half extents
+         */
         glm::vec3 GetHalfExtents() const { return m_halfExtents; }
+        /**
+         * @brief Check if collider is a trigger
+         */
         bool IsTrigger() const { return m_isTrigger; }
         
+        /**
+         * @brief Set center offset from transform
+         */
         void SetCenterOffset(const glm::vec3& centerOffset) { m_centerOffset = centerOffset; }
+        /**
+         * @brief Set half extents
+         */
         void SetHalfExtents(const glm::vec3& halfExtents);
+        /**
+         * @brief Set trigger state
+         */
         void SetIsTrigger(bool isTrigger) { m_isTrigger = isTrigger; }
         
-        // OBB collision detection
+        /**
+         * @brief Get world space center position
+         */
         glm::vec3 GetWorldCenter() const;
         
-        // world space helpers
+        /**
+         * @brief Get world space axes
+         */
         void GetWorldAxes(glm::vec3& axisX, glm::vec3& axisY, glm::vec3& axisZ) const;
+        /**
+         * @brief Get world space half extents
+         */
         glm::vec3 GetWorldHalfExtents() const;
+        /**
+         * @brief Get world space corner positions
+         */
         void GetWorldCorners(glm::vec3 corners[8]) const;
 
     private:

@@ -1,19 +1,14 @@
 #pragma once
 
 /**
- * @file EngineAPI.h
- * @brief Unity-like Engine API for scripts
- * 
+ * Engine:: API
  * This provides a clean interface for scripts to access engine functionality
- * without requiring direct linking to engine symbols. Similar to Unity's scripting API.
  * 
  * Usage in scripts:
- *   ENGINE::API::RequestReturnToEditor();
- *   ENGINE::API::SetPaused(true);
- *   bool paused = ENGINE::API::IsPaused();
- *   ENGINE::API::SetButtonText(buttonComponent, "New Text");
+ * ENGINE::API::RequestReturnToEditor();
+ * ENGINE::API::SetPaused(true);
  * 
- * Note: Function pointers are registered at runtime when scripts are loaded.
+ * Function pointers are registered at runtime when scripts are loaded.
  * This avoids linking issues between the scripts DLL and the main executable.
  */
 
@@ -33,12 +28,10 @@ namespace ENGINE
     class TransformComponent;
 
     /**
-     * @brief Unity-like Engine API namespace
-     * Provides static methods for accessing engine functionality from scripts
+     * @brief Engine API namespace, Provides static methods for accessing engine functionality from scripts
      */
     namespace API
     {
-        // Function pointer types
         using RequestReturnToEditorFunc = void(*)();
         using SetPausedFunc = void(*)(bool);
         using IsPausedFunc = bool(*)();
@@ -60,8 +53,7 @@ namespace ENGINE
         using TransformGetRightFunc = glm::vec3(*)(std::shared_ptr<TransformComponent>);
         using GetUIObjectByNameFunc = std::shared_ptr<UIObject>(*)(const std::string&);
 
-        // Function pointer storage structure
-        // This is passed to scripts DLL at runtime to avoid linking issues
+        // Function pointer storage structure passed to scripts DLL at runtime to avoid linking issues
         struct EngineAPIFunctions
         {
             RequestReturnToEditorFunc requestReturnToEditor = nullptr;
@@ -86,18 +78,11 @@ namespace ENGINE
             GetUIObjectByNameFunc getUIObjectByName = nullptr;
         };
 
-        // Global function pointer storage (one instance per module, set at runtime)
-        // Using inline static to avoid linking issues - each module gets its own instance
-        // The engine sets the function pointers in the scripts DLL via RegisterEngineAPI
         inline EngineAPIFunctions& GetEngineAPIFunctions()
         {
             static EngineAPIFunctions s_engineAPIFunctions;
             return s_engineAPIFunctions;
         }
-
-        // ============================================
-        // Core Engine Functionality
-        // ============================================
         
         /**
          * @brief Request to return to editor mode from game mode
@@ -137,7 +122,7 @@ namespace ENGINE
         }
         
         /**
-         * @brief Get delta time (time since last frame)
+         * @brief Get delta time
          */
         inline float GetDeltaTime()
         {
@@ -172,7 +157,7 @@ namespace ENGINE
             {
                 return funcs.isEditorMode();
             }
-            return true;  // Default to editor mode
+            return true; 
         }
         
         /**
@@ -188,14 +173,9 @@ namespace ENGINE
             return false;
         }
         
-        // ============================================
-        // UI Functionality
-        // ============================================
         
         /**
-         * @brief Set button text (convenience method)
-         * @param buttonComponent The UIButtonComponent to set text on
-         * @param text The text to set
+         * @brief Set button text
          */
         inline void SetButtonText(std::shared_ptr<UIButtonComponent> buttonComponent, const std::string& text)
         {
@@ -212,9 +192,7 @@ namespace ENGINE
         }
         
         /**
-         * @brief Set text component text (convenience method)
-         * @param textComponent The UITextComponent to set text on
-         * @param text The text to set
+         * @brief Set text component text
          */
         inline void SetTextComponentText(std::shared_ptr<UITextComponent> textComponent, const std::string& text)
         {
@@ -230,13 +208,9 @@ namespace ENGINE
             }
         }
         
-        // ============================================
-        // Audio Functionality
-        // ============================================
         
         /**
          * @brief Play audio source
-         * @param audioSource The AudioSourceComponent to play
          */
         inline void PlayAudio(std::shared_ptr<AudioSourceComponent> audioSource)
         {
@@ -254,7 +228,6 @@ namespace ENGINE
         
         /**
          * @brief Stop audio source
-         * @param audioSource The AudioSourceComponent to stop
          */
         inline void StopAudio(std::shared_ptr<AudioSourceComponent> audioSource)
         {
@@ -270,13 +243,8 @@ namespace ENGINE
             }
         }
         
-        // ============================================
-        // Input Functionality
-        // ============================================
-        
         /**
          * @brief Get the InputManager instance
-         * @return Shared pointer to InputManager, or nullptr if not available
          */
         inline std::shared_ptr<InputManager> GetInputManager()
         {
@@ -290,7 +258,6 @@ namespace ENGINE
         
         /**
          * @brief Show or hide the cursor
-         * @param show True to show cursor, false to hide
          */
         inline void ShowCursor(bool show)
         {
@@ -303,9 +270,6 @@ namespace ENGINE
         
         /**
          * @brief Check if a key is currently pressed
-         * @param inputManager The InputManager instance
-         * @param key The key name (e.g., "W", "SHIFT", "SPACE")
-         * @return True if the key is pressed, false otherwise
          */
         inline bool InputGetKeyDown(std::shared_ptr<InputManager> inputManager, const std::string& key)
         {
@@ -324,8 +288,6 @@ namespace ENGINE
         
         /**
          * @brief Lock or unlock the mouse cursor
-         * @param inputManager The InputManager instance
-         * @param lock True to lock mouse, false to unlock
          */
         inline void InputSetMouseLock(std::shared_ptr<InputManager> inputManager, bool lock)
         {
@@ -343,8 +305,6 @@ namespace ENGINE
         
         /**
          * @brief Check if the mouse moved this frame
-         * @param inputManager The InputManager instance
-         * @return True if mouse moved, false otherwise
          */
         inline bool InputGetMouseMove(std::shared_ptr<InputManager> inputManager)
         {
@@ -363,9 +323,6 @@ namespace ENGINE
         
         /**
          * @brief Get mouse motion delta (relative movement)
-         * @param inputManager The InputManager instance
-         * @param x Output parameter for X motion
-         * @param y Output parameter for Y motion
          */
         inline void InputGetMouseXY(std::shared_ptr<InputManager> inputManager, int& x, int& y)
         {
@@ -388,14 +345,9 @@ namespace ENGINE
             }
         }
         
-        // ============================================
-        // Transform Component Functionality
-        // ============================================
         
         /**
          * @brief Get the forward vector from a TransformComponent
-         * @param transform The TransformComponent to get the forward vector from
-         * @return The forward direction vector (normalized)
          */
         inline glm::vec3 TransformGetForward(std::shared_ptr<TransformComponent> transform)
         {
@@ -414,8 +366,6 @@ namespace ENGINE
         
         /**
          * @brief Get the right vector from a TransformComponent
-         * @param transform The TransformComponent to get the right vector from
-         * @return The right direction vector (normalized)
          */
         inline glm::vec3 TransformGetRight(std::shared_ptr<TransformComponent> transform)
         {
@@ -432,14 +382,9 @@ namespace ENGINE
             return glm::vec3(1.0f, 0.0f, 0.0f);
         }
 
-        // ============================================
-        // UI Object Lookup
-        // ============================================
 
         /**
-         * @brief Find a UIObject by name (e.g. "ScoreText")
-         * @param name The exact name of the UIObject
-         * @return Shared pointer to the UIObject, or nullptr if not found
+         * @brief Find a UIObject by name
          */
         inline std::shared_ptr<UIObject> GetUIObjectByName(const std::string& name)
         {
@@ -455,21 +400,13 @@ namespace ENGINE
             return nullptr;
         }
         
-        // ============================================
-        // Internal API (for engine use only)
-        // ============================================
-        
         /**
          * @brief Initialize the Engine API with Core instance
-         * This must be called by the engine before scripts can use the API
-         * @internal
          */
         void Initialize(std::shared_ptr<Core> core);
         
         /**
          * @brief Shutdown the Engine API
-         * This should be called when the engine shuts down
-         * @internal
          */
         void Shutdown();
     }

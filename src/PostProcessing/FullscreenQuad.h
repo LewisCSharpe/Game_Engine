@@ -13,8 +13,13 @@ namespace ENGINE
         FullscreenQuad();
         ~FullscreenQuad();
 
-        // Disable copy constructor and assignment
+        /**
+         * @brief Delete copy constructor
+         */
         FullscreenQuad(const FullscreenQuad&) = delete;
+        /**
+         * @brief Delete assignment operator
+         */
         FullscreenQuad& operator=(const FullscreenQuad&) = delete;
 
         /**

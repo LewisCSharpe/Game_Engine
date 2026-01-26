@@ -25,77 +25,158 @@ namespace ENGINE
         UIButtonComponent();
         virtual ~UIButtonComponent();
 
-        // Lifecycle
+        /**
+         * @brief Initialize button component
+         */
         virtual void OnStart() override;
+        /**
+         * @brief Update button component
+         */
         virtual void OnUpdate(float deltaTime) override;
+        /**
+         * @brief Draw button component
+         */
         virtual void OnDraw() override;
+        /**
+         * @brief Cleanup button component
+         */
         virtual void OnDestroy() override;
 
-        // Text label
+        /**
+         * @brief Set button text label
+         */
         void SetText(const std::string& text);
+        /**
+         * @brief Get button text label
+         */
         const std::string& GetText() const;
 
-        // Font size (0 = use default from UISystem, but GetFontSize returns actual size)
+        /**
+         * @brief Set font size
+         */
         void SetFontSize(unsigned int fontSize);
-        unsigned int GetFontSize() const;  // Returns actual font size (default if 0)
-        unsigned int GetStoredFontSize() const;  // Returns stored value (0 if using default)
+        /**
+         * @brief Get actual font size
+         */
+        unsigned int GetFontSize() const;
+        /**
+         * @brief Get stored font size value
+         */
+        unsigned int GetStoredFontSize() const;
 
-        // Font path
+        /**
+         * @brief Set font file path
+         */
         void SetFontPath(const std::string& fontPath);
+        /**
+         * @brief Get font file path
+         */
         const std::string& GetFontPath() const;
 
-        // Click callback
+        /**
+         * @brief Set click callback function
+         */
         void SetOnClick(std::function<void()> callback);
         
-        // Release callback
+        /**
+         * @brief Set release callback funcvtion
+         */
         void SetOnRelease(std::function<void()> callback);
 
-        // Colors
+        /**
+         * @brief Set button color
+         */
         void SetColor(const glm::vec4& color);
+        /**
+         * @brief Set hover color
+         */
         void SetHoverColor(const glm::vec4& color);
+        /**
+         * @brief Set pressed color
+         */
         void SetPressedColor(const glm::vec4& color);
+        /**
+         * @brief Get button color
+         */
         glm::vec4 GetColor() const;
+        /**
+         * @brief Get hover color
+         */
         glm::vec4 GetHoverColor() const;
+        /**
+         * @brief Get pressed color
+         */
         glm::vec4 GetPressedColor() const;
 
-        // Text color
+        /**
+         * @brief Set text color
+         */
         void SetTextColor(const glm::vec4& color);
+        /**
+         * @brief Get text color
+         */
         glm::vec4 GetTextColor() const;
 
-        // Get current visual state
+        /**
+         * @brief Check if button is hovered
+         */
         bool IsHovered() const;
+        /**
+         * @brief Check if button is pressed
+         */
         bool IsPressed() const;
 
-        // Get internal GUIButton (for rendering)
+        /**
+         * @brief Get internal GUIButton instance
+         */
         std::shared_ptr<GUIButton> GetGUIButton() const { return m_button; }
 
-        // Sync transform from UITransformComponent to button (public for UISystem)
+        /**
+         * @brief Sync transform from UITransformComponent to button
+         */
         void SyncTransformToButton();
 
-        // Get cached font (for UISystem rendering)
+        /**
+         * @brief Get cached font instance
+         */
         std::shared_ptr<Font> GetCachedFont() const { return m_cachedFont; }
+        /**
+         * @brief Get render scale
+         */
         float GetRenderScale() const { return m_renderScale; }
 
-        // Script management
+        /**
+         * @brief Get script type name
+         */
         const std::string& GetScriptTypeName() const { return m_scriptTypeName; }
+        /**
+         * @brief Set script type name
+         */
         void SetScriptTypeName(const std::string& scriptTypeName);
         
-        // Clear script instance without calling OnDestroy (for DLL unloading)
+        /**
+         * @brief Clear script instance without calling OnDestroy
+         */
         void ClearScriptInstance() { m_scriptInstance.reset(); }
 
     private:
-        void UpdateCachedFont();  // Update font cache when fontSize changes
-        void UpdateScriptInstance();  // Create or update script instance when script type name changes
+        /**
+         * @brief Update font cache when fontSize changes
+         */
+        void UpdateCachedFont();
+        /**
+         * @brief Create or update script instance when script type name changes
+         */
+        void UpdateScriptInstance();
 
         std::shared_ptr<GUIButton> m_button;
-        std::shared_ptr<Font> m_cachedFont;  // Cached font for this component
-        unsigned int m_cachedFontSize;  // Track font size to detect changes
-        std::string m_fontPath;  // Font file path (relative to assets/fonts)
-        std::string m_cachedFontPath;  // Track font path to detect changes
-        float m_renderScale;  // Render scale for this font
-        glm::vec4 m_textColor;  // Text color (RGBA)
+        std::shared_ptr<Font> m_cachedFont;  
+        unsigned int m_cachedFontSize;  
+        std::string m_fontPath; 
+        std::string m_cachedFontPath;  
+        float m_renderScale; 
+        glm::vec4 m_textColor;  
         
-        // Script support
         std::string m_scriptTypeName;
         std::shared_ptr<Script> m_scriptInstance;
     };

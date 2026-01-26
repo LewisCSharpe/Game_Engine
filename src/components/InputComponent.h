@@ -18,18 +18,40 @@ namespace ENGINE
     public:
         InputComponent();
 
+        /**
+         * @brief Update input component
+         */
         virtual void OnUpdate(float deltaTime) override;
 
-        // Input state getters
+        /**
+         * @brief Check if key is currently pressed
+         */
         bool IsKeyDown(const std::string& key) const;
+        /**
+         * @brief Check if mouse button is currently pressed
+         */
         bool IsMouseDown(int button) const;
+        /**
+         * @brief Get current mouse position
+         */
         glm::vec2 GetMousePosition() const;
+        /**
+         * @brief Get mouse motion delta
+         */
         glm::vec2 GetMouseMotion() const;
 
-        // Movement getters
+        /**
+         * @brief Get movement input vector
+         */
         glm::vec3 GetMovementInput() const { return m_movementInput; }
+        /**
+         * @brief Check if jump was pressed
+         */
         bool GetJumpPressed() const { return m_jumpPressed; }
 
+        /**
+         * @brief Set input manager instance
+         */
         void SetInputManager(std::shared_ptr<InputManager> inputManager);
 
     private:

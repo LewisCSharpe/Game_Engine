@@ -1,6 +1,3 @@
-// Example user script implementation
-// This demonstrates how to create a user script that will be compiled as a DLL
-
 #include "ExampleUserScript.h"
 #include "UserScriptInterface.h"
 #include "GameObject.h"
@@ -40,6 +37,4 @@ namespace ENGINE
         transform->SetPosition(position);
     }
 }
-
-// Auto-register this script (must be at global scope, outside namespace)
 REGISTER_USER_SCRIPT(ENGINE::ExampleUserScript, "ExampleUserScript", ExampleUserScript)

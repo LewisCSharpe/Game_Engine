@@ -1,11 +1,9 @@
 #pragma once
 
 /**
- * @file UserScriptInterface.h
- * @brief Interface header for user scripts compiled as DLLs
- * 
+ * Interface header for user scripts compiled as DLLs
  * This header should be included by user scripts in assets/scripts.
- * It provides the necessary includes and defines the auto-registration interface.
+ * It provides the necessary includes and defines the auto registration interface.
  * 
  * User scripts should:
  * 1. Include this header
@@ -37,7 +35,6 @@
 #include <vector>
 #include <string>
 
-// Forward declarations for common engine types
 namespace ENGINE
 {
     class ScriptRegistry;
@@ -47,22 +44,22 @@ namespace ENGINE
     class InputManager;
 }
 
-// Global registration system for user scripts
-// This allows scripts to auto-register themselves without hardcoding in assets/scripts/ScriptBuilding/RegisterScripts.cpp
+/**
+* @brief Global registration system for user scripts
+*/
 namespace UserScriptRegistration
 {
-    // Type for a registration function
     using RegistrationFunction = void(*)(ENGINE::ScriptRegistry*);
     
-    // Global list of all registration functions
-    // Scripts add themselves to this list via the REGISTER_USER_SCRIPT macro
+    /**
+    * @brief Global list of all registration functions, script added to this list using REGISTER_USER_SCRIPT macro
+    */
     inline std::vector<RegistrationFunction>& GetRegistrationFunctions()
     {
         static std::vector<RegistrationFunction> functions;
         return functions;
     }
     
-    // Helper to register a script type
     template<typename ScriptType>
     void RegisterScriptType(ENGINE::ScriptRegistry* registry, const std::string& name)
     {
@@ -74,14 +71,10 @@ namespace UserScriptRegistration
     }
 }
 
-// Macro to auto-register a user script
-// Usage: REGISTER_USER_SCRIPT(ENGINE::MyScript, "MyScript", MyScript)
-// Parameters:
-//   ScriptType: Full type name including namespace (e.g., ENGINE::MyScript)
-//   ScriptName: String name for registration (e.g., "MyScript")
-//   Identifier: C++ identifier name for internal use (e.g., MyScript - no quotes, no namespace)
-// Must be used at global scope (outside any namespace)
-// The script will be automatically registered when the DLL loads
+/**
+* @brief Macro to auto-register a user script,
+* Used at a global scope
+*/
 #define REGISTER_USER_SCRIPT(ScriptType, ScriptName, Identifier) \
     namespace UserScriptRegistration_##Identifier { \
         void Register_##Identifier(ENGINE::ScriptRegistry* registry) { \
