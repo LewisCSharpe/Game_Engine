@@ -42,6 +42,8 @@ namespace ENGINE
         void SetQuit(bool quit) { m_quit = quit; }
 
         void SetMouseLock(bool lock);
+        void ShowCursor(bool show);
+        bool IsCursorVisible() const { return m_cursorVisible; }
 
     private:
         // Mouse state
@@ -49,6 +51,7 @@ namespace ENGINE
         MouseXY m_mousePosition;
         bool m_mouseMoving;
         bool m_mouseIsLocked;
+        bool m_cursorVisible;
         bool m_mouseDown;
         bool m_mouse1Down;
         bool m_mouse2Down;

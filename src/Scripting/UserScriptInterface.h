@@ -37,10 +37,14 @@
 #include <vector>
 #include <string>
 
-// Forward declaration
+// Forward declarations for common engine types
 namespace ENGINE
 {
     class ScriptRegistry;
+    class GameObject;
+    class TransformComponent;
+    class CameraComponent;
+    class InputManager;
 }
 
 // Global registration system for user scripts

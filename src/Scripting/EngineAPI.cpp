@@ -3,6 +3,8 @@
 #include "UIButtonComponent.h"
 #include "UITextComponent.h"
 #include "AudioSourceComponent.h"
+#include "InputManager.h"
+#include "TransformComponent.h"
 #include <iostream>
 
 namespace ENGINE
@@ -108,6 +110,85 @@ namespace ENGINE
             }
         }
 
+        static std::shared_ptr<InputManager> Impl_GetInputManager()
+        {
+            if (auto core = s_core.lock())
+            {
+                return core->GetInputManager();
+            }
+            return nullptr;
+        }
+
+        static void Impl_ShowCursor(bool show)
+        {
+            if (auto core = s_core.lock())
+            {
+                if (auto inputManager = core->GetInputManager())
+                {
+                    inputManager->ShowCursor(show);
+                }
+            }
+        }
+
+        static bool Impl_InputGetKeyDown(std::shared_ptr<InputManager> inputManager, const std::string& key)
+        {
+            if (inputManager)
+            {
+                return inputManager->GetKeyDown(key);
+            }
+            return false;
+        }
+
+        static void Impl_InputSetMouseLock(std::shared_ptr<InputManager> inputManager, bool lock)
+        {
+            if (inputManager)
+            {
+                inputManager->SetMouseLock(lock);
+            }
+        }
+
+        static bool Impl_InputGetMouseMove(std::shared_ptr<InputManager> inputManager)
+        {
+            if (inputManager)
+            {
+                return inputManager->GetMouseMove();
+            }
+            return false;
+        }
+
+        static void Impl_InputGetMouseXY(std::shared_ptr<InputManager> inputManager, int& x, int& y)
+        {
+            if (inputManager)
+            {
+                auto mouseXY = inputManager->GetMouseXY();
+                x = mouseXY.x;
+                y = mouseXY.y;
+            }
+            else
+            {
+                x = 0;
+                y = 0;
+            }
+        }
+
+        static glm::vec3 Impl_TransformGetForward(std::shared_ptr<TransformComponent> transform)
+        {
+            if (transform)
+            {
+                return transform->GetForward();
+            }
+            return glm::vec3(0.0f, 0.0f, -1.0f);
+        }
+
+        static glm::vec3 Impl_TransformGetRight(std::shared_ptr<TransformComponent> transform)
+        {
+            if (transform)
+            {
+                return transform->GetRight();
+            }
+            return glm::vec3(1.0f, 0.0f, 0.0f);
+        }
+
         void Initialize(std::shared_ptr<Core> core)
         {
             s_core = core;
@@ -125,6 +206,14 @@ namespace ENGINE
             funcs.setTextComponentText = Impl_SetTextComponentText;
             funcs.playAudio = Impl_PlayAudio;
             funcs.stopAudio = Impl_StopAudio;
+            funcs.getInputManager = Impl_GetInputManager;
+            funcs.showCursor = Impl_ShowCursor;
+            funcs.inputGetKeyDown = Impl_InputGetKeyDown;
+            funcs.inputSetMouseLock = Impl_InputSetMouseLock;
+            funcs.inputGetMouseMove = Impl_InputGetMouseMove;
+            funcs.inputGetMouseXY = Impl_InputGetMouseXY;
+            funcs.transformGetForward = Impl_TransformGetForward;
+            funcs.transformGetRight = Impl_TransformGetRight;
         }
 
         void Shutdown()
@@ -142,6 +231,14 @@ namespace ENGINE
             funcs.setTextComponentText = nullptr;
             funcs.playAudio = nullptr;
             funcs.stopAudio = nullptr;
+            funcs.getInputManager = nullptr;
+            funcs.showCursor = nullptr;
+            funcs.inputGetKeyDown = nullptr;
+            funcs.inputSetMouseLock = nullptr;
+            funcs.inputGetMouseMove = nullptr;
+            funcs.inputGetMouseXY = nullptr;
+            funcs.transformGetForward = nullptr;
+            funcs.transformGetRight = nullptr;
             
             s_core.reset();
         }

@@ -6,6 +6,7 @@ namespace ENGINE
     InputManager::InputManager()
         : m_mouseMoving(false),
         m_mouseIsLocked(false),
+        m_cursorVisible(true),
         m_mouseDown(false),
         m_mouse1Down(false),
         m_mouse2Down(false),
@@ -150,6 +151,12 @@ namespace ENGINE
         SDL_SetRelativeMouseMode(lock ? SDL_TRUE : SDL_FALSE);
     }
 
+    void InputManager::ShowCursor(bool show)
+    {
+        m_cursorVisible = show;
+        SDL_ShowCursor(show ? SDL_ENABLE : SDL_DISABLE);
+    }
+
     void InputManager::UpdateKeyState(SDL_Keycode key, bool pressed)
     {
         std::string keyStr = KeycodeToString(key);
@@ -175,6 +182,8 @@ namespace ENGINE
         case SDLK_DOWN: return "DOWN";
         case SDLK_LEFT: return "LEFT";
         case SDLK_RIGHT: return "RIGHT";
+        case SDLK_LSHIFT: return "SHIFT";
+        case SDLK_RSHIFT: return "SHIFT";
         default: return "";
         }
     }

@@ -19,6 +19,7 @@
 
 #include <string>
 #include <memory>
+#include <glm/glm.hpp>
 
 namespace ENGINE
 {
@@ -27,6 +28,8 @@ namespace ENGINE
     class UIButtonComponent;
     class UITextComponent;
     class AudioSourceComponent;
+    class InputManager;
+    class TransformComponent;
 
     /**
      * @brief Unity-like Engine API namespace
@@ -46,6 +49,14 @@ namespace ENGINE
         using SetTextComponentTextFunc = void(*)(std::shared_ptr<UITextComponent>, const std::string&);
         using PlayAudioFunc = void(*)(std::shared_ptr<AudioSourceComponent>);
         using StopAudioFunc = void(*)(std::shared_ptr<AudioSourceComponent>);
+        using GetInputManagerFunc = std::shared_ptr<InputManager>(*)();
+        using ShowCursorFunc = void(*)(bool);
+        using InputGetKeyDownFunc = bool(*)(std::shared_ptr<InputManager>, const std::string&);
+        using InputSetMouseLockFunc = void(*)(std::shared_ptr<InputManager>, bool);
+        using InputGetMouseMoveFunc = bool(*)(std::shared_ptr<InputManager>);
+        using InputGetMouseXYFunc = void(*)(std::shared_ptr<InputManager>, int&, int&);
+        using TransformGetForwardFunc = glm::vec3(*)(std::shared_ptr<TransformComponent>);
+        using TransformGetRightFunc = glm::vec3(*)(std::shared_ptr<TransformComponent>);
 
         // Function pointer storage structure
         // This is passed to scripts DLL at runtime to avoid linking issues
@@ -62,6 +73,14 @@ namespace ENGINE
             SetTextComponentTextFunc setTextComponentText = nullptr;
             PlayAudioFunc playAudio = nullptr;
             StopAudioFunc stopAudio = nullptr;
+            GetInputManagerFunc getInputManager = nullptr;
+            ShowCursorFunc showCursor = nullptr;
+            InputGetKeyDownFunc inputGetKeyDown = nullptr;
+            InputSetMouseLockFunc inputSetMouseLock = nullptr;
+            InputGetMouseMoveFunc inputGetMouseMove = nullptr;
+            InputGetMouseXYFunc inputGetMouseXY = nullptr;
+            TransformGetForwardFunc transformGetForward = nullptr;
+            TransformGetRightFunc transformGetRight = nullptr;
         };
 
         // Global function pointer storage (one instance per module, set at runtime)
@@ -246,6 +265,168 @@ namespace ENGINE
             {
                 funcs.stopAudio(audioSource);
             }
+        }
+        
+        // ============================================
+        // Input Functionality
+        // ============================================
+        
+        /**
+         * @brief Get the InputManager instance
+         * @return Shared pointer to InputManager, or nullptr if not available
+         */
+        inline std::shared_ptr<InputManager> GetInputManager()
+        {
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.getInputManager)
+            {
+                return funcs.getInputManager();
+            }
+            return nullptr;
+        }
+        
+        /**
+         * @brief Show or hide the cursor
+         * @param show True to show cursor, false to hide
+         */
+        inline void ShowCursor(bool show)
+        {
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.showCursor)
+            {
+                funcs.showCursor(show);
+            }
+        }
+        
+        /**
+         * @brief Check if a key is currently pressed
+         * @param inputManager The InputManager instance
+         * @param key The key name (e.g., "W", "SHIFT", "SPACE")
+         * @return True if the key is pressed, false otherwise
+         */
+        inline bool InputGetKeyDown(std::shared_ptr<InputManager> inputManager, const std::string& key)
+        {
+            if (!inputManager)
+            {
+                return false;
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.inputGetKeyDown)
+            {
+                return funcs.inputGetKeyDown(inputManager, key);
+            }
+            return false;
+        }
+        
+        /**
+         * @brief Lock or unlock the mouse cursor
+         * @param inputManager The InputManager instance
+         * @param lock True to lock mouse, false to unlock
+         */
+        inline void InputSetMouseLock(std::shared_ptr<InputManager> inputManager, bool lock)
+        {
+            if (!inputManager)
+            {
+                return;
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.inputSetMouseLock)
+            {
+                funcs.inputSetMouseLock(inputManager, lock);
+            }
+        }
+        
+        /**
+         * @brief Check if the mouse moved this frame
+         * @param inputManager The InputManager instance
+         * @return True if mouse moved, false otherwise
+         */
+        inline bool InputGetMouseMove(std::shared_ptr<InputManager> inputManager)
+        {
+            if (!inputManager)
+            {
+                return false;
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.inputGetMouseMove)
+            {
+                return funcs.inputGetMouseMove(inputManager);
+            }
+            return false;
+        }
+        
+        /**
+         * @brief Get mouse motion delta (relative movement)
+         * @param inputManager The InputManager instance
+         * @param x Output parameter for X motion
+         * @param y Output parameter for Y motion
+         */
+        inline void InputGetMouseXY(std::shared_ptr<InputManager> inputManager, int& x, int& y)
+        {
+            if (!inputManager)
+            {
+                x = 0;
+                y = 0;
+                return;
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.inputGetMouseXY)
+            {
+                funcs.inputGetMouseXY(inputManager, x, y);
+            }
+            else
+            {
+                x = 0;
+                y = 0;
+            }
+        }
+        
+        // ============================================
+        // Transform Component Functionality
+        // ============================================
+        
+        /**
+         * @brief Get the forward vector from a TransformComponent
+         * @param transform The TransformComponent to get the forward vector from
+         * @return The forward direction vector (normalized)
+         */
+        inline glm::vec3 TransformGetForward(std::shared_ptr<TransformComponent> transform)
+        {
+            if (!transform)
+            {
+                return glm::vec3(0.0f, 0.0f, -1.0f);
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.transformGetForward)
+            {
+                return funcs.transformGetForward(transform);
+            }
+            return glm::vec3(0.0f, 0.0f, -1.0f);
+        }
+        
+        /**
+         * @brief Get the right vector from a TransformComponent
+         * @param transform The TransformComponent to get the right vector from
+         * @return The right direction vector (normalized)
+         */
+        inline glm::vec3 TransformGetRight(std::shared_ptr<TransformComponent> transform)
+        {
+            if (!transform)
+            {
+                return glm::vec3(1.0f, 0.0f, 0.0f);
+            }
+            
+            auto& funcs = GetEngineAPIFunctions();
+            if (funcs.transformGetRight)
+            {
+                return funcs.transformGetRight(transform);
+            }
+            return glm::vec3(1.0f, 0.0f, 0.0f);
         }
         
         // ============================================
